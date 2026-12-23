@@ -75,6 +75,7 @@ class AnswerOutbox {
     final token = _api.session.token;
     try {
       await _ready;
+      final phoneKey = await _phoneKey.key;
       while (!_closed && _api.session.token == token) {
         final student = _studentId();
         final step = _steps.where((s) => s.studentId == student).firstOrNull;
@@ -82,9 +83,11 @@ class AnswerOutbox {
           _setStuck(false);
           return;
         }
-        final result = await _sendOne(step);
+        final result = await _sendOne(step, phoneKey);
         // Another child may have logged in while we waited.
         if (_closed || _api.session.token != token) return;
+        // Dropped meanwhile, because the test moved: this reply is old news.
+        if (!_steps.contains(step)) continue;
         if (result case Failure(:final error) when _mayWorkLater(error)) {
           _tryAgain?.cancel();
           _tryAgain = Timer(_tryAgainAfter, send);
@@ -106,8 +109,7 @@ class AnswerOutbox {
     }
   }
 
-  Future<Result<void>> _sendOne(UnsentAnswer step) async {
-    final phoneKey = await _phoneKey.key;
+  Future<Result<void>> _sendOne(UnsentAnswer step, String phoneKey) {
     if (step.isHandIn) {
       return _api.handIn(step.testId, phoneKey: phoneKey, secondsLeft: step.secondsLeft);
     }

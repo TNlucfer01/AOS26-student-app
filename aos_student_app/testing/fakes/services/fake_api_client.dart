@@ -64,11 +64,25 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make saving an answer wait until it completes.
   Completer<void>? answersHeld;
+
+  /// Set to make only answers and hand-ins fail as if there was no internet.
+  bool savesOffline = false;
+
+  /// Set to make handing in wait until it completes, and then time out.
+  Completer<void>? handInLost;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
     if (request.method == 'PUT') await answersHeld?.future;
+    final handIn = request.url.path.endsWith('/hand-in');
+    if (handInLost case final lost? when handIn) {
+      await lost.future;
+      throw const SocketException('No answer');
+    }
+    if (savesOffline && (handIn || request.method == 'PUT')) {
+      throw const SocketException('No internet');
+    }
     if (offline) throw const SocketException('No internet');
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':

@@ -581,6 +581,53 @@ void main() {
     expect(find.text(lost), findsNothing);
   });
 
+  testWidgets('an answer that cannot be sent never takes the test back unseen', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    services.api.savesOffline = true;
+    await answerSum(tester, '72');
+    await leaveTest(tester);
+    openOnOtherPhone(paper);
+    await continueTest(tester, 9);
+    expect(find.text(movedTitle), findsOneWidget);
+    expect(find.textContaining('are lost'), findsOneWidget);
+    expect(paper.phoneKey, 'other phone');
+  });
+
+  testWidgets('an old Hand in does not hand in after the test moved back', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    await press(tester, 'skip');
+    await press(tester, 'skip');
+    final lost = services.api.handInLost = Completer<void>();
+    await press(tester, 'hand-in');
+    openOnOtherPhone(paper);
+    wakeUp(tester);
+    await settle(tester);
+    await press(tester, 'continue-here');
+    services.api.handInLost = null;
+    lost.complete();
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 11));
+    await settle(tester);
+    expect(paper.handedIn, isFalse);
+  });
+
+  testWidgets('a double tap on Continue here does not hand in', (tester) async {
+    final paper = givePaper([_add]);
+    await start(tester);
+    await answerSum(tester, '72');
+    openOnOtherPhone(paper);
+    wakeUp(tester);
+    await settle(tester);
+    await press(tester, 'continue-here');
+    await tester.tap(find.byKey(const Key('hand-in')));
+    await settle(tester);
+    expect(paper.handedIn, isFalse);
+    await press(tester, 'hand-in');
+    expect(paper.handedIn, isTrue);
+  });
+
   testWidgets('the same phone after a restart still holds the test', (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);

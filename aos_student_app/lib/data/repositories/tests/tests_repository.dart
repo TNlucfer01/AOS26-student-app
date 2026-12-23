@@ -158,15 +158,24 @@ class TestsRepository extends ChangeNotifier {
       // The student hears about the lost answers before the test moves back.
       if (onOtherPhone(testId)) return const Result.failure(_moved);
     }
-    final result = await _api.startTest(testId, phoneKey: await _phoneKey.key, takeOver: takeOver);
+    // Answers still waiting: ask first if the test is still on this phone.
+    final takesOver = takeOver && !hasUnsent(testId);
+    final result = await _api.startTest(testId, phoneKey: await _phoneKey.key, takeOver: takesOver);
     if (result is! Ok<RunningTest>) {
       _noteMoved(testId, result);
       return result;
     }
-    if (takeOver) _outbox.moved.remove(testId);
+    if (takesOver) {
+      _outbox.moved.remove(testId);
+      _timesOpened[testId] = (_timesOpened[testId] ?? 0) + 1;
+    }
     unawaited(reload());
     return Result.ok(result.value.withUnsent(_outbox.of(testId)));
   }
+
+  /// How often each test was opened here, so a slow hand-in from before it
+  /// moved away and back is noticed.
+  final Map<int, int> _timesOpened = {};
 
   void _noteMoved(int testId, Result<Object?> result) {
     if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
@@ -207,6 +216,7 @@ class TestsRepository extends ChangeNotifier {
     await _outbox.send();
     if (unsent && onOtherPhone(testId)) return const Result.failure(_moved);
     if (!hasUnsent(testId)) {
+      final opened = _timesOpened[testId];
       final result = await _api.handIn(
         testId,
         phoneKey: await _phoneKey.key,
@@ -215,6 +225,7 @@ class TestsRepository extends ChangeNotifier {
       _noteMoved(testId, result);
       if (result is Ok) unawaited(reload());
       if (result is! Failure<TestMarks> || !_isOffline(result.error)) return result;
+      if (_timesOpened[testId] != opened) return result;
     }
     if (_studentId case final id? when !handInWaits(testId)) {
       await _outbox.add(

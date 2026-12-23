@@ -133,7 +133,7 @@ class TakeTestViewModel extends ChangeNotifier {
       if (_step != TakeTestStep.otherPhone) _toOtherPhone();
       return notifyListeners();
     }
-    // Handed in on another phone, or by the server: show the marks.
+    // The server handed it in: show the marks.
     final ended = running && _repository.wasHandedInElsewhere(testId);
     // The hand-in that waited has arrived.
     final sent = _waited && !_repository.hasUnsent(testId);
@@ -179,7 +179,7 @@ class TakeTestViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The page changed a moment ago. The second tap of a double tap would land
+  /// The page (not the test) changed a moment ago. The second tap of a double tap would land
   /// on the new page's button, which can be Skip or Hand in: it does nothing.
   bool get _justMoved => _moved?.isActive ?? false;
   Timer? _moved;
@@ -234,7 +234,7 @@ class TakeTestViewModel extends ChangeNotifier {
     _showingSkipped = showingSkipped;
     final next = _nextIndex;
     if (next == -1) {
-      if (_step == TakeTestStep.question) _markMoved();
+      if (_step != TakeTestStep.last) _markMoved();
       _step = TakeTestStep.last;
       _onQuestion.stop();
     } else {

@@ -30,12 +30,16 @@ class Question {
     required this.type,
     required this.numbers,
     required this.answered,
+    required this.skipped,
   });
 
   final int id;
   final QuestionType type;
   final List<num> numbers;
   final bool answered;
+
+  /// Moved past without an answer. It can still be answered.
+  final bool skipped;
 
   factory Question.fromJson(Map<String, dynamic> json) => Question(
     id: (json['id'] as num).toInt(),
@@ -46,5 +50,6 @@ class Question {
     },
     numbers: [for (final n in json['numbers'] as List) n as num],
     answered: json['answerGiven'] != null,
+    skipped: json['skipped'] as bool,
   );
 }

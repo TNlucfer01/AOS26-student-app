@@ -49,11 +49,11 @@ class ApiClient {
   Future<Result<RunningTest>> startTest(int id) =>
       _post('/tests/$id/start', const {}, RunningTest.fromJson);
 
-  /// PUT /api/student/tests/:id/answers/:questionId
+  /// PUT /api/student/tests/:id/answers/:questionId. No [answer] is a Skip.
   Future<Result<void>> saveAnswer({
     required int testId,
     required int questionId,
-    required num answer,
+    required num? answer,
     required int timeTakenMs,
   }) => _put('/tests/$testId/answers/$questionId', {
     'answer': answer,

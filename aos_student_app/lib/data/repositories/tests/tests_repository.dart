@@ -93,10 +93,11 @@ class TestsRepository extends ChangeNotifier {
   /// Starts a test, or opens it again with the answers so far.
   Future<Result<RunningTest>> start(int testId) => _api.startTest(testId);
 
+  /// Saves one answer. No [answer] is a Skip.
   Future<Result<void>> saveAnswer({
     required int testId,
     required int questionId,
-    required num answer,
+    required num? answer,
     required int timeTakenMs,
   }) => _api.saveAnswer(
     testId: testId,

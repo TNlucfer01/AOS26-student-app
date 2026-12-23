@@ -39,7 +39,7 @@ class TakeTestViewModel extends ChangeNotifier {
   /// app, because a phone's timer can stop while it sleeps.
   late final Command0<void> start;
 
-  /// Save & next.
+  /// Save & next, or Skip when nothing is typed.
   late final Command0<void> save;
   late final Command0<void> handIn;
   late final Command0<void> seeMarks;
@@ -47,7 +47,7 @@ class TakeTestViewModel extends ChangeNotifier {
   TakeTestStep _step = TakeTestStep.rules;
   TakeTestStep get step => _step;
 
-  /// A sum is open, or all are answered and it is not handed in yet.
+  /// A sum is open, or all are done and it is not handed in yet.
   bool get running => _step == TakeTestStep.question || _step == TakeTestStep.last;
 
   RunningTest? _run;
@@ -61,6 +61,25 @@ class TakeTestViewModel extends ChangeNotifier {
   final Set<int> _answered = {};
   int get answeredCount => _answered.length;
 
+  /// Skipped at any time, also those answered since.
+  final Set<int> _skipped = {};
+
+  /// The numbers of the sums still Skipped.
+  List<int> get skippedNumbers => [
+    for (final (i, q) in (_run?.questions ?? const <Question>[]).indexed)
+      if (_skipped.contains(q.id) && !_answered.contains(q.id)) i + 1,
+  ];
+
+  /// On a Skipped sum. Answering it goes back to where the student was.
+  bool _goingBack = false;
+  bool get goingBack => _goingBack;
+
+  /// The sum to go back to, or null when only the last page is left.
+  int? get returnNumber => _nextIndex == -1 ? null : _nextIndex + 1;
+
+  bool _showingSkipped = false;
+  bool get showingSkipped => _showingSkipped && skippedNumbers.isNotEmpty;
+
   int _index = 0;
   int get questionNumber => _index + 1;
   Question get question => _run!.questions[_index];
@@ -69,10 +88,16 @@ class TakeTestViewModel extends ChangeNotifier {
   int _secondsLeft = 0;
   int get secondsLeft => _secondsLeft;
 
-  /// How long the open sum has been showing.
+  /// How long the open sum has been showing, and earlier visits to a sum that
+  /// the server doesn't know about yet.
   final Stopwatch _onQuestion = Stopwatch();
+  final Map<int, int> _spentMs = {};
+  int get _timeOnQuestion => (_spentMs[question.id] ?? 0) + _onQuestion.elapsedMilliseconds;
 
-  TypedAnswer _typed = const TypedAnswer();
+  /// What is typed on each sum, so it is still there after a visit to a
+  /// Skipped one.
+  final Map<int, TypedAnswer> _typedOn = {};
+  TypedAnswer get _typed => _typedOn[question.id] ?? const TypedAnswer();
   String get typed => _typed.text;
 
   /// Time is up, and the server hasn't answered the hand-in yet.
@@ -89,7 +114,7 @@ class TakeTestViewModel extends ChangeNotifier {
   void _type(TypedAnswer next) {
     // While it saves, the answer on its way must stay the one on the screen.
     if (save.running) return;
-    _typed = next;
+    _typedOn[question.id] = next;
     if (save.failed) save.clearResult();
     notifyListeners();
   }
@@ -109,32 +134,65 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   void _open(RunningTest run, int secondsLeft) {
-    final before = _run == null || _step == TakeTestStep.last ? null : question.id;
     _run = run;
-    _answered.addAll([
-      for (final q in run.questions)
-        if (q.answered) q.id,
-    ]);
+    for (final q in run.questions) {
+      if (q.answered) _answered.add(q.id);
+      if (q.skipped) _skipped.add(q.id);
+    }
     _startTimer(max(0, secondsLeft));
-    _toNextQuestion(keepTyped: before);
+    // Still on a Skipped sum when the family comes back to the app: stay there.
+    if (_goingBack && !_answered.contains(question.id)) return notifyListeners();
+    _toNextQuestion();
   }
 
-  /// Opens the first sum with no answer, or the last page when there is none.
-  void _toNextQuestion({int? keepTyped}) {
-    final next = _run!.questions.indexWhere((q) => !_answered.contains(q.id));
+  /// Opens the first sum not answered or Skipped yet, or the last page when
+  /// there is none. After a Skipped sum that is the one the student left.
+  void _toNextQuestion() {
+    _goingBack = false;
+    final next = _nextIndex;
     if (next == -1) {
       _step = TakeTestStep.last;
     } else {
       _step = TakeTestStep.question;
-      _index = next;
-      if (question.id != keepTyped) {
-        _typed = const TypedAnswer();
-        _onQuestion
-          ..reset()
-          ..start();
-      }
+      _show(next);
     }
     notifyListeners();
+  }
+
+  int get _nextIndex =>
+      _run!.questions.indexWhere((q) => !_answered.contains(q.id) && !_skipped.contains(q.id));
+
+  void _show(int index) {
+    if (index != _index) {
+      _spentMs[question.id] = _timeOnQuestion;
+      _onQuestion.reset();
+    }
+    _index = index;
+    _onQuestion.start();
+  }
+
+  /// Opens or closes the panel with the Skipped sums.
+  void showSkipped(bool show) {
+    _showingSkipped = show;
+    notifyListeners();
+  }
+
+  /// Goes back to Skipped sum [number].
+  void openSkipped(int number) {
+    if (save.running || !skippedNumbers.contains(number)) return;
+    _showingSkipped = false;
+    _goingBack = true;
+    _step = TakeTestStep.question;
+    save.clearResult();
+    _show(number - 1);
+    notifyListeners();
+  }
+
+  /// Leaves a Skipped sum without an answer.
+  void leaveSkipped() {
+    if (save.running) return;
+    save.clearResult();
+    _toNextQuestion();
   }
 
   void _startTimer(int seconds) {
@@ -160,11 +218,12 @@ class TakeTestViewModel extends ChangeNotifier {
 
   Future<Result<void>> _save() async {
     final id = question.id;
+    final answer = _typed.value;
     final result = await _repository.saveAnswer(
       testId: testId,
       questionId: id,
-      answer: _typed.value!,
-      timeTakenMs: _onQuestion.elapsedMilliseconds,
+      answer: answer,
+      timeTakenMs: _timeOnQuestion,
     );
     if (_disposed) return const Result.ok(null);
     if (_step == TakeTestStep.timeUp) unawaited(handIn.execute());
@@ -174,7 +233,15 @@ class TakeTestViewModel extends ChangeNotifier {
       // Answered on another phone: that answer stays (SD-8).
       if (!_hasCode(error, ApiErrorCodes.alreadyAnswered)) return Result.failure(error);
     }
-    _answered.add(id);
+    // A Skip refused above was for a sum answered on another phone.
+    if (answer == null && result is Ok) {
+      _skipped.add(id);
+      // The server has this time now, and adds the next visit to it.
+      _onQuestion.reset();
+      _spentMs.remove(id);
+    } else {
+      _answered.add(id);
+    }
     _toNextQuestion();
     return const Result.ok(null);
   }

@@ -105,6 +105,28 @@ void main() {
     await tester.tap(find.byKey(const Key('hand-in')));
     await tester.pumpAndSettle();
     await draw('T-11');
+    await takeTest(
+      FakePaper('Weekly 15', [
+        for (var i = 0; i < 13; i++) (type: 'add_sub', numbers: [18, 43, -9, 27], answer: 79),
+      ]),
+    );
+    await press(tester, 'skip');
+    await draw('S-2');
+    await press(tester, 'skipped');
+    await draw('S-3');
+    await press(tester, 'skipped-1');
+    await press(tester, 'key-5');
+    await draw('S-4');
+    await press(tester, 'key-backspace');
+    await press(tester, 'leave-skipped');
+    for (var i = 0; i < 11; i++) {
+      await press(tester, 'skip');
+    }
+    await press(tester, 'skipped');
+    await draw('S-7');
+    await press(tester, 'close-skipped');
+    await answerSum(tester, '79');
+    await draw('S-8');
     final level8 = FakePaper('Weekly 15', [
       (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
     ], level: 8)..timeUp = true;

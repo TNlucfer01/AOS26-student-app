@@ -55,6 +55,7 @@ class FakePaper {
   /// What the server's clock says at the next Start.
   int secondsLeft;
   final Map<int, num> answers = {};
+  final Set<int> skipped = {};
   int starts = 0;
 
   /// Handed in: by the student, or by the clock.
@@ -71,6 +72,7 @@ class FakePaper {
           'type': q.type,
           'numbers': q.numbers,
           'answerGiven': answers[i + 1],
+          'skipped': skipped.contains(i + 1) && !answers.containsKey(i + 1),
         },
     ],
   };

@@ -49,3 +49,9 @@ Future<void> settle(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 10));
   }
 }
+
+/// Presses the button with [key] while a test runs.
+Future<void> press(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await settle(tester);
+}

@@ -70,7 +70,7 @@ void main() {
     expect(find.text('84 ÷ 7'), findsOneWidget);
     await answerSum(tester, '12');
     expect(find.text('That was the last one'), findsOneWidget);
-    expect(find.text('3 answered'), findsOneWidget);
+    expect(find.text('All 3 answered'), findsOneWidget);
 
     anu.toTake = [];
     anu.finished = [fakeFinished(9, 'Weekly 15', score: 2)];
@@ -91,6 +91,108 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No tests right now'), findsOneWidget);
     expect(find.text('Last result'), findsOneWidget);
+  });
+
+  testWidgets('Skip a sum, go back to it, and return to the same place', (tester) async {
+    final paper = givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    expect(find.byKey(const Key('skipped')), findsNothing);
+    await press(tester, 'skip');
+    expect(paper.skipped, {1}); // saved on the server
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(find.text('Skipped 1'), findsOneWidget);
+
+    // Half an answer, then back to sum 1.
+    await press(tester, 'key-2');
+    await press(tester, 'skipped');
+    expect(find.text('Skipped sums'), findsOneWidget);
+    expect(find.text('Back to sum 2'), findsOneWidget);
+    await press(tester, 'skipped-1');
+    expect(find.text('1 of 3'), findsOneWidget);
+    await press(tester, 'key-7');
+    await press(tester, 'key-2');
+    expect(find.text('Save & go back'), findsOneWidget);
+    await press(tester, 'save-next');
+    expect(paper.answers, {1: 72});
+
+    // On sum 2 again, with what was typed. Nothing is Skipped any more.
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('answer')), matching: find.text('2')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('skipped')), findsNothing);
+  });
+
+  testWidgets('back closes the Skipped panel, not the test', (tester) async {
+    givePaper([_add, _multiply]);
+    await start(tester);
+    await press(tester, 'skip');
+    await press(tester, 'skipped');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Skipped sums'), findsNothing);
+    expect(find.text('2 of 2'), findsOneWidget);
+
+    // Looking at a Skipped sum without an answer is fine too.
+    await press(tester, 'skipped');
+    await press(tester, 'skipped-1');
+    await press(tester, 'leave-skipped');
+    expect(find.text('2 of 2'), findsOneWidget);
+  });
+
+  testWidgets('the last page: answer a Skipped sum or hand in without it', (tester) async {
+    final paper = givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    await press(tester, 'skip');
+    await answerSum(tester, '238');
+    await press(tester, 'skip');
+    expect(find.text('1 answered · 2 skipped'), findsOneWidget);
+    await press(tester, 'skipped-3');
+    await answerSum(tester, '12');
+    expect(find.text('2 answered · 1 skipped'), findsOneWidget);
+    expect(find.byKey(const Key('skipped-3')), findsNothing); // answered ones stay closed
+    await tester.tap(find.byKey(const Key('hand-in')));
+    await tester.pumpAndSettle();
+    expect(paper.handedIn, isTrue);
+    expect(find.text('2/3'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('count-skipped')), matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('after a restart the same sums are Skipped', (tester) async {
+    givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    await press(tester, 'skip');
+    await answerSum(tester, '238');
+    await reopenStudentApp(tester, services);
+    await startTest(tester, 9);
+    expect(find.text('3 of 3'), findsOneWidget);
+    expect(find.text('Skipped 1'), findsOneWidget);
+  });
+
+  testWidgets('12 Skipped sums fit a small phone, in the panel and at the end', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    givePaper([for (var i = 0; i < 13; i++) _add]);
+    await start(tester);
+    for (var i = 0; i < 12; i++) {
+      await press(tester, 'skip');
+    }
+    await press(tester, 'skipped');
+    await tester.ensureVisible(find.byKey(const Key('skipped-12')));
+    await settle(tester);
+    await press(tester, 'close-skipped');
+    await answerSum(tester, '72');
+    await tester.ensureVisible(find.byKey(const Key('skipped-12')));
+    await settle(tester);
+    await press(tester, 'skipped-12');
+    expect(find.text('12 of 13'), findsOneWidget);
   });
 
   testWidgets('leaving and starting again goes on where it was', (tester) async {

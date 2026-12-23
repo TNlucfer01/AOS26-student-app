@@ -49,11 +49,17 @@ class ApiClient {
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
 
   /// POST /api/student/tests/:id/start. Again gives the same test back.
-  Future<Result<RunningTest>> startTest(int id) =>
-      _post('/tests/$id/start', const {}, RunningTest.fromJson);
+  /// [phoneKey] then holds it. Without [takeOver] it must hold it already.
+  Future<Result<RunningTest>> startTest(
+    int id, {
+    required String phoneKey,
+    required bool takeOver,
+  }) =>
+      _post('/tests/$id/start', {'phoneKey': phoneKey, 'takeOver': takeOver}, RunningTest.fromJson);
 
   /// PUT /api/student/tests/:id/answers/:questionId. No [answer] is a Skip.
   Future<Result<void>> saveAnswer({
+    required String phoneKey,
     required int testId,
     required int questionId,
     required num? answer,
@@ -61,18 +67,23 @@ class ApiClient {
     required int secondsLeft,
   }) => _put(
     '/tests/$testId/answers/$questionId',
-    {'answer': answer, 'timeTakenMs': timeTakenMs, 'secondsLeft': secondsLeft},
+    {
+      'phoneKey': phoneKey,
+      'answer': answer,
+      'timeTakenMs': timeTakenMs,
+      'secondsLeft': secondsLeft,
+    },
     // Only our server says ok. A Wi-Fi login page must not count as saved.
     (json) => json['ok'] as bool,
     timeout: _answerTimeout,
   );
 
   /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
-  Future<Result<TestMarks>> handIn(int id, {required int secondsLeft}) => _post(
-    '/tests/$id/hand-in',
-    {'secondsLeft': secondsLeft},
-    (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>),
-  );
+  Future<Result<TestMarks>> handIn(int id, {required String phoneKey, required int secondsLeft}) =>
+      _post('/tests/$id/hand-in', {
+        'phoneKey': phoneKey,
+        'secondsLeft': secondsLeft,
+      }, (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>));
 
   // ---------------------------------------------------------------------------
 

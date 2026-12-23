@@ -64,6 +64,10 @@ class FakePaper {
   final List<(int question, int secondsLeft)> arrived = [];
   int starts = 0;
 
+  /// The key of the phone that holds the test. Set it to something else to
+  /// move the test to another phone.
+  String? phoneKey;
+
   /// Handed in: by the student, or by the clock.
   bool handedIn = false;
 

@@ -48,6 +48,14 @@ class TestsViewModel extends ChangeNotifier {
   /// The student handed [test] in without internet.
   bool handInWaits(TestToTake test) => _repository.handInWaits(test.id);
 
+  /// Tests that moved to another phone before this one had sent its answers.
+  List<String> get lostAnswersIn => [
+    for (final t in tests?.toTake ?? const <TestToTake>[])
+      if (_repository.lostAnswers(t.id)) t.name,
+    for (final t in tests?.finished ?? const <FinishedTest>[])
+      if (_repository.lostAnswers(t.id)) t.name,
+  ];
+
   /// The time left of a running test: what the server said, less the time since.
   int secondsLeftOf(TestToTake test) {
     final since = DateTime.now().difference(loadedAt ?? DateTime.now()).inSeconds;

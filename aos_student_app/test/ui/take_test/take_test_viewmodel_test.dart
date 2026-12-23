@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
+import '../../../testing/fakes/services/fake_phone_key_storage_service.dart';
 import '../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -26,6 +27,7 @@ void main() {
       apiClient: api,
       lastLoaded: FakeLastLoadedStorageService(),
       unsentAnswers: FakeUnsentAnswersStorageService(),
+      phoneKey: FakePhoneKeyStorageService(),
     );
     addTearDown(repository.dispose);
     await repository.load();

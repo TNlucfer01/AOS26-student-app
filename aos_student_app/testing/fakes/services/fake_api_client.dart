@@ -116,15 +116,20 @@ class FakeApiClient extends ApiClient {
       ApiErrorCodes.alreadyHandedIn,
       'This test is already handed in.',
     );
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final holds = paper.phoneKey == body['phoneKey'];
+    final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This test moved to another phone.');
     switch (request.url.pathSegments[4]) {
       case 'start':
         if (paper.handedIn) return handedIn;
+        if (body['takeOver'] == false && !holds) return moved;
+        paper.phoneKey = body['phoneKey'] as String;
         paper.starts += 1;
         return _json(200, paper.started(id));
       case 'answers':
+        if (!holds) return moved;
         if (paper.handedIn) return handedIn;
         final question = int.parse(request.url.pathSegments[5]);
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
         final answer = body['answer'] as num?;
         final before = paper.answers[question];
         if (before != null && before != answer) {
@@ -138,8 +143,9 @@ class FakeApiClient extends ApiClient {
         }
         return _json(200, {'ok': true});
       default:
+        if (!holds) return paper.handedIn ? _json(200, paper.marks(id)) : moved;
         paper.handedIn = true;
-        paper.handedInAt = (jsonDecode(request.body) as Map<String, dynamic>)['secondsLeft'] as int;
+        paper.handedInAt = body['secondsLeft'] as int;
         return _json(200, paper.marks(id));
     }
   }

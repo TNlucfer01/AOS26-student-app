@@ -10,6 +10,7 @@ import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/app_update/app_update_repository.dart';
 import '../data/repositories/auth/auth_repository.dart';
+import '../data/repositories/messages/messages_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
 import '../data/services/external_link_service.dart';
@@ -43,6 +44,9 @@ List<SingleChildWidget> repositories() => [
       apiClient: context.read<ApiClient>(),
       links: context.read<ExternalLinkService>(),
     ),
+  ),
+  ChangeNotifierProvider<MessagesRepository>(
+    create: (context) => MessagesRepository(apiClient: context.read<ApiClient>()),
   ),
   ChangeNotifierProvider<TestsRepository>(
     create: (context) => TestsRepository(

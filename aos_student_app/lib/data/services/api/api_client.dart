@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/message.dart';
 import '../../../domain/models/newest_version.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
@@ -49,6 +50,18 @@ class ApiClient {
 
   /// GET /api/student/app-version: the newest version of this app, if any.
   Future<Result<NewestVersion?>> getNewestVersion() => _get('/app-version', NewestVersion.fromJson);
+
+  /// GET /api/student/messages: the family's messages, newest first.
+  Future<Result<List<Message>>> getMessages() => _get(
+    '/messages',
+    (json) => [
+      for (final m in json['messages'] as List) Message.fromJson(m as Map<String, dynamic>),
+    ],
+  );
+
+  /// POST /api/student/messages/:id/seen: the family opened it.
+  Future<Result<void>> markMessageSeen(int id) =>
+      _post('/messages/$id/seen', const <String, dynamic>{}, (json) => json['ok'] as bool);
 
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);

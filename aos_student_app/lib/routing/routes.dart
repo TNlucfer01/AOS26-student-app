@@ -3,6 +3,12 @@
 
 abstract final class Routes {
   static const profile = '/profile';
+  static const messages = '/messages';
+
+  /// One message in full, e.g. `/messages/12`.
+  static String message(int id) => '/messages/$id';
+
+  static int? messageIdIn(String? name) => _matchId('/messages/:id', name);
 
   /// Take one test, from the rules to the marks, e.g. `/tests/9`.
   static String takeTest(int id) => '/tests/$id';

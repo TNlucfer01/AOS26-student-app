@@ -13,13 +13,16 @@ import 'test_cards.dart';
 import 'tests_view.dart';
 
 class TestsScreen extends StatelessWidget {
-  const TestsScreen({super.key, required this.viewModel});
+  const TestsScreen({super.key, required this.viewModel, required this.icons});
 
   final TestsViewModel viewModel;
 
+  /// The bell and the Profile icon.
+  final Widget icons;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Tests')),
+    appBar: AppBar(title: const Text('Tests'), actions: [icons]),
     body: TestsView(viewModel: viewModel, builder: _page),
   );
 

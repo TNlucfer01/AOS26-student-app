@@ -8,12 +8,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/auth/auth_repository.dart';
+import '../data/repositories/messages/messages_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../ui/core/ui/owned_viewmodel.dart';
 import '../ui/marks/view_models/every_question_viewmodel.dart';
 import '../ui/marks/view_models/marks_viewmodel.dart';
 import '../ui/marks/widgets/every_question_screen.dart';
 import '../ui/marks/widgets/marks_screen.dart';
+import '../ui/messages/view_models/message_viewmodel.dart';
+import '../ui/messages/view_models/messages_viewmodel.dart';
+import '../ui/messages/widgets/message_screen.dart';
+import '../ui/messages/widgets/messages_screen.dart';
 import '../ui/profile/view_models/profile_viewmodel.dart';
 import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/take_test/view_models/take_test_viewmodel.dart';
@@ -30,6 +35,28 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           testsRepository: c.read<TestsRepository>(),
         ),
         builder: (vm) => ProfileScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (settings.name == Routes.messages) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => MessagesViewModel(messagesRepository: c.read<MessagesRepository>()),
+        builder: (vm) => MessagesScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (Routes.messageIdIn(settings.name) case final id?) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => MessageViewModel(
+          messagesRepository: c.read<MessagesRepository>(),
+          testsRepository: c.read<TestsRepository>(),
+          messageId: id,
+        ),
+        builder: (vm) => MessageScreen(viewModel: vm),
       ),
     );
   }

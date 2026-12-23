@@ -29,6 +29,12 @@ class FakeStudent {
   List<Map<String, dynamic>> toTake = [];
   List<Map<String, dynamic>> finished = [];
 
+  /// As the server sends them, newest first (fake_messages.dart).
+  List<Map<String, dynamic>> messages = [];
+
+  /// The messages the academy sees as Seen.
+  List<int> opened = [];
+
   /// The papers of the tests to take, by test id (fake_tests.dart).
   Map<int, FakePaper> papers = {};
 }

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
@@ -15,13 +16,16 @@ class HomeViewModel extends TestsViewModel {
   HomeViewModel({
     required AuthRepository authRepository,
     required super.testsRepository,
+    required MessagesRepository messagesRepository,
     required AppUpdateRepository appUpdateRepository,
   }) : _atLogin = authRepository.student!,
+       _messages = messagesRepository,
        _update = appUpdateRepository {
     download = Command0<void>(_download);
     _update.addListener(notifyListeners);
   }
 
+  final MessagesRepository _messages;
   final AppUpdateRepository _update;
   final Student _atLogin;
 
@@ -30,6 +34,7 @@ class HomeViewModel extends TestsViewModel {
   @override
   Future<Result<void>> loadPage() {
     unawaited(_update.check());
+    unawaited(_messages.load()); // for the bell
     return super.loadPage();
   }
 

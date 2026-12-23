@@ -68,9 +68,9 @@ class ApiClient {
   );
 
   /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
-  Future<Result<TestMarks>> handIn(int id) => _post(
+  Future<Result<TestMarks>> handIn(int id, {required int secondsLeft}) => _post(
     '/tests/$id/hand-in',
-    const {},
+    {'secondsLeft': secondsLeft},
     (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>),
   );
 

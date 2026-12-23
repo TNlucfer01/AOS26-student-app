@@ -12,11 +12,13 @@ class UnsentAnswer {
   });
 
   /// Pressed Hand in: goes after the test's answers.
-  const UnsentAnswer.handIn({required this.studentId, required this.testId})
-    : questionId = null,
-      answer = null,
-      timeTakenMs = 0,
-      secondsLeft = 0;
+  const UnsentAnswer.handIn({
+    required this.studentId,
+    required this.testId,
+    required this.secondsLeft,
+  }) : questionId = null,
+       answer = null,
+       timeTakenMs = 0;
 
   const UnsentAnswer._({
     required this.studentId,
@@ -36,7 +38,7 @@ class UnsentAnswer {
   final num? answer;
   final int timeTakenMs;
 
-  /// What the test's timer said when it was given. The server works out the
+  /// What the test's timer said when it was given (or handed in). The server works out the
   /// time from it, so a wrong clock on the phone changes nothing.
   final int secondsLeft;
 

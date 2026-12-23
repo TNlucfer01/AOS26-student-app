@@ -18,10 +18,13 @@ import 'typed_answer.dart';
 enum TakeTestStep { rules, question, last, timeUp, waiting, marks }
 
 class TakeTestViewModel extends ChangeNotifier {
-  TakeTestViewModel({required TestsRepository testsRepository, required this.testId})
-    : _repository = testsRepository,
-      test = testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
-      studentName = testsRepository.tests?.student.shortName ?? '' {
+  TakeTestViewModel({
+    required TestsRepository testsRepository,
+    required this.testId,
+    this._now = DateTime.now,
+  }) : _repository = testsRepository,
+       test = testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
+       studentName = testsRepository.tests?.student.shortName ?? '' {
     start = Command0<void>(_start);
     save = Command0<void>(_save);
     handIn = Command0<void>(
@@ -33,6 +36,9 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   final TestsRepository _repository;
+
+  /// The phone's clock; tests pass their own.
+  final DateTime Function() _now;
   final int testId;
 
   /// What the rules page tells about the test.
@@ -253,15 +259,21 @@ class TakeTestViewModel extends ChangeNotifier {
   void _startTimer(int seconds) {
     _timer?.cancel();
     _secondsLeft = seconds;
-    // timer.tick also counts the ticks a busy phone missed.
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _secondsLeft = seconds - timer.tick;
-      if (_secondsLeft <= 0) {
-        _secondsLeft = 0;
-        _timeUp();
-      }
-      notifyListeners();
-    });
+    final startedAt = _now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _countDown());
+    // The timer stops while the phone sleeps and the phone's clock doesn't, so
+    // the one that says more counts. Sleeping must not give extra time.
+    _elapsed = () => max(_timer!.tick, _now().difference(startedAt).inSeconds);
+    _timerStart = seconds;
+  }
+
+  int _timerStart = 0;
+  int Function() _elapsed = () => 0;
+
+  void _countDown() {
+    _secondsLeft = max(0, _timerStart - _elapsed());
+    if (_secondsLeft == 0) _timeUp();
+    notifyListeners();
   }
 
   void _timeUp() {
@@ -275,6 +287,12 @@ class TakeTestViewModel extends ChangeNotifier {
     final id = question.id;
     final answer = _typed.value;
     if (answer == null && _justMoved) return const Result.ok(null);
+    // The phone may have just woken up, after the time ran out.
+    _countDown();
+    if (_step == TakeTestStep.timeUp) {
+      unawaited(handIn.execute());
+      return const Result.ok(null);
+    }
     await _repository.saveAnswer(
       testId: testId,
       questionId: id,
@@ -299,7 +317,7 @@ class TakeTestViewModel extends ChangeNotifier {
 
   /// Also right when the server has already done it: it only sends the marks.
   Future<Result<void>> _handIn() async {
-    final result = await _repository.handIn(testId);
+    final result = await _repository.handIn(testId, secondsLeft: _secondsLeft);
     if (_disposed) return const Result.ok(null);
     switch (result) {
       case Ok(:final value):

@@ -10,6 +10,7 @@ import '../../core/ui/app_card.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'page_with_button.dart';
+import 'waiting_page.dart';
 
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key, required this.viewModel});
@@ -55,11 +56,7 @@ class RulesPage extends StatelessWidget {
           'Too hard? Press Skip. Press Skipped at the top to come back to it.',
         ),
         const _Rule(Icons.schedule, 'The timer keeps running, even if you close the app.'),
-        const _Rule(
-          Icons.wifi_off_outlined,
-          'If the internet stops, keep going. Get back online within 10 minutes after the time '
-          'ends, so your answers count.',
-        ),
+        const _Rule(Icons.wifi_off_outlined, 'If the internet stops, keep going. $sendInTimeWords'),
         const _Rule(Icons.check, 'You see your marks as soon as you hand in.'),
       ],
     );

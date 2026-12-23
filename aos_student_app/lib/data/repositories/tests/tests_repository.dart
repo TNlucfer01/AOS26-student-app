@@ -29,7 +29,7 @@ class TestsRepository extends ChangeNotifier {
       apiClient: apiClient,
       storage: unsentAnswers,
       studentId: () => _studentId,
-      onChanged: _onOutboxChanged,
+      onChanged: notifyListeners,
     );
   }
 
@@ -120,10 +120,6 @@ class TestsRepository extends ChangeNotifier {
   /// The logged-in student's id, or null until the first load.
   int? get _studentId => tests?.student.id;
 
-  void _onOutboxChanged() {
-    if (!_disposed) notifyListeners();
-  }
-
   /// Answers wait on this phone because there is no internet.
   bool get noInternetForAnswers => _outbox.stuck;
 
@@ -155,9 +151,11 @@ class TestsRepository extends ChangeNotifier {
     required int timeTakenMs,
     required int secondsLeft,
   }) async {
+    final studentId = _studentId;
+    if (studentId == null) return; // logged out just now
     await _outbox.add(
       UnsentAnswer(
-        studentId: _studentId!,
+        studentId: studentId,
         testId: testId,
         questionId: questionId,
         answer: answer,
@@ -171,15 +169,17 @@ class TestsRepository extends ChangeNotifier {
   /// Hands a test in, after its answers, and gives its marks. Home and Tests
   /// then load again. Without internet the hand-in waits on the phone, and
   /// this gives null: ask again when [hasUnsent] is false.
-  Future<Result<TestMarks?>> handIn(int testId) async {
+  Future<Result<TestMarks?>> handIn(int testId, {required int secondsLeft}) async {
     await _outbox.send();
     if (!hasUnsent(testId)) {
-      final result = await _api.handIn(testId);
+      final result = await _api.handIn(testId, secondsLeft: secondsLeft);
       if (result is Ok) unawaited(reload());
       if (result is! Failure<TestMarks> || !_isOffline(result.error)) return result;
     }
     if (_studentId case final id? when !handInWaits(testId)) {
-      await _outbox.add(UnsentAnswer.handIn(studentId: id, testId: testId));
+      await _outbox.add(
+        UnsentAnswer.handIn(studentId: id, testId: testId, secondsLeft: secondsLeft),
+      );
       unawaited(_outbox.send());
     }
     return const Result.ok(null);
@@ -189,6 +189,12 @@ class TestsRepository extends ChangeNotifier {
       error is ApiException && error.code == ApiErrorCodes.offline;
 
   bool _disposed = false;
+
+  /// A call may still be on its way when the app closes.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   @override
   void dispose() {

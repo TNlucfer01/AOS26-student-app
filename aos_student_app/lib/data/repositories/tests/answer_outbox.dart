@@ -89,7 +89,7 @@ class AnswerOutbox {
   }
 
   Future<Result<void>> _sendOne(UnsentAnswer step) => step.isHandIn
-      ? _api.handIn(step.testId)
+      ? _api.handIn(step.testId, secondsLeft: step.secondsLeft)
       : _api.saveAnswer(
           testId: step.testId,
           questionId: step.questionId!,

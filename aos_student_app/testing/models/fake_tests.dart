@@ -66,6 +66,9 @@ class FakePaper {
 
   /// Handed in: by the student, or by the clock.
   bool handedIn = false;
+
+  /// The time left the phone sent with the hand-in.
+  int? handedInAt;
   bool timeUp = false;
 
   /// What the list of tests says once it was started.

@@ -430,6 +430,7 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     expect(paper.answers, {1: 72, 2: 238}); // before the hand-in
+    expect(paper.handedInAt, greaterThan(590)); // when it was pressed
     expect(find.text('2/2'), findsOneWidget);
   });
 

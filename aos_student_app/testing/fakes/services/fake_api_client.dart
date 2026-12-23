@@ -128,11 +128,7 @@ class FakeApiClient extends ApiClient {
         final answer = body['answer'] as num?;
         final before = paper.answers[question];
         if (before != null && before != answer) {
-          return _jsonError(
-            409,
-            ApiErrorCodes.alreadyAnswered,
-            'You have already answered this one.',
-          );
+          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
         }
         paper.arrived.add((question, body['secondsLeft'] as int));
         if (answer == null) {
@@ -143,6 +139,7 @@ class FakeApiClient extends ApiClient {
         return _json(200, {'ok': true});
       default:
         paper.handedIn = true;
+        paper.handedInAt = (jsonDecode(request.body) as Map<String, dynamic>)['secondsLeft'] as int;
         return _json(200, paper.marks(id));
     }
   }

@@ -1,0 +1,40 @@
+// AOS26: the answers kept on the phone (ticket #10).
+
+import 'package:aos_student_app/domain/models/unsent_answer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
+
+void main() {
+  test('gives back what was kept, in order: an answer, a Skip, a hand-in', () async {
+    final storage = FakeUnsentAnswersStorageService();
+    final kept = [
+      const UnsentAnswer(
+        studentId: 1,
+        testId: 9,
+        questionId: 4,
+        answer: 12.5,
+        timeTakenMs: 800,
+        secondsLeft: 90,
+      ),
+      const UnsentAnswer(
+        studentId: 1,
+        testId: 9,
+        questionId: 5,
+        answer: null,
+        timeTakenMs: 300,
+        secondsLeft: 80,
+      ),
+      const UnsentAnswer.handIn(studentId: 1, testId: 9, secondsLeft: 70),
+    ];
+    await storage.write(kept);
+    final read = await storage.read();
+    expect([for (final a in read) a.toJson()], [for (final a in kept) a.toJson()]);
+    expect([for (final a in read) a.isHandIn], [false, false, true]);
+  });
+
+  test('text it cannot read is no answers, not a crash', () async {
+    final storage = FakeUnsentAnswersStorageService()..text = 'not json';
+    expect(await storage.read(), isEmpty);
+  });
+}

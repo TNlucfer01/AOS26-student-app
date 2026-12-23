@@ -45,7 +45,9 @@ class TimeUpPage extends StatelessWidget {
             ? 'Your answers were handed in for you.'
             : viewModel.handingIn
             ? 'Handing in your answers.'
-            : 'Your answers will be sent when the internet is back. $sendInTimeWords',
+            : viewModel.handInWaits
+            ? 'Your answers will be sent when the internet is back. $sendInTimeWords'
+            : 'Every answer you saved counts. Press See my marks to try again.',
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

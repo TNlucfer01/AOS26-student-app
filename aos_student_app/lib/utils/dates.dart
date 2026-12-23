@@ -15,7 +15,7 @@ String formatDayMonth(DateTime moment) {
 }
 
 /// "5 Nov 2026".
-String formatDate(DateTime moment) => '${formatDayMonth(moment)} ${toIst(moment).year}';
+String formatDay(DateTime moment) => '${formatDayMonth(moment)} ${toIst(moment).year}';
 
 /// "8:00 PM".
 String formatTime(DateTime moment) {

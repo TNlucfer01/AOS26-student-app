@@ -3,7 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/level_change.dart';
+import '../../../domain/models/held_level.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
@@ -15,7 +15,7 @@ class LevelsView extends StatelessWidget {
   const LevelsView(this.levels, {super.key});
 
   /// Newest first, never empty.
-  final List<LevelChange> levels;
+  final List<HeldLevel> levels;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -44,7 +44,12 @@ class LevelsView extends StatelessWidget {
             for (final (i, level) in levels.indexed) ...[
               if (i > 0)
                 const Divider(height: 1, indent: AppSizes.space4, endIndent: AppSizes.space4),
-              _LevelRow(level, now: i == 0, joined: i == levels.length - 1),
+              _LevelRow(
+                level,
+                now: i == 0,
+                done: level.level < levels.first.level,
+                joined: i == levels.length - 1,
+              ),
             ],
           ],
         ),
@@ -60,20 +65,23 @@ class LevelsView extends StatelessWidget {
 }
 
 class _LevelRow extends StatelessWidget {
-  const _LevelRow(this.change, {required this.now, required this.joined});
+  const _LevelRow(this.held, {required this.now, required this.done, required this.joined});
 
-  final LevelChange change;
+  final HeldLevel held;
 
   /// The Level the student is at.
   final bool now;
+
+  /// Below the Level now. An academy can also move a student down.
+  final bool done;
 
   /// Their first Level.
   final bool joined;
 
   @override
   Widget build(BuildContext context) {
-    final LevelChange(:level, :levelName, :since) = change;
-    final day = formatDate(since);
+    final HeldLevel(:level, :levelName, :since) = held;
+    final day = formatDay(since);
     return Padding(
       padding: const EdgeInsets.all(AppSizes.space4),
       child: Row(
@@ -113,7 +121,9 @@ class _LevelRow extends StatelessWidget {
               ),
               end: now
                   ? const Pill('You are here', tone: PillTone.accent)
-                  : const Icon(Icons.check, color: AppColors.textSuccess, semanticLabel: 'Done'),
+                  : done
+                  ? const Icon(Icons.check, color: AppColors.textSuccess, semanticLabel: 'Done')
+                  : null,
             ),
           ),
         ],

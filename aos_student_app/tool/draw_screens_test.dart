@@ -158,6 +158,14 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await openTab('Progress');
     await openTab('Levels');
     await draw('P-3');
+    final messages = anu.messages;
+    anu.messages = [messages.last];
+    await reopenStudentApp(tester, services);
+    await tapVisible(tester, const Key('messages'));
+    await tapVisible(tester, const Key('message-4'));
+    await tapVisible(tester, const Key('message-open'));
+    await draw('P-3-from-a-message');
+    anu.messages = messages;
     anu.finished = finished;
     Future<void> takeTest(FakePaper paper) async {
       anu.papers[1] = paper;

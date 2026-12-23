@@ -101,6 +101,19 @@ void main() {
     expect(find.text('Your academy decides when you move up.'), findsOneWidget);
   });
 
+  testWidgets('Levels: one the student moved down from is not done', (tester) async {
+    anu.levels = [
+      fakeLevel(2, '2026-11-05'),
+      fakeLevel(3, '2026-08-10'),
+      fakeLevel(1, '2026-06-02'),
+    ];
+    await openProgress(tester);
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+    expect(find.text('From 10 Aug 2026'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget); // only Level 1
+  });
+
   testWidgets('Levels: never changed, and no tests yet', (tester) async {
     anu.levels = [fakeLevel(2, '2026-06-02')];
     await openProgress(tester);

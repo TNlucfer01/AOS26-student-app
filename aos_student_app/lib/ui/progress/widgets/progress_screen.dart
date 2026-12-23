@@ -31,16 +31,17 @@ class ProgressScreen extends StatelessWidget {
   );
 
   Widget _page(StudentTests tests) {
-    if (viewModel.part == ProgressPart.levels) return LevelsView(tests.levels);
     final progress = viewModel.progress!;
-    if (progress.taken.isEmpty) {
-      return const EmptyState(
+    return switch (viewModel.part) {
+      ProgressPart.levels => LevelsView(tests.levels),
+      _ when progress.taken.isEmpty => const EmptyState(
         icon: Icons.show_chart,
         title: 'Nothing to show yet',
         body: 'Your graph starts after your first test.',
-      );
-    }
-    return viewModel.part == ProgressPart.growth ? GrowthView(progress) : MarksView(progress);
+      ),
+      ProgressPart.growth => GrowthView(progress),
+      ProgressPart.marks => MarksView(progress),
+    };
   }
 }
 

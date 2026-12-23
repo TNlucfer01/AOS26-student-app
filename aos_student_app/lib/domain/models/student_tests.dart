@@ -1,7 +1,7 @@
 // AOS26: what Home, the Tests tab and Progress show: the student, the tests to
 // take, the finished ones and the Level history, as the server sends them.
 
-import 'level_change.dart';
+import 'held_level.dart';
 import 'student.dart';
 
 class StudentTests {
@@ -23,7 +23,7 @@ class StudentTests {
   final List<FinishedTest> finished;
 
   /// The Level history, newest first. The first one is the Level now.
-  final List<LevelChange> levels;
+  final List<HeldLevel> levels;
 
   /// The server's own answer, kept on the phone for when it is offline.
   final Map<String, dynamic> json;
@@ -36,9 +36,7 @@ class StudentTests {
     finished: [
       for (final t in json['finished'] as List) FinishedTest.fromJson(t as Map<String, dynamic>),
     ],
-    levels: [
-      for (final l in json['levels'] as List) LevelChange.fromJson(l as Map<String, dynamic>),
-    ],
+    levels: [for (final l in json['levels'] as List) HeldLevel.fromJson(l as Map<String, dynamic>)],
     json: json,
   );
 

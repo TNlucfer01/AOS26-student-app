@@ -11,6 +11,7 @@ A Flutter app for Android, used by students and their parents. It talks to the s
 | Words, decisions, spec | `docs/agents/AOS26-domain.md` says which file to read |
 | Tickets and labels | `docs/agents/AOS26-issue-tracker.md`, `docs/agents/AOS26-triage-labels.md` |
 | Drawn screens (codes like L-1) | https://claude.ai/artifact/1skmS2h64YJGfz5iVtSSY9, file `screens.json` |
+| Rules for code review | `AOS26-CODING-STANDARDS.md` |
 | The app | `aos_student_app/` |
 
 ## Company rule
@@ -29,6 +30,6 @@ Put new code where `docs/adr/AOS26-0001-app-structure.md` says, with tests in th
 
 From `aos_student_app/`: `.\tool\check.ps1` (`-SkipTests` for a quick run). GitHub runs the same file. `git config core.hooksPath .githooks`, once per clone, also runs it before every push.
 
-To compare a screen with the design, draw it: `flutter test --update-goldens tool/draw_screens_test.dart`, then look in `build/screens/`.
+To compare a screen with the design, draw it: `flutter test --update-goldens tool/draw_screens_test.dart`, then look in `build/screens/` (`small/` is a small phone with very large letters). The check runs it too: add each new screen there.
 
 Server changes: a migration merged to `main` in `TNlucfer01/AOS26` changes the live database at once. Ask Aathi first.

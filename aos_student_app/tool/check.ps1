@@ -40,6 +40,11 @@ if (-not (Select-String -Path 'android/app/src/main/AndroidManifest.xml' -Patter
 # Not '.': after an app build, build/ has paths too long for Windows.
 Invoke-Check { dart format --output=none --set-exit-if-changed lib test testing tool }
 Invoke-Check { flutter analyze }
-if (-not $SkipTests) { Invoke-Check { flutter test --reporter failures-only } }
+if (-not $SkipTests) {
+  Invoke-Check { flutter test --reporter failures-only }
+  # Draws every screen, also on a small phone with very large letters: fails
+  # when something doesn't fit.
+  Invoke-Check { flutter test --reporter failures-only --update-goldens tool/draw_screens_test.dart }
+}
 
 Write-Host 'All checks passed.' -ForegroundColor Green

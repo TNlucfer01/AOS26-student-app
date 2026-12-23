@@ -1,0 +1,19 @@
+AOS26
+
+# Coding standards
+
+Judgement rules for code review. What a machine can check is in `aos_student_app/tool/check.ps1`; the layers are in `docs/adr/AOS26-0001-app-structure.md`.
+
+## Slow calls and timers
+
+- **Ask again after every `await`.** The student may have logged out, left the page, moved to another sum or run out of time meanwhile. Compare the login, the step or the question with what it was before the call. (#6 logout, #7 answer at 0:00)
+- **A retry belongs to whoever is logged in now.** Look up the student when the retry runs, not when it was set. Brothers and sisters share a phone. (#10)
+- **A phone's timer stops while it sleeps.** Work out time left from the server's seconds and the clock time that passed, and check it again just before saving. (#10)
+
+## Buttons that can't be undone
+
+- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. (#8)
+
+## Server answers
+
+- **Only the server's own words mean saved.** Check a field in the reply, not only status 200: a Wi-Fi login page also answers 200. (#10)

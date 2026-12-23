@@ -3,7 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
+import '../themes/app_theme.dart';
 
 /// A page with its button at the bottom, always in reach: the rest scrolls.
 class PageWithButton extends StatelessWidget {

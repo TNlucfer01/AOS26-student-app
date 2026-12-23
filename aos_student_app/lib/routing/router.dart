@@ -9,6 +9,10 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/tests/tests_repository.dart';
 import '../ui/core/ui/owned_viewmodel.dart';
+import '../ui/marks/view_models/every_question_viewmodel.dart';
+import '../ui/marks/view_models/marks_viewmodel.dart';
+import '../ui/marks/widgets/every_question_screen.dart';
+import '../ui/marks/widgets/marks_screen.dart';
 import '../ui/take_test/view_models/take_test_viewmodel.dart';
 import '../ui/take_test/widgets/take_test_screen.dart';
 import 'routes.dart';
@@ -20,6 +24,25 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       builder: (_) => OwnedViewModel(
         create: (c) => TakeTestViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
         builder: (vm) => TakeTestScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (Routes.marksIdIn(settings.name) case final id?) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => MarksViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
+        builder: (vm) => MarksScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (Routes.everyQuestionIdIn(settings.name) case final id?) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) =>
+            EveryQuestionViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
+        builder: (vm) => EveryQuestionScreen(viewModel: vm),
       ),
     );
   }

@@ -33,6 +33,18 @@ Assert-NoMatch $widgets 'on(Pressed|Tap): (widget\.)?viewModel\.\w+,' 'A screen 
 Assert-NoMatch '/lib/(domain|data)/' "import '.*\bui/" 'lib/domain and lib/data must not import from lib/ui.'
 Assert-NoMatch '/lib/ui/' 'Something went wrong\. Please try again\.' `
   'Use defaultErrorMessage from lib/utils/command.dart or command.errorMessage.'
+# Two features that import each other can't change apart: what they share goes in ui/core/.
+$imports = Get-ChildItem -Recurse -File -Path lib/ui -Filter '*.dart' | ForEach-Object {
+  $from = ($_.FullName.Replace('\', '/') -split '/lib/ui/')[1].Split('/')[0]
+  Select-String -Path $_.FullName -Pattern "import '(?:\.\./)+(\w+)/(?:view_models|widgets)/" |
+    ForEach-Object { "$from>$($_.Matches[0].Groups[1].Value)" }
+} | Sort-Object -Unique
+foreach ($pair in $imports) {
+  $a, $b = $pair.Split('>')
+  if ($a -ne $b -and $imports -contains "$b>$a") {
+    throw "lib/ui/$a and lib/ui/$b import each other: move the shared widget to lib/ui/core/ui/."
+  }
+}
 if (-not (Select-String -Path 'android/app/src/main/AndroidManifest.xml' -Pattern 'android\.permission\.INTERNET')) {
   throw 'android/app/src/main/AndroidManifest.xml must declare android.permission.INTERNET for release APKs.'
 }

@@ -8,7 +8,7 @@ import '../../core/ui/busy_label.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'no_internet_note.dart';
-import 'page_with_button.dart';
+import '../../core/ui/page_with_button.dart';
 import 'skipped_sums.dart';
 
 class LastPage extends StatelessWidget {

@@ -10,6 +10,10 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 - **A retry belongs to whoever is logged in now.** Look up the student when the retry runs, not when it was set. Brothers and sisters share a phone. (#10)
 - **A phone's timer stops while it sleeps.** Work out time left from the server's seconds and the clock time that passed, and check it again just before saving. (#10)
 
+## Pages that wait for something
+
+- **A page that says "shows here later" asks again by itself.** Load again when the family comes back to the app, and on pulling down. (#12 right answers)
+
 ## Buttons that can't be undone
 
 - **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. (#8)

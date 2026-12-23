@@ -3,6 +3,7 @@
 class TestMarks {
   const TestMarks({
     required this.name,
+    required this.takenAt,
     required this.timeUp,
     required this.score,
     required this.outOf,
@@ -13,6 +14,9 @@ class TestMarks {
   });
 
   final String name;
+
+  /// When it was handed in.
+  final DateTime takenAt;
 
   /// The time ran out, so it was handed in for the student.
   final bool timeUp;
@@ -27,6 +31,7 @@ class TestMarks {
 
   factory TestMarks.fromJson(Map<String, dynamic> json) => TestMarks(
     name: json['name'] as String,
+    takenAt: DateTime.parse(json['takenAt'] as String),
     timeUp: json['timeUp'] as bool,
     score: (json['score'] as num).toInt(),
     outOf: (json['outOf'] as num).toInt(),

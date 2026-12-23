@@ -7,6 +7,16 @@ abstract final class Routes {
 
   static int? takeTestIdIn(String? name) => _matchId('/tests/:id', name);
 
+  /// The marks of a finished test, e.g. `/tests/9/marks`.
+  static String marks(int id) => '/tests/$id/marks';
+
+  static int? marksIdIn(String? name) => _matchId('/tests/:id/marks', name);
+
+  /// Every question of a finished test, e.g. `/tests/9/questions`.
+  static String everyQuestion(int id) => '/tests/$id/questions';
+
+  static int? everyQuestionIdIn(String? name) => _matchId('/tests/:id/questions', name);
+
   /// An id as the server makes them: 1 or more, at most 10 digits, no leading
   /// zero.
   static const _id = '([1-9][0-9]{0,9})';

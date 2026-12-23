@@ -11,6 +11,9 @@ extension CommandApiError on Command<Object?> {
     _ => null,
   };
 
+  /// The last run failed because the server can't be reached.
+  bool get offline => apiError?.code == ApiErrorCodes.offline;
+
   /// The server's message for the last failure, a fallback for unexpected
   /// errors, or null if the command has not failed.
   String? get errorMessage => switch (error) {

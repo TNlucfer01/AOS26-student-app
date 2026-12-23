@@ -8,7 +8,7 @@ import '../../../domain/models/student_tests.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/callout.dart';
-import '../../core/ui/empty_state.dart';
+import '../../core/ui/load_view.dart';
 import '../view_models/tests_viewmodel.dart';
 
 class TestsView extends StatelessWidget {
@@ -69,21 +69,12 @@ class TestsView extends StatelessWidget {
         ...builder(tests),
       ];
     }
-    if (!viewModel.failed || viewModel.load.running) return const [_Loading()];
     return [
-      viewModel.offline
-          ? EmptyState(
-              icon: Icons.wifi_off_outlined,
-              title: "You're offline",
-              body: 'Check your internet and try again.',
-              onRetry: viewModel.load.execute,
-            )
-          : EmptyState(
-              icon: Icons.warning_amber_rounded,
-              title: "That didn't load",
-              body: 'Something went wrong on our side. Your marks are safe.',
-              onRetry: viewModel.load.execute,
-            ),
+      LoadView(
+        loading: !viewModel.failed || viewModel.load.running,
+        offline: viewModel.offline,
+        onRetry: viewModel.load.execute,
+      ),
     ];
   }
 
@@ -137,28 +128,4 @@ class TestsView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Grey shapes where the cards will be (H-6).
-class _Loading extends StatelessWidget {
-  const _Loading();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Loading',
-    child: Column(
-      key: const Key('tests-loading'),
-      children: [
-        for (final height in const [165.0, 77.0, 87.0])
-          Container(
-            height: height,
-            margin: const EdgeInsets.only(bottom: AppSizes.space4),
-            decoration: BoxDecoration(
-              color: AppColors.borderSubtle,
-              borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
-            ),
-          ),
-      ],
-    ),
-  );
 }

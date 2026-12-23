@@ -4,7 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
-import 'page_with_button.dart';
+import '../../core/ui/page_with_button.dart';
 
 /// How long the answers still count.
 const sendInTimeWords =

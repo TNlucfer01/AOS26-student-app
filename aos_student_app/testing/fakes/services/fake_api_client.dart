@@ -62,6 +62,12 @@ class FakeApiClient extends ApiClient {
   /// Set to make asking for the newest version fail with a server error.
   bool newestVersionBroken = false;
 
+  /// Set to make loading the messages fail with a server error.
+  bool messagesBroken = false;
+
+  /// Set to make loading the messages wait until it completes.
+  Completer<void>? messagesHeld;
+
   /// Set to make loading the tests fail with a server error.
   bool testsBroken = false;
 
@@ -80,6 +86,7 @@ class FakeApiClient extends ApiClient {
 
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
+    if (request.url.path == '/api/student/messages') await messagesHeld?.future;
     if (request.method == 'PUT') await answersHeld?.future;
     final handIn = request.url.path.endsWith('/hand-in');
     if (handInLost case final lost? when handIn) {
@@ -95,18 +102,14 @@ class FakeApiClient extends ApiClient {
         return _login(jsonDecode(request.body) as Map<String, dynamic>);
       case 'GET /api/student/app-version' when newestVersionBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
+      case 'GET /api/student/messages' when messagesBroken:
+        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/tests' when testsBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/auth/me' || 'GET /api/student/tests' || 'GET /api/student/app-version':
         final token = request.headers['Authorization'];
         final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-        if (student == null) {
-          return _jsonError(
-            401,
-            ApiErrorCodes.sessionExpired,
-            'Your session has ended. Please log in again.',
-          );
-        }
+        if (student == null) return _expired();
         if (_stopped(student) case final refusal?) return refusal;
         if (request.url.path.endsWith('/app-version')) {
           if (student.loginPaused) return _onlyRunningTest();
@@ -126,6 +129,7 @@ class FakeApiClient extends ApiClient {
           },
         });
       default:
+        if (request.url.path.startsWith('/api/student/messages')) return _messages(request);
         if (_paperIn(request) case (final id, final paper, final student)?) {
           if (_stopped(student, paper) case final refusal?) return refusal;
           return request.method == 'GET'
@@ -134,6 +138,24 @@ class FakeApiClient extends ApiClient {
         }
         return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
     }
+  }
+
+  http.Response _messages(http.Request request) {
+    final token = request.headers['Authorization'];
+    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+    if (student == null) return _expired();
+    if (_stopped(student) case final refusal?) return refusal;
+    if (student.loginPaused) return _onlyRunningTest();
+    if (request.method == 'GET') return _json(200, {'messages': student.messages});
+    final id = int.parse(request.url.pathSegments[3]);
+    if (student.messages.every((m) => m['id'] != id)) {
+      return _jsonError(404, 'NOT_FOUND', 'No such message.');
+    }
+    student.messages = [
+      for (final m in student.messages) m['id'] == id ? {...m, 'seen': true} : m,
+    ];
+    student.opened.add(id);
+    return _json(200, {'ok': true});
   }
 
   /// The logged-in student, and their paper that a /tests/:id/... call is about.
@@ -227,6 +249,9 @@ class FakeApiClient extends ApiClient {
     'ONLY_RUNNING_TEST',
     "Your academy's login is paused. You can only finish the test you started.",
   );
+
+  http.Response _expired() =>
+      _jsonError(401, ApiErrorCodes.sessionExpired, 'Your session has ended. Please log in again.');
 
   http.Response _paused() => _jsonError(
     403,

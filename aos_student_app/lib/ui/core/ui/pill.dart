@@ -8,7 +8,8 @@ enum PillTone {
   neutral(AppColors.bgSubtle, AppColors.textSecondary),
   brand(AppColors.bgBrandMuted, AppColors.textBrandStrong),
   success(AppColors.bgSuccessMuted, AppColors.textSuccess),
-  warning(AppColors.bgWarningMuted, AppColors.textWarningStrong);
+  warning(AppColors.bgWarningMuted, AppColors.textWarningStrong),
+  accent(AppColors.bgAccentMuted, AppColors.textAccentStrong);
 
   const PillTone(this.background, this.text);
 

@@ -41,8 +41,7 @@ Future<void> answerSum(WidgetTester tester, String answer) async {
 /// Opens test [id] from Home and presses Start test.
 Future<void> startTest(WidgetTester tester, int id) async {
   await tapVisible(tester, Key('open-test-$id'));
-  await tester.tap(find.byKey(const Key('start-test')));
-  await settle(tester);
+  await press(tester, 'start-test');
 }
 
 /// Lets the fake server answer. With the test's timer running, pumpAndSettle

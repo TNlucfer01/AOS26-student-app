@@ -4,7 +4,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
-import '../../../routing/routes.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/empty_state.dart';
@@ -16,9 +15,12 @@ import 'level_rod.dart';
 import 'new_version_callout.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.viewModel});
+  const HomeScreen({super.key, required this.viewModel, required this.icons});
 
   final HomeViewModel viewModel;
+
+  /// The bell and the Profile icon.
+  final Widget icons;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -29,7 +31,7 @@ class HomeScreen extends StatelessWidget {
       header: () => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(viewModel: viewModel),
+          _Header(viewModel: viewModel, icons: icons),
           NewVersionCallout(viewModel: viewModel),
         ],
       ),
@@ -58,9 +60,10 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.viewModel});
+  const _Header({required this.viewModel, required this.icons});
 
   final HomeViewModel viewModel;
+  final Widget icons;
 
   @override
   Widget build(BuildContext context) {
@@ -89,13 +92,7 @@ class _Header extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                key: const Key('profile'),
-                tooltip: 'Profile',
-                color: AppColors.textOnBrand,
-                icon: const Icon(Icons.person_outline),
-                onPressed: () => Navigator.pushNamed(context, Routes.profile),
-              ),
+              icons,
             ],
           ),
           const SizedBox(height: AppSizes.space4),

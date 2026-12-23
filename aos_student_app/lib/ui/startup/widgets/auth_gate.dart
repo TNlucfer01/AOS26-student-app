@@ -6,15 +6,18 @@ import 'package:provider/provider.dart';
 
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../auth/login/view_models/login_viewmodel.dart';
 import '../../auth/login/widgets/login_screen.dart';
 import '../../core/ui/owned_viewmodel.dart';
 import '../../home/view_models/home_viewmodel.dart';
 import '../../home/widgets/home_screen.dart';
+import '../../shell/view_models/bell_viewmodel.dart';
 import '../../shell/view_models/shell_viewmodel.dart';
 import '../../shell/widgets/app_shell.dart';
 import '../../shell/widgets/app_tab.dart';
+import '../../shell/widgets/tab_icons.dart';
 import '../../tests/view_models/tests_viewmodel.dart';
 import '../../tests/widgets/tests_screen.dart';
 import '../view_models/offline_viewmodel.dart';
@@ -38,6 +41,7 @@ class _AuthGateState extends State<AuthGate> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         context.read<TestsRepository>().load();
+        context.read<MessagesRepository>().load();
         if (context.read<AuthRepository>().status == AuthStatus.loggedIn) {
           context.read<AppUpdateRepository>().check();
         }
@@ -66,9 +70,13 @@ class _AuthGateState extends State<AuthGate> {
         providers: [
           ChangeNotifierProvider(create: (_) => ShellViewModel()),
           ChangeNotifierProvider(
+            create: (c) => BellViewModel(messagesRepository: c.read<MessagesRepository>()),
+          ),
+          ChangeNotifierProvider(
             create: (c) => HomeViewModel(
               authRepository: c.read<AuthRepository>(),
               testsRepository: c.read<TestsRepository>(),
+              messagesRepository: c.read<MessagesRepository>(),
               appUpdateRepository: c.read<AppUpdateRepository>(),
             ),
           ),
@@ -76,13 +84,16 @@ class _AuthGateState extends State<AuthGate> {
             create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
           ),
         ],
-        builder: (context, _) => AppShell(
-          viewModel: context.read<ShellViewModel>(),
-          screens: {
-            AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>()),
-            AppTab.tests: TestsScreen(viewModel: context.read<TestsViewModel>()),
-          },
-        ),
+        builder: (context, _) {
+          final icons = TabIcons(viewModel: context.read<BellViewModel>());
+          return AppShell(
+            viewModel: context.read<ShellViewModel>(),
+            screens: {
+              AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>(), icons: icons),
+              AppTab.tests: TestsScreen(viewModel: context.read<TestsViewModel>(), icons: icons),
+            },
+          );
+        },
       ),
       AuthStatus.offline => OwnedViewModel<OfflineViewModel>(
         create: (c) => OfflineViewModel(authRepository: c.read<AuthRepository>()),

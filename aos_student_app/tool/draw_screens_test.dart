@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../testing/actions.dart';
 import '../testing/app.dart';
+import '../testing/models/fake_messages.dart';
 import '../testing/models/fake_tests.dart';
 
 /// Tests draw boxes for letters unless the real fonts are loaded.
@@ -79,6 +80,22 @@ void _drawAll(String folder, Size phone, {required double letters}) {
 
     await openTab('Tests');
     await draw('T-2');
+    await tapVisible(tester, const Key('messages'));
+    await draw('M-3');
+    final day = DateTime.utc(2026, 12, 21, 12);
+    anu.messages = [
+      fakeMessage(
+        1,
+        'Weekly 15: a test for Anu',
+        text:
+            'Hello,\n\nSri Abacus Academy has sent Anu a test: Weekly 15 (10 minutes).\n'
+            'Please take it before 25 Dec, 8:00 pm.\n\nSri Abacus Academy',
+        testId: 1,
+      ),
+      fakeMessage(2, 'Reminder: Weekly 15 for Anu', kind: 'reminder', testId: 1),
+      fakeMessage(3, 'State Open 2027', kind: 'competition', sentAt: day, seen: true),
+      fakeMessage(4, 'Moved up to Level 2', kind: 'level', sentAt: day, seen: true),
+    ];
     anu
       ..toTake = [
         fakeToTake(1, 'Weekly 15', endsIn: Duration.zero),
@@ -91,6 +108,14 @@ void _drawAll(String folder, Size phone, {required double letters}) {
       ];
     await reopenStudentApp(tester, services);
     await draw('H-1');
+    await tapVisible(tester, const Key('messages'));
+    await draw('M-1');
+    await tapVisible(tester, const Key('message-1'));
+    await draw('M-2');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await pressBack(tester);
+    await tester.pumpAndSettle();
     await tapVisible(tester, const Key('profile'));
     await draw('U-1');
     await tapVisible(tester, const Key('logout'));

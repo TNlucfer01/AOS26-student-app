@@ -32,7 +32,8 @@ class TakeTestViewModel extends ChangeNotifier {
     );
     seeMarks = Command0<void>(_seeMarks);
     _repository.addListener(_onRepository);
-    if (continuing) start.execute();
+    // Start test may be where the button that opened this page was.
+    continuing ? start.execute() : _markMoved();
   }
 
   final TestsRepository _repository;
@@ -191,6 +192,7 @@ class TakeTestViewModel extends ChangeNotifier {
 
   Future<Result<void>> _start() async {
     final from = _step;
+    if (from == TakeTestStep.rules && !continuing && _justMoved) return const Result.ok(null);
     if (from == TakeTestStep.otherPhone) {
       if (_justMoved) return const Result.ok(null);
     } else if (_repository.onOtherPhone(testId)) {

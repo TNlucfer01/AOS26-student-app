@@ -34,6 +34,8 @@ void main() {
     now = DateTime(2026, 12, 23, 17);
     viewModel = TakeTestViewModel(testsRepository: repository, testId: 9, now: () => now);
     addTearDown(viewModel.dispose);
+    // Start test ignores the second tap of a double tap on the page before.
+    await Future<void>.delayed(const Duration(milliseconds: 410));
     await viewModel.start.execute();
     api.offline = true;
   });

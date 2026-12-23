@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../testing/actions.dart';
 import '../testing/app.dart';
 import '../testing/models/fake_messages.dart';
+import '../testing/models/fake_student.dart';
 import '../testing/models/fake_tests.dart';
 
 /// Tests draw boxes for letters unless the real fonts are loaded.
@@ -148,6 +149,15 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await draw('P-1');
     await openTab('Marks');
     await draw('P-2');
+    anu.levels = [
+      fakeLevel(2, '2026-11-05'),
+      fakeLevel(1, '2026-08-10'),
+      fakeLevel(0, '2026-06-02'),
+    ];
+    await reopenStudentApp(tester, services);
+    await openTab('Progress');
+    await openTab('Levels');
+    await draw('P-3');
     anu.finished = finished;
     Future<void> takeTest(FakePaper paper) async {
       anu.papers[1] = paper;

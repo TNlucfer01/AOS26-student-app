@@ -21,8 +21,10 @@ import '../ui/messages/widgets/message_screen.dart';
 import '../ui/messages/widgets/messages_screen.dart';
 import '../ui/profile/view_models/profile_viewmodel.dart';
 import '../ui/profile/widgets/profile_screen.dart';
+import '../ui/progress/widgets/levels_screen.dart';
 import '../ui/take_test/view_models/take_test_viewmodel.dart';
 import '../ui/take_test/widgets/take_test_screen.dart';
+import '../ui/tests/view_models/tests_viewmodel.dart';
 import 'routes.dart';
 
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -35,6 +37,15 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           testsRepository: c.read<TestsRepository>(),
         ),
         builder: (vm) => ProfileScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (settings.name == Routes.levels) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
+        builder: (vm) => LevelsScreen(viewModel: vm),
       ),
     );
   }

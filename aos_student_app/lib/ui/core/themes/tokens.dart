@@ -67,6 +67,7 @@ abstract final class AppColors {
   static const bgBrandSubtle = Palette.blue50;
   static const bgBrandMuted = Palette.blue100;
   static const bgNavy = Palette.blue950;
+  static const bgWaiting = Palette.slate300; // a Level still to come
   static const bgAccent = Palette.amber500; // warm amber, dark text on it
   static const bgAccentSubtle = Palette.amber50;
   static const bgAccentMuted = Palette.amber100;

@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:aos_student_app/ui/core/ui/level_rod.dart';
 import 'package:aos_student_app/ui/progress/widgets/line_graph.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +82,33 @@ void main() {
     expect(find.text('Monthly Nov'), findsNothing); // Missed: no marks
     await tapVisible(tester, const Key('finished-test-8'));
     expect(find.byKey(const Key('every-question')), findsOneWidget);
+  });
+
+  testWidgets('Levels: every change with its date, and the Level now stands out', (tester) async {
+    anu.levels = [
+      fakeLevel(2, '2026-11-05'),
+      fakeLevel(1, '2026-08-10'),
+      fakeLevel(0, '2026-06-02'),
+    ];
+    await openProgress(tester);
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LevelRod), findsOneWidget);
+    expect(find.text('Since 5 Nov 2026'), findsOneWidget);
+    expect(find.text('From 10 Aug 2026'), findsOneWidget);
+    expect(find.text('Joined 2 Jun 2026'), findsOneWidget);
+    expect(find.text('You are here'), findsOneWidget);
+    expect(find.text('Your academy decides when you move up.'), findsOneWidget);
+  });
+
+  testWidgets('Levels: never changed, and no tests yet', (tester) async {
+    anu.levels = [fakeLevel(2, '2026-06-02')];
+    await openProgress(tester);
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+    expect(find.text('Joined 2 Jun 2026'), findsOneWidget);
+    expect(find.text('You are here'), findsOneWidget);
+    expect(find.text('Nothing to show yet'), findsNothing);
   });
 
   testWidgets('a screen reader hears which part is chosen', (tester) async {

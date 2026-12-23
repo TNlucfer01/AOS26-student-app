@@ -126,6 +126,7 @@ class FakeApiClient extends ApiClient {
               for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
             ],
             'finished': student.finished,
+            'levels': student.levels,
           },
         });
       default:

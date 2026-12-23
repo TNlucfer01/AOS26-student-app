@@ -81,6 +81,7 @@ class TestsRepository extends ChangeNotifier {
   }
 
   Future<Result<void>> _load(String token) async {
+    await null; // the page that asks may still be being built
     if (_owner != token) {
       // Just opened or just logged in: show the phone's own copy meanwhile.
       final saved = await _storage.read(token);

@@ -2,6 +2,13 @@
 
 import 'fake_tests.dart';
 
+/// One Level of the Level history, from 11:30 AM on [day] in India.
+Map<String, dynamic> fakeLevel(int level, String day) => {
+  'level': level,
+  'levelName': level == 0 ? 'Pre-level' : 'Level $level',
+  'since': '${day}T06:00:00.000Z',
+};
+
 class FakeStudent {
   FakeStudent({
     required this.id,
@@ -28,6 +35,9 @@ class FakeStudent {
   /// As the server sends them (fake_tests.dart).
   List<Map<String, dynamic>> toTake = [];
   List<Map<String, dynamic>> finished = [];
+
+  /// The Level history as the server sends it, newest first.
+  late List<Map<String, dynamic>> levels = [fakeLevel(level, '2026-06-02')];
 
   /// As the server sends them, newest first (fake_messages.dart).
   List<Map<String, dynamic>> messages = [];

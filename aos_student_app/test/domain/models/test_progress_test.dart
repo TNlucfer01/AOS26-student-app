@@ -20,6 +20,7 @@ void main() {
         'academyWhatsapp': '1',
       },
       'toTake': <Object>[],
+      'levels': <Object>[],
       'finished': [
         for (final score in [30, 28, 14]) {...fakeFinished(score, 'T', score: score), 'outOf': 30},
       ],

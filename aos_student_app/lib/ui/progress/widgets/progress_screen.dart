@@ -61,20 +61,22 @@ class _Parts extends StatelessWidget {
       children: [
         for (final part in ProgressPart.values)
           Expanded(
-            child: Semantics(
-              selected: viewModel.part == part,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.space2),
-                  textStyle: AppText.label,
-                  backgroundColor: viewModel.part == part ? AppColors.bgBrandMuted : null,
-                  foregroundColor: viewModel.part == part
-                      ? AppColors.textBrandStrong
-                      : AppColors.textSecondary,
+            child: MergeSemantics(
+              child: Semantics(
+                selected: viewModel.part == part,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSizes.space2),
+                    textStyle: AppText.label,
+                    backgroundColor: viewModel.part == part ? AppColors.bgBrandMuted : null,
+                    foregroundColor: viewModel.part == part
+                        ? AppColors.textBrandStrong
+                        : AppColors.textSecondary,
+                  ),
+                  onPressed: () => viewModel.show(part),
+                  child: FittedBox(child: Text(part.label)),
                 ),
-                onPressed: () => viewModel.show(part),
-                child: FittedBox(child: Text(part.label)),
               ),
             ),
           ),

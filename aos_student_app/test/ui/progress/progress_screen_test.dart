@@ -79,8 +79,21 @@ void main() {
     expect(find.text('50/50'), findsNWidgets(2)); // the best, and in its row
     expect(find.text('18 Dec · Level 2 · 8:12'), findsOneWidget);
     expect(find.text('Monthly Nov'), findsNothing); // Missed: no marks
-    await tapVisible(tester, const Key('progress-test-8'));
+    await tapVisible(tester, const Key('finished-test-8'));
     expect(find.byKey(const Key('every-question')), findsOneWidget);
+  });
+
+  testWidgets('a screen reader hears which part is chosen', (tester) async {
+    giveMarks();
+    await openProgress(tester);
+    expect(
+      tester.getSemantics(find.widgetWithText(TextButton, 'Growth')),
+      isSemantics(label: 'Growth', isButton: true, isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.widgetWithText(TextButton, 'Marks')),
+      isSemantics(label: 'Marks', isButton: true, isSelected: false),
+    );
   });
 
   testWidgets('no tests yet', (tester) async {

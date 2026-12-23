@@ -26,7 +26,7 @@ class GrowthView extends StatelessWidget {
           title: 'Right answers',
           points: [
             for (final t in last)
-              if (t.percent case final percent?) (t, percent),
+              if (t.accuracyPercent case final percent?) (t, percent),
           ],
           colour: AppColors.textBrand,
           words: (percent) => '$percent%',

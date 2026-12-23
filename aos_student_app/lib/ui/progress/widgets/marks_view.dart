@@ -3,13 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_progress.dart';
-import '../../../routing/routes.dart';
-import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
-import '../../core/ui/title_row.dart';
+import '../../tests/widgets/test_cards.dart';
 
 class MarksView extends StatelessWidget {
   const MarksView(this.progress, {super.key});
@@ -42,7 +39,7 @@ class MarksView extends StatelessWidget {
               for (final (i, test) in taken.indexed) ...[
                 if (i > 0)
                   const Divider(height: 1, indent: AppSizes.space4, endIndent: AppSizes.space4),
-                _MarksRow(test),
+                FinishedTestRow(test, inMarks: true),
               ],
             ],
           ),
@@ -74,50 +71,4 @@ class _Fact extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _MarksRow extends StatelessWidget {
-  const _MarksRow(this.test);
-
-  final FinishedTest test;
-
-  @override
-  Widget build(BuildContext context) {
-    final FinishedTest(:endedAt, :levelName, :timeTakenSeconds, :percent) = test;
-    return InkWell(
-      key: Key('progress-test-${test.id}'),
-      onTap: () => Navigator.pushNamed(context, Routes.marks(test.id)),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSizes.space4),
-        child: TitleRow(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(test.name, style: AppText.label),
-              const SizedBox(height: AppSizes.space1),
-              Text(
-                [
-                  if (endedAt != null) formatDayMonth(endedAt),
-                  ?levelName,
-                  if (timeTakenSeconds != null) formatMinutesSeconds(timeTakenSeconds),
-                ].join(' · '),
-                style: AppText.secondary,
-              ),
-            ],
-          ),
-          end: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${test.score ?? 0}/${test.outOf ?? 0}',
-                semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
-                style: AppText.stat.copyWith(color: AppColors.textBrand),
-              ),
-              if (percent != null) Text('$percent%', style: AppText.secondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -31,3 +31,8 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Fakes
 
 - **A fake fails the way the real thing fails.** Before a fake returns `false` or an error, look in the package or the server for what really comes back: a thrown exception, a code, a status. (#14 opening WhatsApp, #13 the pause rule)
+
+## Numbers and choices
+
+- **Rounding down after a division needs a hair added first.** 80 can come out as 79.99999. Test with papers of 30, not only 50. (#21 average)
+- **A button that shows a choice tells a screen reader too.** Use `ChoiceChip`, or `Semantics(selected:)` inside `MergeSemantics`; without the merge nothing is said. Test it with `isSemantics`. (#21 Growth and Marks)

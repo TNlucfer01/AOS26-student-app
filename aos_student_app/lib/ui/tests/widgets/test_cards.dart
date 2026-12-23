@@ -1,5 +1,5 @@
-// AOS26: one test as Home and the Tests tab draw it: a card for a test to
-// take, a row for a finished one.
+// AOS26: one test as Home, the Tests tab and Progress draw it: a card for a
+// test to take, a row for a finished one.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -72,14 +72,22 @@ class TestToTakeCard extends StatelessWidget {
 }
 
 class FinishedTestRow extends StatelessWidget {
-  const FinishedTestRow(this.test, {super.key});
+  const FinishedTestRow(this.test, {super.key, this.inMarks = false});
 
   final FinishedTest test;
+
+  /// In Progress, Marks (P-2): with the Level and the accuracy too.
+  final bool inMarks;
 
   @override
   Widget build(BuildContext context) {
     final endedAt = test.endedAt;
     final seconds = test.timeTakenSeconds;
+    final marks = Text(
+      '${test.score ?? 0}/${test.outOf ?? 0}',
+      semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
+      style: AppText.stat.copyWith(color: AppColors.textBrand),
+    );
     return InkWell(
       key: Key('finished-test-${test.id}'),
       onTap: test.missed ? null : () => Navigator.pushNamed(context, Routes.marks(test.id)),
@@ -94,10 +102,11 @@ class FinishedTestRow extends StatelessWidget {
               Text(
                 [
                   if (endedAt != null) formatDayMonth(endedAt),
+                  if (inMarks) ?test.levelName,
                   if (test.missed)
                     'ended'
                   else if (seconds != null)
-                    '${formatMinutesSeconds(seconds)} taken',
+                    '${formatMinutesSeconds(seconds)}${inMarks ? '' : ' taken'}',
                 ].join(' · '),
                 style: AppText.secondary,
               ),
@@ -105,11 +114,15 @@ class FinishedTestRow extends StatelessWidget {
           ),
           end: test.missed
               ? const Pill('Missed')
-              : Text(
-                  '${test.score ?? 0}/${test.outOf ?? 0}',
-                  semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
-                  style: AppText.stat.copyWith(color: AppColors.textBrand),
-                ),
+              : inMarks && test.accuracyPercent != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    marks,
+                    Text('${test.accuracyPercent}%', style: AppText.secondary),
+                  ],
+                )
+              : marks,
         ),
       ),
     );

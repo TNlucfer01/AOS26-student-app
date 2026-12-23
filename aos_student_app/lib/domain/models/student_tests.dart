@@ -103,14 +103,14 @@ class FinishedTest {
   /// The Level of its paper, which can be lower than the Level now.
   final String? levelName;
 
-  /// Right answers in every hundred, such as 91.7. Null without marks.
-  double? get exactPercent => switch ((score, outOf)) {
+  /// Accuracy: right answers in every hundred, such as 91.7. Null without marks.
+  double? get accuracy => switch ((score, outOf)) {
     (final score?, final outOf?) when outOf > 0 => 100 * score / outOf,
     _ => null,
   };
 
   /// Rounded down, to show: 99.6 must not read as all right.
-  int? get percent => exactPercent?.floor();
+  int? get accuracyPercent => accuracy?.floor();
 
   factory FinishedTest.fromJson(Map<String, dynamic> json) => FinishedTest(
     id: (json['id'] as num).toInt(),

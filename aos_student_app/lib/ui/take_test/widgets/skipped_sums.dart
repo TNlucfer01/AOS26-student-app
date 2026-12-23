@@ -3,9 +3,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'time_left.dart';
 
 /// Where leaving a Skipped sum goes: a sum, or the last page.
 String backToWords(int? number) => number == null ? 'Go back' : 'Back to sum $number';
@@ -39,10 +39,7 @@ class SkippedPanel extends StatelessWidget {
                       Row(
                         children: [
                           const Expanded(child: Text('Skipped sums', style: AppText.title)),
-                          Text(
-                            formatMinutesSeconds(viewModel.secondsLeft),
-                            style: AppText.heading.copyWith(color: AppColors.textBrandStrong),
-                          ),
+                          TimeLeft(viewModel.secondsLeft),
                         ],
                       ),
                       const SizedBox(height: AppSizes.space2),
@@ -60,7 +57,7 @@ class SkippedPanel extends StatelessWidget {
                       OutlinedButton(
                         key: const Key('close-skipped'),
                         onPressed: close,
-                        child: Text('Back to sum ${viewModel.questionNumber}'),
+                        child: Text(backToWords(viewModel.questionNumber)),
                       ),
                     ],
                   ),

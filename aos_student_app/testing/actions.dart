@@ -50,8 +50,9 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-/// Presses the button with [key] while a test runs.
+/// Presses the button with [key] while a test runs, slower than a double tap.
 Future<void> press(WidgetTester tester, String key) async {
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.tap(find.byKey(Key(key)));
   await settle(tester);
 }

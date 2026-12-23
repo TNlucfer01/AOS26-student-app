@@ -24,7 +24,9 @@ class TakeTestViewModel extends ChangeNotifier {
       studentName = testsRepository.tests?.student.shortName ?? '' {
     start = Command0<void>(_start);
     save = Command0<void>(_save);
-    handIn = Command0<void>(_handIn);
+    handIn = Command0<void>(
+      () async => _justMoved && _step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
+    );
     seeMarks = Command0<void>(_seeMarks);
   }
 
@@ -62,12 +64,12 @@ class TakeTestViewModel extends ChangeNotifier {
   int get answeredCount => _answered.length;
 
   /// Skipped at any time, also those answered since.
-  final Set<int> _skipped = {};
+  final Set<int> _everSkipped = {};
 
   /// The numbers of the sums still Skipped.
   List<int> get skippedNumbers => [
     for (final (i, q) in (_run?.questions ?? const <Question>[]).indexed)
-      if (_skipped.contains(q.id) && !_answered.contains(q.id)) i + 1,
+      if (_everSkipped.contains(q.id) && !_answered.contains(q.id)) i + 1,
   ];
 
   /// On a Skipped sum. Answering it goes back to where the student was.
@@ -119,6 +121,16 @@ class TakeTestViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The page changed a moment ago. The second tap of a double tap would land
+  /// on the new page's button, which can be Skip or Hand in: it does nothing.
+  bool get _justMoved => _moved?.isActive ?? false;
+  Timer? _moved;
+
+  void _markMoved() {
+    _moved?.cancel();
+    _moved = Timer(const Duration(milliseconds: 400), () {});
+  }
+
   Future<Result<void>> _start() async {
     final waited = Stopwatch()..start();
     final result = await _repository.start(testId);
@@ -137,7 +149,7 @@ class TakeTestViewModel extends ChangeNotifier {
     _run = run;
     for (final q in run.questions) {
       if (q.answered) _answered.add(q.id);
-      if (q.skipped) _skipped.add(q.id);
+      if (q.skipped) _everSkipped.add(q.id);
     }
     _startTimer(max(0, secondsLeft));
     // Still on a Skipped sum when the family comes back to the app: stay there.
@@ -149,9 +161,13 @@ class TakeTestViewModel extends ChangeNotifier {
   /// there is none. After a Skipped sum that is the one the student left.
   void _toNextQuestion() {
     _goingBack = false;
+    // The last Skipped sum was answered: the panel must not come back later.
+    _showingSkipped = showingSkipped;
     final next = _nextIndex;
     if (next == -1) {
+      if (_step == TakeTestStep.question) _markMoved();
       _step = TakeTestStep.last;
+      _onQuestion.stop();
     } else {
       _step = TakeTestStep.question;
       _show(next);
@@ -160,12 +176,13 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   int get _nextIndex =>
-      _run!.questions.indexWhere((q) => !_answered.contains(q.id) && !_skipped.contains(q.id));
+      _run!.questions.indexWhere((q) => !_answered.contains(q.id) && !_everSkipped.contains(q.id));
 
   void _show(int index) {
     if (index != _index) {
       _spentMs[question.id] = _timeOnQuestion;
       _onQuestion.reset();
+      _markMoved();
     }
     _index = index;
     _onQuestion.start();
@@ -179,7 +196,7 @@ class TakeTestViewModel extends ChangeNotifier {
 
   /// Goes back to Skipped sum [number].
   void openSkipped(int number) {
-    if (save.running || !skippedNumbers.contains(number)) return;
+    if (save.running || handIn.running || !skippedNumbers.contains(number)) return;
     _showingSkipped = false;
     _goingBack = true;
     _step = TakeTestStep.question;
@@ -219,6 +236,7 @@ class TakeTestViewModel extends ChangeNotifier {
   Future<Result<void>> _save() async {
     final id = question.id;
     final answer = _typed.value;
+    if (answer == null && _justMoved) return const Result.ok(null);
     final result = await _repository.saveAnswer(
       testId: testId,
       questionId: id,
@@ -231,11 +249,14 @@ class TakeTestViewModel extends ChangeNotifier {
     if (result case Failure(:final error)) {
       if (_isHandedIn(error)) return _handIn();
       // Answered on another phone: that answer stays (SD-8).
-      if (!_hasCode(error, ApiErrorCodes.alreadyAnswered)) return Result.failure(error);
+      if (!_hasCode(error, ApiErrorCodes.alreadyAnswered)) {
+        // The family came back to the app meanwhile, and it opened another sum.
+        return question.id == id ? Result.failure(error) : const Result.ok(null);
+      }
     }
     // A Skip refused above was for a sum answered on another phone.
     if (answer == null && result is Ok) {
-      _skipped.add(id);
+      _everSkipped.add(id);
       // The server has this time now, and adds the next visit to it.
       _onQuestion.reset();
       _spentMs.remove(id);
@@ -282,6 +303,7 @@ class TakeTestViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _moved?.cancel();
     start.dispose();
     save.dispose();
     handIn.dispose();

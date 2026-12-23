@@ -102,7 +102,7 @@ void main() {
     await draw('T-5');
     await answerSum(tester, '238');
     await draw('T-9');
-    await tester.tap(find.byKey(const Key('hand-in')));
+    await press(tester, 'hand-in');
     await tester.pumpAndSettle();
     await draw('T-11');
     await takeTest(

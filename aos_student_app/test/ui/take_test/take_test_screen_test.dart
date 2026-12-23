@@ -74,7 +74,7 @@ void main() {
 
     anu.toTake = [];
     anu.finished = [fakeFinished(9, 'Weekly 15', score: 2)];
-    await tester.tap(find.byKey(const Key('hand-in')));
+    await press(tester, 'hand-in');
     await tester.pumpAndSettle();
     expect(find.text('You finished, Anu!'), findsOneWidget);
     expect(find.text('2/3'), findsOneWidget);
@@ -152,7 +152,7 @@ void main() {
     await answerSum(tester, '12');
     expect(find.text('2 answered · 1 skipped'), findsOneWidget);
     expect(find.byKey(const Key('skipped-3')), findsNothing); // answered ones stay closed
-    await tester.tap(find.byKey(const Key('hand-in')));
+    await press(tester, 'hand-in');
     await tester.pumpAndSettle();
     expect(paper.handedIn, isTrue);
     expect(find.text('2/3'), findsOneWidget);
@@ -160,6 +160,26 @@ void main() {
       find.descendant(of: find.byKey(const Key('count-skipped')), matching: find.text('1')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a double tap never hands in or Skips on the next page', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    await press(tester, 'skip');
+    await answerSum(tester, '238');
+    await press(tester, 'skipped-1');
+    // Go back sits where Hand in comes.
+    final button = tester.getCenter(find.byKey(const Key('leave-skipped')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tapAt(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('hand-in')), findsOneWidget);
+    await tester.tapAt(button);
+    await settle(tester);
+    expect(paper.handedIn, isFalse);
+
+    await press(tester, 'hand-in');
+    expect(paper.handedIn, isTrue);
   });
 
   testWidgets('after a restart the same sums are Skipped', (tester) async {

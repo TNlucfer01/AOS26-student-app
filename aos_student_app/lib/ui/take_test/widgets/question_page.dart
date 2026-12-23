@@ -2,7 +2,6 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../utils/dates.dart';
 import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/bead.dart';
@@ -11,6 +10,7 @@ import '../view_models/take_test_viewmodel.dart';
 import 'number_pad.dart';
 import 'skipped_sums.dart';
 import 'sum_view.dart';
+import 'time_left.dart';
 
 class QuestionPage extends StatelessWidget {
   const QuestionPage({super.key, required this.viewModel});
@@ -54,10 +54,16 @@ class QuestionPage extends StatelessWidget {
                       child: Row(
                         children: [
                           if (viewModel.skippedNumbers.length case final count when count > 0) ...[
-                            _SkippedButton(count, onOpen: () => viewModel.showSkipped(true)),
+                            _SkippedButton(
+                              count,
+                              // Not while an answer is on its way.
+                              onOpen: viewModel.save.running
+                                  ? null
+                                  : () => viewModel.showSkipped(true),
+                            ),
                             const SizedBox(width: AppSizes.space2),
                           ],
-                          _TimeLeft(viewModel.secondsLeft),
+                          _TimePill(viewModel.secondsLeft),
                         ],
                       ),
                     ),
@@ -163,7 +169,7 @@ class _SkippedButton extends StatelessWidget {
   const _SkippedButton(this.count, {required this.onOpen});
 
   final int count;
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) => OutlinedButton(
@@ -171,6 +177,9 @@ class _SkippedButton extends StatelessWidget {
     style: OutlinedButton.styleFrom(
       backgroundColor: AppColors.bgAccentMuted,
       foregroundColor: AppColors.textAccentStrong,
+      // The same look, so it doesn't blink at every Save & next.
+      disabledBackgroundColor: AppColors.bgAccentMuted,
+      disabledForegroundColor: AppColors.textAccentStrong,
       side: const BorderSide(color: AppColors.bgAccent),
       minimumSize: const Size(0, 44),
       padding: const EdgeInsets.symmetric(horizontal: AppSizes.space3),
@@ -181,36 +190,19 @@ class _SkippedButton extends StatelessWidget {
   );
 }
 
-class _TimeLeft extends StatelessWidget {
-  const _TimeLeft(this.seconds);
+class _TimePill extends StatelessWidget {
+  const _TimePill(this.seconds);
 
   final int seconds;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: '${seconds ~/ 60} minutes ${seconds % 60} seconds left',
-    excludeSemantics: true,
-    child: Container(
-      key: const Key('time-left'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.space3, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.bgBrandMuted,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.schedule, size: 20, color: AppColors.textBrandStrong),
-          const SizedBox(width: AppSizes.space2),
-          Text(
-            formatMinutesSeconds(seconds),
-            style: AppText.heading.copyWith(
-              color: AppColors.textBrandStrong,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: AppSizes.space3, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppColors.bgBrandMuted,
+      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
     ),
+    child: TimeLeft(seconds),
   );
 }
 

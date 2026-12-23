@@ -2,13 +2,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../utils/dates.dart';
 import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'page_with_button.dart';
 import 'skipped_sums.dart';
+import 'time_left.dart';
 
 class LastPage extends StatelessWidget {
   const LastPage({super.key, required this.viewModel});
@@ -43,10 +43,9 @@ class LastPage extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppSizes.space3),
-        Text(
-          '${formatMinutesSeconds(viewModel.secondsLeft)} left',
-          style: AppText.heading.copyWith(color: AppColors.textBrandStrong),
-          textAlign: TextAlign.center,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: TimeLeft(viewModel.secondsLeft, words: ' left'),
         ),
         const SizedBox(height: AppSizes.space6),
         if (skipped.isNotEmpty) ...[

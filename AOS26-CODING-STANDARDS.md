@@ -21,3 +21,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Server answers
 
 - **Only the server's own words mean saved.** Check a field in the reply, not only status 200: a Wi-Fi login page also answers 200. (#10)
+
+## Fakes
+
+- **A fake fails the way the real thing fails.** Before a fake returns `false` or an error, look in the package or the server for what really comes back: a thrown exception, a code, a status. (#14 opening WhatsApp, #13 the pause rule)

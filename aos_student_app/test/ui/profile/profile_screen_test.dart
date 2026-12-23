@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/models/fake_student.dart';
 
 void main() {
   late FakeServices services;
@@ -42,6 +43,33 @@ void main() {
     services.links.opens = true;
     await tapVisible(tester, const Key('call'));
     expect(find.textContaining("That didn't open."), findsNothing);
+  });
+
+  testWidgets('a correction shows when the family comes back to the app', (tester) async {
+    await openProfile(tester);
+    services.api.students[0] = FakeStudent(
+      id: 1,
+      name: 'Anu Kumari',
+      rollNumber: 'AB10042',
+      password: 'anu password',
+      level: 3,
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Anu Kumari'), findsOneWidget);
+    expect(find.text('AB10042 · Level 3'), findsOneWidget);
+  });
+
+  testWidgets('a failed Log out is forgotten when the question is asked again', (tester) async {
+    await openProfile(tester);
+    services.tokens.broken = true;
+    await tapVisible(tester, const Key('logout'));
+    await tapVisible(tester, const Key('logout-yes'));
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    await tapVisible(tester, const Key('stay-logged-in'));
+    await tapVisible(tester, const Key('logout'));
+    expect(find.text('Something went wrong. Please try again.'), findsNothing);
   });
 
   testWidgets('Log out asks first', (tester) async {

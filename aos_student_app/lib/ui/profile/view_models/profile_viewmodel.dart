@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
-import '../../../data/services/external_link_service.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
 import '../../../utils/phone.dart';
@@ -17,8 +16,10 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
     required AuthRepository authRepository,
     required TestsRepository testsRepository,
-    required this._links,
-  }) : student = testsRepository.tests?.student ?? authRepository.student! {
+  }) : _auth = authRepository,
+       _tests = testsRepository,
+       _atLogin = authRepository.student! {
+    _tests.addListener(notifyListeners);
     call = Command0<void>(() => _open(callLink(student.academyPhone), student.academyPhone));
     whatsapp = Command0<void>(
       () => _open(whatsappLink(student.academyWhatsapp), student.academyWhatsapp),
@@ -26,10 +27,12 @@ class ProfileViewModel extends ChangeNotifier {
     logout = Command0<void>(authRepository.logout);
   }
 
-  final ExternalLinkService _links;
+  final AuthRepository _auth;
+  final TestsRepository _tests;
+  final Student _atLogin;
 
-  /// The newest the server sent: the Level can change after the login.
-  final Student student;
+  /// The newest the server sent: the academy may have just corrected it.
+  Student get student => _tests.tests?.student ?? _atLogin;
 
   late final Command0<void> call;
   late final Command0<void> whatsapp;
@@ -43,6 +46,7 @@ class ProfileViewModel extends ChangeNotifier {
   bool _askingToLogOut = false;
 
   void askToLogOut(bool ask) {
+    logout.clearResult();
     _askingToLogOut = ask;
     notifyListeners();
   }
@@ -50,7 +54,7 @@ class ProfileViewModel extends ChangeNotifier {
   Future<Result<void>> _open(Uri link, String number) async {
     call.clearResult();
     whatsapp.clearResult();
-    if (await _links.open(link)) return const Result.ok(null);
+    if (await _auth.openLink(link)) return const Result.ok(null);
     return Result.failure(
       ApiException(
         status: 0,
@@ -62,6 +66,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _tests.removeListener(notifyListeners);
     call.dispose();
     whatsapp.dispose();
     logout.dispose();

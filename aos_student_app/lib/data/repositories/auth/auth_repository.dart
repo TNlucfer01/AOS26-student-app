@@ -12,6 +12,7 @@ import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/api/api_session.dart';
+import '../../services/external_link_service.dart';
 import '../../services/last_loaded_storage_service.dart';
 import '../../services/token_storage_service.dart';
 
@@ -34,6 +35,7 @@ class AuthRepository extends ChangeNotifier {
     required ApiClient apiClient,
     required TokenStorageService tokenStorage,
     required this._lastLoaded,
+    required this._links,
   }) : _api = apiClient,
        _tokens = tokenStorage,
        _session = apiClient.session {
@@ -43,6 +45,7 @@ class AuthRepository extends ChangeNotifier {
   final ApiClient _api;
   final TokenStorageService _tokens;
   final LastLoadedStorageService _lastLoaded;
+  final ExternalLinkService _links;
   final ApiSession _session;
 
   AuthStatus _status = AuthStatus.checking;
@@ -104,6 +107,10 @@ class AuthRepository extends ChangeNotifier {
         return Result.failure(error);
     }
   }
+
+  /// Opens a link outside the app, such as a WhatsApp chat with the academy.
+  /// False when no app on the phone can open it.
+  Future<bool> openLink(Uri url) => _links.open(url);
 
   /// Forgets the login on this phone. Other phones stay logged in. Throws, and
   /// stays logged in, if the phone can't forget the token: the next child

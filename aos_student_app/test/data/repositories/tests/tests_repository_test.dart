@@ -7,6 +7,7 @@ import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
+import '../../../../testing/fakes/services/fake_external_link_service.dart';
 import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
 import '../../../../testing/fakes/services/fake_phone_key_storage_service.dart';
 import '../../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
@@ -70,6 +71,7 @@ void main() {
       apiClient: api,
       tokenStorage: FakeTokenStorageService(),
       lastLoaded: slow,
+      links: FakeExternalLinkService(),
     );
     final loading = repository.load();
     await auth.logout();

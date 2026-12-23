@@ -1,5 +1,6 @@
 // AOS26: opens links outside the app: the phone, WhatsApp.
 
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 abstract class ExternalLinkService {
@@ -9,5 +10,11 @@ abstract class ExternalLinkService {
 
 class UrlLauncherLinkService implements ExternalLinkService {
   @override
-  Future<bool> open(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+  Future<bool> open(Uri url) async {
+    try {
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false; // Android says "no app for this" with an error
+    }
+  }
 }

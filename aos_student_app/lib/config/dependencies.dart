@@ -34,6 +34,7 @@ List<SingleChildWidget> repositories() => [
       apiClient: context.read<ApiClient>(),
       tokenStorage: context.read<TokenStorageService>(),
       lastLoaded: context.read<LastLoadedStorageService>(),
+      links: context.read<ExternalLinkService>(),
     )..start(),
   ),
   ChangeNotifierProvider<TestsRepository>(

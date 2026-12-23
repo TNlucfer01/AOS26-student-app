@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
-import '../data/services/external_link_service.dart';
 import '../ui/core/ui/owned_viewmodel.dart';
 import '../ui/marks/view_models/every_question_viewmodel.dart';
 import '../ui/marks/view_models/marks_viewmodel.dart';
@@ -29,7 +28,6 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
         create: (c) => ProfileViewModel(
           authRepository: c.read<AuthRepository>(),
           testsRepository: c.read<TestsRepository>(),
-          links: c.read<ExternalLinkService>(),
         ),
         builder: (vm) => ProfileScreen(viewModel: vm),
       ),

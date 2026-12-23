@@ -1,5 +1,5 @@
-// AOS26: the layout the pages around a test share: the rules, the last page,
-// Time's up and the marks.
+// AOS26: the layout of a page with one main button: the pages around a test
+// (the rules, the last page, Time's up, the marks) and Profile.
 
 import 'package:material_ui/material_ui.dart';
 

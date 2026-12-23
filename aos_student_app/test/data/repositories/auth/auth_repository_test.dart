@@ -7,6 +7,7 @@ import 'package:aos_student_app/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
+import '../../../../testing/fakes/services/fake_external_link_service.dart';
 import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
 import '../../../../testing/fakes/services/fake_token_storage_service.dart';
 
@@ -18,6 +19,7 @@ void main() {
     apiClient: api,
     tokenStorage: tokens,
     lastLoaded: FakeLastLoadedStorageService(),
+    links: FakeExternalLinkService(),
   );
 
   setUp(() {

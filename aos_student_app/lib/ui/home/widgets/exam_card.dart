@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/competition_entry.dart';
+import '../../../domain/models/student_competition.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
@@ -10,11 +10,10 @@ import '../../core/themes/app_theme.dart';
 class ExamCard extends StatelessWidget {
   const ExamCard(this.exam, {super.key});
 
-  final CompetitionEntry exam;
+  final StudentCompetition exam;
 
   @override
   Widget build(BuildContext context) {
-    final inTime = DateTime.now().isBefore(exam.startBy);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSizes.space4),
       padding: const EdgeInsets.all(AppSizes.space4),
@@ -36,7 +35,7 @@ class ExamCard extends StatelessWidget {
           const SizedBox(height: AppSizes.space2),
           Text(
             'Your slot is open until ${formatTime(exam.closesAt)}.'
-            '${inTime ? ' Start by ${formatTime(exam.startBy)} to get the full ${exam.minutes} minutes.' : ''}',
+            '${exam.fullTime ? ' Start by ${formatTime(exam.startBy)} to get the full ${exam.minutes} minutes.' : ''}',
             style: AppText.body,
           ),
           const SizedBox(height: AppSizes.space4),

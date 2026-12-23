@@ -43,12 +43,12 @@ class HomeScreen extends StatelessWidget {
   List<Widget> _page(StudentTests tests) {
     final next = tests.toTake.firstOrNull;
     final last = tests.lastResult;
-    final exam = viewModel.openExam;
+    final exams = viewModel.openExams;
     return [
-      if (exam != null) ExamCard(exam),
+      for (final exam in exams) ExamCard(exam),
       if (next != null)
-        TestToTakeCard(next, viewModel: viewModel, first: exam == null)
-      else if (exam == null)
+        TestToTakeCard(next, viewModel: viewModel, first: exams.isEmpty)
+      else if (exams.isEmpty)
         const EmptyState(
           icon: Icons.assignment_outlined,
           title: 'No tests right now',

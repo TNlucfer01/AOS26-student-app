@@ -87,9 +87,11 @@ void main() {
         secondsToChange: 3600,
       ),
     ];
-    // Without internet at that moment, it asks again soon.
+    // Without internet at that moment, it says so and asks again soon.
     services.api.offline = true;
     await tester.pump(const Duration(seconds: 61));
+    await tester.pump();
+    expect(find.textContaining('The exam times may have changed.'), findsOneWidget);
     services.api.offline = false;
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();
@@ -108,6 +110,20 @@ void main() {
     expect(find.text('No tests right now'), findsNothing);
     await tapVisible(tester, const Key('go-to-exam'));
     expect(find.text('Good to know'), findsOneWidget);
+    expect(find.textContaining('Start by'), findsOneWidget);
+
+    // Too late for the full time, and a second exam opened.
+    anu.competitions = [
+      fakeCompetition(1, 'State Open 2099', day: '2099-01-20', state: 'open', fullTime: false),
+      fakeCompetition(2, 'City Cup', day: '2099-01-20', state: 'open'),
+    ];
+    await tester.fling(find.text('Good to know'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Start by'), findsNothing);
+    expect(find.text('The exam stops at 11:00 AM.'), findsOneWidget);
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('go-to-exam')), findsNWidgets(2));
   });
 
   testWidgets('a missed Slot says Absent', (tester) async {
@@ -139,7 +155,25 @@ void main() {
     expect(find.text('Good to know'), findsOneWidget);
   });
 
-  testWidgets('an entry taken back while its page is open', (tester) async {
+  testWidgets('a message about an exam that is newer than the list, offline', (tester) async {
+    anu.messages = [
+      fakeMessage(1, 'State Open: exam details', kind: 'competition', competitionId: 7),
+    ];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tapVisible(tester, const Key('messages'));
+    await tapVisible(tester, const Key('message-1'));
+    anu.competitions = [fakeCompetition(7, 'State Open 2099')];
+    services.api.offline = true;
+    await tester.tap(find.text('See the exam'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("You aren't in this competition"), findsNothing);
+    services.api.offline = false;
+    await tapVisible(tester, const Key('load-retry'));
+    expect(find.text('Good to know'), findsOneWidget);
+  });
+
+  testWidgets('a Competition taken back while its page is open', (tester) async {
     anu.competitions = [fakeCompetition(1, 'State Open 2099', secondsToChange: 60)];
     await openCompetitions(tester);
     await tapVisible(tester, const Key('competition-1'));

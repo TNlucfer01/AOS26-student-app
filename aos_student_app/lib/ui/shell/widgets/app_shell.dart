@@ -27,9 +27,9 @@ class AppShell extends StatelessWidget {
         // Material's bar needs 2 tabs or more; one tab alone needs no bar.
         bottomNavigationBar: tabs.length < 2
             ? null
-            // "Competitions" fits a tab of 80 at its normal size.
+            // "Competitions" needs a tab of 82 at its normal size.
             : MediaQuery.withClampedTextScaling(
-                maxScaleFactor: (MediaQuery.widthOf(context) / 320).clamp(1, 1.3),
+                maxScaleFactor: (MediaQuery.widthOf(context) / 4 / 82).clamp(0.9, 1.3),
                 child: NavigationBar(
                   key: const Key('bottom-tabs'),
                   selectedIndex: viewModel.tabIndex,

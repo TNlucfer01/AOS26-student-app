@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/services/api/api_exception.dart';
-import '../../../domain/models/competition_entry.dart';
+import '../../../domain/models/student_competition.dart';
 import '../../../utils/command.dart';
 
 class CompetitionsViewModel extends ChangeNotifier {
@@ -19,15 +19,15 @@ class CompetitionsViewModel extends ChangeNotifier {
 
   late final Command0<void> load;
 
-  bool get loaded => _repository.entries != null;
+  bool get loaded => _repository.competitions != null;
 
   /// Slots to come or open now, the soonest first.
-  List<CompetitionEntry> get comingUp => _where(_isComingUp).reversed.toList();
+  List<StudentCompetition> get comingUp => _where(_isComingUp).reversed.toList();
 
   /// The newest first.
-  List<CompetitionEntry> get finished => _where((e) => !_isComingUp(e));
+  List<StudentCompetition> get finished => _where((e) => !_isComingUp(e));
 
-  CompetitionEntry? find(int id) => _where((e) => e.id == id).firstOrNull;
+  StudentCompetition? find(int id) => _where((e) => e.id == id).firstOrNull;
 
   /// The last load failed, so the exam times may have changed.
   bool get failed => _repository.problem != null;
@@ -38,11 +38,11 @@ class CompetitionsViewModel extends ChangeNotifier {
     _ => false,
   };
 
-  static bool _isComingUp(CompetitionEntry entry) =>
-      entry.state == EntryState.coming || entry.state == EntryState.open;
+  static bool _isComingUp(StudentCompetition competition) =>
+      competition.state == CompetitionState.coming || competition.state == CompetitionState.open;
 
-  List<CompetitionEntry> _where(bool Function(CompetitionEntry entry) test) =>
-      (_repository.entries ?? const []).where(test).toList();
+  List<StudentCompetition> _where(bool Function(StudentCompetition competition) test) =>
+      (_repository.competitions ?? const []).where(test).toList();
 
   @override
   void dispose() {

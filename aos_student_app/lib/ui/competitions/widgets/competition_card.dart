@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/competition_entry.dart';
+import '../../../domain/models/student_competition.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
@@ -10,13 +10,13 @@ import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
 
 class CompetitionCard extends StatelessWidget {
-  const CompetitionCard(this.entry, {super.key});
+  const CompetitionCard(this.competition, {super.key});
 
-  final CompetitionEntry entry;
+  final StudentCompetition competition;
 
   @override
   Widget build(BuildContext context) {
-    final CompetitionEntry(:id, :name, :state, :opensAt, :closesAt) = entry;
+    final StudentCompetition(:id, :name, :state, :opensAt, :closesAt) = competition;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.space3),
       child: AppCard(
@@ -34,18 +34,24 @@ class CompetitionCard extends StatelessWidget {
                   Text(name, style: AppText.label),
                   const SizedBox(height: AppSizes.space1),
                   Text(switch (state) {
-                    EntryState.coming ||
-                    EntryState.open => 'Your slot: ${formatSlot(opensAt, closesAt)}',
-                    EntryState.handedIn || EntryState.resultsOut => 'Handed in',
-                    EntryState.absent => 'You missed the slot',
+                    CompetitionState.coming ||
+                    CompetitionState.open => 'Your slot: ${formatSlot(opensAt, closesAt)}',
+                    CompetitionState.handedIn || CompetitionState.resultsOut => 'Handed in',
+                    CompetitionState.absent => 'You missed the slot',
                   }, style: AppText.secondary),
                   const SizedBox(height: AppSizes.space2),
                   switch (state) {
-                    EntryState.coming => Pill(_inDays(opensAt), tone: PillTone.brand),
-                    EntryState.open => const Pill('Open now', tone: PillTone.accent),
-                    EntryState.handedIn => const Pill('Waiting for results', tone: PillTone.accent),
-                    EntryState.resultsOut => const Pill('Results out', tone: PillTone.success),
-                    EntryState.absent => const Pill('Absent'),
+                    CompetitionState.coming => Pill(_inDays(opensAt), tone: PillTone.brand),
+                    CompetitionState.open => const Pill('Open now', tone: PillTone.accent),
+                    CompetitionState.handedIn => const Pill(
+                      'Waiting for results',
+                      tone: PillTone.accent,
+                    ),
+                    CompetitionState.resultsOut => const Pill(
+                      'Results out',
+                      tone: PillTone.success,
+                    ),
+                    CompetitionState.absent => const Pill('Absent'),
                   },
                 ],
               ),

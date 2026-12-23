@@ -42,9 +42,9 @@ class CompetitionsScreen extends StatelessWidget {
                   body: 'Your academy enters you. The exam day and your slot will show here.',
                 ),
               if (comingUp.isNotEmpty) const SectionTitle('Coming up', first: true),
-              for (final entry in comingUp) CompetitionCard(entry),
+              for (final competition in comingUp) CompetitionCard(competition),
               if (finished.isNotEmpty) SectionTitle('Finished', first: comingUp.isEmpty),
-              for (final entry in finished) CompetitionCard(entry),
+              for (final competition in finished) CompetitionCard(competition),
             ],
           ),
         );

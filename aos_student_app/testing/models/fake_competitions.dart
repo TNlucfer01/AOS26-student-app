@@ -1,4 +1,4 @@
-// AOS26: pretend Competition entries, as the server sends them.
+// AOS26: pretend Competitions of one student, as the server sends them.
 
 /// A Slot of one hour from [hour] in India on [day] ("2099-01-20"), or
 /// [daysAhead] of today.
@@ -11,6 +11,7 @@ Map<String, dynamic> fakeCompetition(
   int hour = 10,
   int minutes = 30,
   int? secondsToChange,
+  bool? fullTime,
 }) {
   final today = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
   final date = day == null
@@ -25,6 +26,7 @@ Map<String, dynamic> fakeCompetition(
     'opensAt': opens.toIso8601String(),
     'closesAt': closes.toIso8601String(),
     'startBy': closes.subtract(Duration(minutes: minutes)).toIso8601String(),
+    'fullTime': fullTime ?? (state == 'coming' || state == 'open'),
     'secondsToChange': secondsToChange,
     'questionCount': 100,
     'minutes': minutes,

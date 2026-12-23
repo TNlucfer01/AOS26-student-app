@@ -9,11 +9,13 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 - **Ask again after every `await`.** The student may have logged out, left the page, moved to another sum or run out of time meanwhile. Compare the login, the step or the question with what it was before the call. (#6 logout, #7 answer at 0:00)
 - **A retry belongs to whoever is logged in now.** Look up the student when the retry runs, not when it was set. Brothers and sisters share a phone. (#10)
 - **A phone's timer stops while it sleeps.** Work out time left from the server's seconds and the clock time that passed, and check it again just before saving. (#10)
+- **The server's clock decides what is open, late or over.** The server sends the answer and the seconds until it changes; the app shows it and asks again then. (#23 Start by)
 
 ## Pages that wait for something
 
 - **A page that says "shows here later" asks again by itself.** Load again when the family comes back to the app, and on pulling down. (#12 right answers)
 - **"This may be old" comes from the repository.** A page's own Command doesn't know that another load worked or failed. (#18)
+- **Only the newest list can say that something is gone.** While it loads, or after a failed load, show that instead. (#18 tests, #23 a new exam)
 
 ## Buttons that can't be undone
 
@@ -27,6 +29,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 - **Only the server's own words mean saved.** Check a field in the reply, not only status 200: a Wi-Fi login page also answers 200. (#10)
 - **An installed app can't be corrected.** Families may keep a version for years. Where a person types a server setting the app reads, accept every sensible way to type it, and test those. (#15 newest version)
+- **Read every line a find and replace changed on the server.** One controller serves Owners, academies and students. For each changed route, find the test that calls it, or write one. (#23 mark paid)
 
 ## Fakes
 

@@ -8,7 +8,7 @@ import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/services/api/api_exception.dart';
-import '../../../domain/models/competition_entry.dart';
+import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
@@ -45,9 +45,10 @@ class HomeViewModel extends TestsViewModel {
     return super.loadPage();
   }
 
-  /// The exam whose Slot is open now, if any.
-  CompetitionEntry? get openExam =>
-      _competitions.entries?.where((e) => e.state == EntryState.open).firstOrNull;
+  /// The exams whose Slot is open now.
+  List<StudentCompetition> get openExams =>
+      _competitions.competitions?.where((e) => e.state == CompetitionState.open).toList() ??
+      const [];
 
   /// Not while a test runs: its timer goes on during a download.
   bool get newVersionReady =>

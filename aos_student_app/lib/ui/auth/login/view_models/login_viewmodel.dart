@@ -40,8 +40,9 @@ class LoginViewModel extends ChangeNotifier {
   bool get locked => login.apiError?.code == ApiErrorCodes.locked;
   Timer? _unlock;
 
-  /// Something was typed. The server still decides if the lock is over.
-  void edited() {
+  /// Shows Log in again: the wait is over, or something was typed. The server
+  /// still decides if the login is locked.
+  void clearLock() {
     if (locked) login.clearResult();
   }
 
@@ -61,7 +62,7 @@ class LoginViewModel extends ChangeNotifier {
     final result = await _auth.login(rollNumber: rollNumber, password: c.password);
     if (result case Failure(error: ApiException(:final retryAfter?))) {
       _unlock?.cancel();
-      _unlock = Timer(retryAfter, edited);
+      _unlock = Timer(retryAfter, clearLock);
     }
     return result;
   }

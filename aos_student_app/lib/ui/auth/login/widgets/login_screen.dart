@@ -82,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           key: const Key('login-roll-number'),
           controller: _rollNumber,
-          onChanged: (_) => viewModel.edited(),
+          onChanged: (_) => viewModel.clearLock(),
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
@@ -101,7 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           key: const Key('login-password'),
           controller: _password,
-          onChanged: (_) => viewModel.edited(),
+          onChanged: (_) => viewModel.clearLock(),
           obscureText: !_showPassword,
           autocorrect: false,
           enableSuggestions: false,

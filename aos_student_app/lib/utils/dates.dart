@@ -14,6 +14,9 @@ String formatDayMonth(DateTime moment) {
   return '${ist.day} ${_months[ist.month - 1]}';
 }
 
+/// "5 Nov 2026".
+String formatDay(DateTime moment) => '${formatDayMonth(moment)} ${toIst(moment).year}';
+
 /// "8:00 PM".
 String formatTime(DateTime moment) {
   final (:clock, :half) = timeParts(moment);

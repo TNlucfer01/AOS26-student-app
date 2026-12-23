@@ -5,6 +5,9 @@ abstract final class Routes {
   static const profile = '/profile';
   static const messages = '/messages';
 
+  /// The Level history, from a message about a new Level.
+  static const levels = '/levels';
+
   /// One message in full, e.g. `/messages/12`.
   static String message(int id) => '/messages/$id';
 

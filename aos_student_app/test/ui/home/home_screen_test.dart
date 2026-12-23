@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:aos_student_app/config/environment.dart';
-import 'package:aos_student_app/ui/home/widgets/level_rod.dart';
+import 'package:aos_student_app/ui/core/ui/level_rod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

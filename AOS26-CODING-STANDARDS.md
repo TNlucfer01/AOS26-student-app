@@ -21,7 +21,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 ## One thing, two doors
 
-- **A second way to open something keeps every rule of the first.** Read the first button's code and list when it is off, what it says, and what it does on coming back. (#18: a message opened tests that Home keeps shut)
+- **A second way to open something keeps every rule of the first.** Read the first button's code and list when it is off, what it says, and what it does on coming back. Draw the screen from each door. (#18: a message opened tests that Home keeps shut; #22)
 
 ## Server answers
 
@@ -31,6 +31,10 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Fakes
 
 - **A fake fails the way the real thing fails.** Before a fake returns `false` or an error, look in the package or the server for what really comes back: a thrown exception, a code, a status. (#14 opening WhatsApp, #13 the pause rule)
+
+## Levels
+
+- **A Level can go down.** An academy or Markitech can correct it, so an older Level isn't always a lower one. Compare the numbers, not the order. (#22 the Done tick)
 
 ## Numbers and choices
 

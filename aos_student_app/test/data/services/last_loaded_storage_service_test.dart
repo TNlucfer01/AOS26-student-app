@@ -23,6 +23,7 @@ void main() {
       },
       'toTake': <dynamic>[],
       'finished': <dynamic>[],
+      'levels': <dynamic>[],
     });
     await storage.write('token-1', LastLoaded(tests: tests, at: DateTime.now()));
     expect((await storage.read('token-1'))?.tests.student.name, 'Anu Kumar');

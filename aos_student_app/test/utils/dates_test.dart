@@ -8,6 +8,7 @@ void main() {
     final lateUtc = DateTime.utc(2026, 12, 18, 19, 30); // 1:00 AM on the 19th
     expect(formatDayMonth(lateUtc), '19 Dec');
     expect(formatTime(lateUtc), '1:00 AM');
+    expect(formatDay(DateTime.utc(2026, 12, 31, 19)), '1 Jan 2027');
     expect(formatTime(DateTime.utc(2026, 12, 18, 6, 35)), '12:05 PM');
     expect(formatMinutesSeconds(492), '8:12');
   });

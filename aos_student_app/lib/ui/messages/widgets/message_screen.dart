@@ -20,7 +20,7 @@ class MessageScreen extends StatelessWidget {
     await Navigator.pushNamed(context, switch (link) {
       MessageLink.openTest || MessageLink.continueTest => Routes.takeTest(message.testId!),
       MessageLink.marks => Routes.marks(message.testId!),
-      MessageLink.level => Routes.profile,
+      MessageLink.level => Routes.levels,
     });
     if (context.mounted) await viewModel.reloadTests();
   }

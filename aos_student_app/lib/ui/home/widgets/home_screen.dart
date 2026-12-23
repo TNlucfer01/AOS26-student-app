@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/ui/level_rod.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/section_title.dart';
 import '../../tests/widgets/test_cards.dart';
 import '../../tests/widgets/tests_view.dart';
 import '../view_models/home_viewmodel.dart';
-import 'level_rod.dart';
 import 'new_version_callout.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -98,7 +98,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: AppSizes.space4),
           Text(student.levelName, style: AppText.heading.copyWith(color: AppColors.textOnBrand)),
           const SizedBox(height: AppSizes.space2),
-          LevelRod(level: student.level),
+          LevelRod(level: student.level, onBrand: true),
         ],
       ),
     );

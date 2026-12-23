@@ -169,13 +169,17 @@ void main() {
     );
   });
 
-  testWidgets('a promotion opens the Level', (tester) async {
+  testWidgets('a promotion opens the Level history', (tester) async {
+    anu.levels = [fakeLevel(2, '2026-11-05'), fakeLevel(1, '2026-06-02')];
     anu.messages = [fakeMessage(1, 'Moved up to Level 2', kind: 'level')];
     await openMessages(tester);
     await tapVisible(tester, const Key('message-1'));
     await tester.tap(find.text('See your Level'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('AB10042 · Level 2'), findsOneWidget);
+    expect(find.text('Since 5 Nov 2026'), findsOneWidget);
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('See your Level'), findsOneWidget);
   });
 
   testWidgets('a kind this app does not know still shows', (tester) async {

@@ -57,4 +57,6 @@ abstract final class ApiErrorCodes {
   static const wrongLogin = 'WRONG_LOGIN';
   static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
+  static const alreadyHandedIn = 'ALREADY_HANDED_IN';
+  static const alreadyAnswered = 'ALREADY_ANSWERED';
 }

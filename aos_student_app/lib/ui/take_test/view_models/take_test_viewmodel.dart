@@ -1,0 +1,215 @@
+// AOS26: taking one test (T-3 to T-6, T-9 to T-11): the rules, one sum at a
+// time with the timer running, handing in, and the marks.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../data/repositories/tests/tests_repository.dart';
+import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/running_test.dart';
+import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/test_marks.dart';
+import '../../../utils/command.dart';
+import '../../../utils/result.dart';
+import 'typed_answer.dart';
+
+enum TakeTestStep { rules, question, last, timeUp, marks }
+
+class TakeTestViewModel extends ChangeNotifier {
+  TakeTestViewModel({required TestsRepository testsRepository, required this.testId})
+    : _repository = testsRepository,
+      test = testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
+      studentName = testsRepository.tests?.student.shortName ?? '' {
+    start = Command0<void>(_start);
+    save = Command0<void>(_save);
+    handIn = Command0<void>(_handIn);
+    seeMarks = Command0<void>(_seeMarks);
+  }
+
+  final TestsRepository _repository;
+  final int testId;
+
+  /// What the rules page tells about the test.
+  final TestToTake? test;
+  final String studentName;
+
+  /// Start test. Also asks the server again when the family comes back to the
+  /// app, because a phone's timer can stop while it sleeps.
+  late final Command0<void> start;
+
+  /// Save & next.
+  late final Command0<void> save;
+  late final Command0<void> handIn;
+  late final Command0<void> seeMarks;
+
+  TakeTestStep _step = TakeTestStep.rules;
+  TakeTestStep get step => _step;
+
+  /// A sum is open, or all are answered and it is not handed in yet.
+  bool get running => _step == TakeTestStep.question || _step == TakeTestStep.last;
+
+  RunningTest? _run;
+  int get questionCount => _run?.questions.length ?? 0;
+
+  /// Level 8 has decimal sums.
+  bool get hasPointKey => _run?.level == 8;
+
+  /// Answered since Start was pressed here, so a slow answer from the server
+  /// can't bring one back.
+  final Set<int> _answered = {};
+  int get answeredCount => _answered.length;
+
+  int _index = 0;
+  int get questionNumber => _index + 1;
+  Question get question => _run!.questions[_index];
+
+  Timer? _timer;
+  int _secondsLeft = 0;
+  int get secondsLeft => _secondsLeft;
+
+  /// How long the open sum has been showing.
+  final Stopwatch _onQuestion = Stopwatch();
+
+  TypedAnswer _typed = const TypedAnswer();
+  String get typed => _typed.text;
+
+  TestMarks? _marks;
+  TestMarks? get marks => _marks;
+
+  /// A number key, or the point.
+  void press(String key) => _type(_typed.press(key));
+
+  void backspace() => _type(_typed.backspace());
+
+  void _type(TypedAnswer next) {
+    // While it saves, the answer on its way must stay the one on the screen.
+    if (save.running) return;
+    _typed = next;
+    if (save.failed) save.clearResult();
+    notifyListeners();
+  }
+
+  Future<Result<void>> _start() async {
+    final result = await _repository.start(testId);
+    if (_disposed || _step.index > TakeTestStep.last.index) return const Result.ok(null);
+    switch (result) {
+      case Ok(:final value):
+        _open(value);
+        return const Result.ok(null);
+      case Failure(:final error):
+        return _isHandedIn(error) ? _handIn() : Result.failure(error);
+    }
+  }
+
+  void _open(RunningTest run) {
+    final before = _run == null || _step == TakeTestStep.last ? null : question.id;
+    _run = run;
+    _answered.addAll([
+      for (final q in run.questions)
+        if (q.answered) q.id,
+    ]);
+    _startTimer(run.secondsLeft);
+    _toNextQuestion(keepTyped: before);
+  }
+
+  /// Opens the first sum with no answer, or the last page when there is none.
+  void _toNextQuestion({int? keepTyped}) {
+    final next = _run!.questions.indexWhere((q) => !_answered.contains(q.id));
+    if (next == -1) {
+      _step = TakeTestStep.last;
+    } else {
+      _step = TakeTestStep.question;
+      _index = next;
+      if (question.id != keepTyped) {
+        _typed = const TypedAnswer();
+        _onQuestion
+          ..reset()
+          ..start();
+      }
+    }
+    notifyListeners();
+  }
+
+  void _startTimer(int seconds) {
+    _timer?.cancel();
+    _secondsLeft = seconds;
+    // timer.tick also counts the ticks a busy phone missed.
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _secondsLeft = seconds - timer.tick;
+      if (_secondsLeft <= 0) {
+        _secondsLeft = 0;
+        _timeUp();
+      }
+      notifyListeners();
+    });
+  }
+
+  void _timeUp() {
+    _timer?.cancel();
+    _step = TakeTestStep.timeUp;
+    handIn.execute();
+  }
+
+  Future<Result<void>> _save() async {
+    final id = question.id;
+    final result = await _repository.saveAnswer(
+      testId: testId,
+      questionId: id,
+      answer: _typed.value!,
+      timeTakenMs: _onQuestion.elapsedMilliseconds,
+    );
+    if (_disposed || _step != TakeTestStep.question) return const Result.ok(null);
+    if (result case Failure(:final error)) {
+      if (_isHandedIn(error)) return _handIn();
+      // Answered on another phone: that answer stays (SD-8).
+      if (!_hasCode(error, ApiErrorCodes.alreadyAnswered)) return Result.failure(error);
+    }
+    _answered.add(id);
+    _toNextQuestion();
+    return const Result.ok(null);
+  }
+
+  /// Also right when the server has already done it: it only sends the marks.
+  Future<Result<void>> _handIn() async {
+    final result = await _repository.handIn(testId);
+    if (_disposed) return const Result.ok(null);
+    switch (result) {
+      case Ok(:final value):
+        _timer?.cancel();
+        _marks = value;
+        if (value.timeUp && running) _step = TakeTestStep.timeUp;
+        if (_step != TakeTestStep.timeUp) _step = TakeTestStep.marks;
+        notifyListeners();
+        return const Result.ok(null);
+      case Failure(:final error):
+        return Result.failure(error);
+    }
+  }
+
+  Future<Result<void>> _seeMarks() async {
+    if (_marks == null) {
+      if (await _handIn() case Failure(:final error)) return Result.failure(error);
+    }
+    if (_disposed) return const Result.ok(null);
+    _step = TakeTestStep.marks;
+    notifyListeners();
+    return const Result.ok(null);
+  }
+
+  static bool _hasCode(Exception error, String code) => error is ApiException && error.code == code;
+  static bool _isHandedIn(Exception error) => _hasCode(error, ApiErrorCodes.alreadyHandedIn);
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    start.dispose();
+    save.dispose();
+    handIn.dispose();
+    seeMarks.dispose();
+    super.dispose();
+  }
+}

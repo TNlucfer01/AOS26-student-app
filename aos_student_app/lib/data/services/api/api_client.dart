@@ -9,8 +9,10 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/test_marks.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import 'api_exception.dart';
@@ -43,6 +45,28 @@ class ApiClient {
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
 
+  /// POST /api/student/tests/:id/start. Again gives the same test back.
+  Future<Result<RunningTest>> startTest(int id) =>
+      _post('/tests/$id/start', const {}, RunningTest.fromJson);
+
+  /// PUT /api/student/tests/:id/answers/:questionId
+  Future<Result<void>> saveAnswer({
+    required int testId,
+    required int questionId,
+    required num answer,
+    required int timeTakenMs,
+  }) => _put('/tests/$testId/answers/$questionId', {
+    'answer': answer,
+    'timeTakenMs': timeTakenMs,
+  }, (_) {});
+
+  /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
+  Future<Result<TestMarks>> handIn(int id) => _post(
+    '/tests/$id/hand-in',
+    const {},
+    (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>),
+  );
+
   // ---------------------------------------------------------------------------
 
   Uri _uri(String path) => Uri.parse('$baseUrl/api/student$path');
@@ -58,6 +82,9 @@ class ApiClient {
 
   Future<Result<T>> _post<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
       _send((headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)), parse);
+
+  Future<Result<T>> _put<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
+      _send((headers) => _client.put(_uri(path), headers: headers, body: jsonEncode(body)), parse);
 
   Future<Result<T>> _send<T>(
     Future<http.Response> Function(Map<String, String> headers) request,

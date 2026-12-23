@@ -16,12 +16,6 @@ class HomeViewModel extends TestsViewModel {
 
   Student get student => tests?.student ?? _atLogin;
 
-  /// The name in "Hi, Anu". A first name that is only an initial keeps the rest.
-  String get shortName {
-    final first = student.name.split(' ').first;
-    return first.replaceAll('.', '').length > 1 ? first : student.name;
-  }
-
   late final Command0<void> logout;
 
   @override

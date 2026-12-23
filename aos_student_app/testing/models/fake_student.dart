@@ -1,5 +1,7 @@
 // AOS26: pretend students for tests, with the facts the fake server needs.
 
+import 'fake_tests.dart';
+
 class FakeStudent {
   FakeStudent({
     required this.id,
@@ -23,6 +25,9 @@ class FakeStudent {
   /// As the server sends them (fake_tests.dart).
   List<Map<String, dynamic>> toTake = [];
   List<Map<String, dynamic>> finished = [];
+
+  /// The papers of the tests to take, by test id (fake_tests.dart).
+  Map<int, FakePaper> papers = {};
 }
 
 List<FakeStudent> defaultFakeStudents() => [

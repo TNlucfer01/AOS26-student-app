@@ -83,6 +83,40 @@ void main() {
     await draw('H-1');
     await openTab('Tests');
     await draw('T-1');
+    Future<void> takeTest(FakePaper paper) async {
+      anu.papers[1] = paper;
+      await reopenStudentApp(tester, services);
+      await startTest(tester, 1);
+    }
+
+    await takeTest(
+      FakePaper('Weekly 15', [
+        (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+        (type: 'multiply', numbers: [34, 7], answer: 238),
+      ]),
+    );
+    await tester.tap(find.byKey(const Key('key-7')));
+    await settle(tester);
+    await draw('T-4');
+    await answerSum(tester, '2');
+    await draw('T-5');
+    await answerSum(tester, '238');
+    await draw('T-9');
+    await tester.tap(find.byKey(const Key('hand-in')));
+    await tester.pumpAndSettle();
+    await draw('T-11');
+    final level8 = FakePaper('Weekly 15', [
+      (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
+    ], level: 8)..timeUp = true;
+    await takeTest(level8);
+    await draw('T-6');
+    await tester.pump(const Duration(seconds: 600));
+    await tester.pumpAndSettle();
+    await draw('T-10');
+    anu.papers.clear();
+    await reopenStudentApp(tester, services);
+    await tapVisible(tester, const Key('open-test-1'));
+    await draw('T-3');
     services.api.offline = true;
     await reopenStudentApp(tester, services);
     await draw('H-5');

@@ -39,3 +39,56 @@ Map<String, dynamic> fakeMissed(int id, String name) => {
   'outOf': 50,
   'timeTakenSeconds': null,
 };
+
+/// A question the way the server keeps it: with the right answer, which never
+/// leaves the server.
+typedef FakeQuestion = ({String type, List<num> numbers, num answer});
+
+/// One student's paper and what they did on it.
+class FakePaper {
+  FakePaper(this.name, this.questions, {this.level = 2, this.secondsLeft = 600});
+
+  final String name;
+  final List<FakeQuestion> questions;
+  final int level;
+
+  /// What the server's clock says at the next Start.
+  int secondsLeft;
+  final Map<int, num> answers = {};
+  int starts = 0;
+
+  /// Handed in: by the student, or by the clock.
+  bool handedIn = false;
+  bool timeUp = false;
+
+  Map<String, dynamic> started(int id) => {
+    'test': {'id': id, 'name': name, 'level': level, 'secondsLeft': secondsLeft},
+    'questions': [
+      for (final (i, q) in questions.indexed)
+        {
+          'id': i + 1,
+          'position': i + 1,
+          'type': q.type,
+          'numbers': q.numbers,
+          'answerGiven': answers[i + 1],
+        },
+    ],
+  };
+
+  Map<String, dynamic> marks(int id) {
+    final score = answers.entries.where((a) => questions[a.key - 1].answer == a.value).length;
+    return {
+      'marks': {
+        'id': id,
+        'name': name,
+        'timeUp': timeUp,
+        'score': score,
+        'outOf': questions.length,
+        'wrong': answers.length - score,
+        'skipped': questions.length - answers.length,
+        'accuracyPercent': 100 * score / questions.length,
+        'timeTakenSeconds': 528,
+      },
+    };
+  }
+}

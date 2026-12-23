@@ -24,3 +24,28 @@ Future<void> tapVisible(WidgetTester tester, Key key) async {
   await tester.tap(find.byKey(key));
   await tester.pumpAndSettle();
 }
+
+/// Types [answer] on the number pad and presses Save & next.
+Future<void> answerSum(WidgetTester tester, String answer) async {
+  for (final key in answer.split('')) {
+    await tester.tap(find.byKey(Key('key-$key')));
+  }
+  await tester.pump();
+  await tester.tap(find.byKey(const Key('save-next')));
+  await settle(tester);
+}
+
+/// Opens test [id] from Home and presses Start test.
+Future<void> startTest(WidgetTester tester, int id) async {
+  await tapVisible(tester, Key('open-test-$id'));
+  await tester.tap(find.byKey(const Key('start-test')));
+  await settle(tester);
+}
+
+/// Lets the fake server answer. With the test's timer running, pumpAndSettle
+/// would go on until the time is up.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+}

@@ -36,7 +36,7 @@ class HomeScreen extends StatelessWidget {
     final last = tests.lastResult;
     return [
       if (next != null)
-        TestToTakeCard(next)
+        TestToTakeCard(next, offline: viewModel.offline)
       else
         const EmptyState(
           icon: Icons.assignment_outlined,
@@ -71,7 +71,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: AppSizes.space1),
           Text(
-            'Hi, ${viewModel.shortName}',
+            'Hi, ${student.shortName}',
             style: AppText.title.copyWith(color: AppColors.textOnBrand),
           ),
           const SizedBox(height: AppSizes.space4),

@@ -1,0 +1,54 @@
+// AOS26: every sum is done (T-9): hand in while the timer still runs.
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../utils/dates.dart';
+import '../../core/command_api_error.dart';
+import '../../core/themes/app_theme.dart';
+import '../../core/ui/busy_label.dart';
+import '../view_models/take_test_viewmodel.dart';
+import 'take_test_screen.dart';
+
+class LastPage extends StatelessWidget {
+  const LastPage({super.key, required this.viewModel});
+
+  final TakeTestViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) => PageWithButton(
+    centered: true,
+    error: viewModel.handIn.errorMessage,
+    button: FilledButton(
+      key: const Key('hand-in'),
+      onPressed: viewModel.handIn.running ? null : viewModel.handIn.execute,
+      child: BusyLabel(busy: viewModel.handIn.running, label: 'Hand in'),
+    ),
+    children: [
+      const CircleIcon(
+        Icons.check,
+        background: AppColors.bgSuccessMuted,
+        colour: AppColors.textSuccess,
+      ),
+      const SizedBox(height: AppSizes.space4),
+      const Text('That was the last one', style: AppText.title, textAlign: TextAlign.center),
+      const SizedBox(height: AppSizes.space3),
+      Text(
+        '${viewModel.answeredCount} answered',
+        style: AppText.heading.copyWith(color: AppColors.textSecondary),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: AppSizes.space3),
+      Text(
+        '${formatMinutesSeconds(viewModel.secondsLeft)} left',
+        style: AppText.heading.copyWith(color: AppColors.textBrandStrong),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: AppSizes.space6),
+      const Text(
+        "You can't change answers after you hand in.",
+        style: AppText.secondary,
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
+}

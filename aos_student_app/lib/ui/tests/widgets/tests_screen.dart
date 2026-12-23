@@ -33,7 +33,10 @@ class TestsScreen extends StatelessWidget {
           body: "Your academy sends tests here. You'll get a message when one is ready.",
         ),
       if (toTake.isNotEmpty) const SectionTitle('To take', first: true),
-      for (final test in toTake) ...[TestToTakeCard(test), const SizedBox(height: AppSizes.space3)],
+      for (final (i, test) in toTake.indexed) ...[
+        TestToTakeCard(test, offline: viewModel.offline, first: i == 0),
+        const SizedBox(height: AppSizes.space3),
+      ],
       if (finished.isNotEmpty) ...[
         SectionTitle('Finished', first: toTake.isEmpty),
         AppCard(

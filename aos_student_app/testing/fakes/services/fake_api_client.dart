@@ -11,6 +11,7 @@ import 'package:aos_student_app/data/services/api/api_exception.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/fake_student.dart';
+import '../../models/fake_tests.dart';
 
 http.Response _json(int status, Map<String, dynamic> body) => http.Response(
   jsonEncode(body),
@@ -89,7 +90,46 @@ class FakeApiClient extends ApiClient {
           },
         });
       default:
+        if (_paperIn(request) case (final id, final paper)?) return _takeTest(request, id, paper);
         return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
+    }
+  }
+
+  /// The logged-in student's paper that a /tests/:id/... call is about.
+  (int, FakePaper)? _paperIn(http.Request request) {
+    final id = int.tryParse(request.url.pathSegments.elementAtOrNull(3) ?? '');
+    final token = request.headers['Authorization'];
+    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+    final paper = student?.papers[id];
+    return paper == null ? null : (id!, paper);
+  }
+
+  http.Response _takeTest(http.Request request, int id, FakePaper paper) {
+    final handedIn = _jsonError(
+      409,
+      ApiErrorCodes.alreadyHandedIn,
+      'This test is already handed in.',
+    );
+    switch (request.url.pathSegments[4]) {
+      case 'start':
+        if (paper.handedIn) return handedIn;
+        paper.starts += 1;
+        return _json(200, paper.started(id));
+      case 'answers':
+        if (paper.handedIn) return handedIn;
+        final question = int.parse(request.url.pathSegments[5]);
+        final answer = (jsonDecode(request.body) as Map<String, dynamic>)['answer'] as num;
+        if (paper.answers.putIfAbsent(question, () => answer) != answer) {
+          return _jsonError(
+            409,
+            ApiErrorCodes.alreadyAnswered,
+            'You have already answered this one.',
+          );
+        }
+        return _json(200, {'ok': true});
+      default:
+        paper.handedIn = true;
+        return _json(200, paper.marks(id));
     }
   }
 

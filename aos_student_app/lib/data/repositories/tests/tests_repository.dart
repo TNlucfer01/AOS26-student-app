@@ -1,9 +1,13 @@
 // AOS26: the student's tests, for Home and the Tests tab. Both read this one
 // copy, so they always agree.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/test_marks.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_session.dart';
@@ -84,5 +88,30 @@ class TestsRepository extends ChangeNotifier {
         notifyListeners();
         return Result.failure(error);
     }
+  }
+
+  /// Starts a test, or opens it again with the answers so far.
+  Future<Result<RunningTest>> start(int testId) => _api.startTest(testId);
+
+  Future<Result<void>> saveAnswer({
+    required int testId,
+    required int questionId,
+    required num answer,
+    required int timeTakenMs,
+  }) => _api.saveAnswer(
+    testId: testId,
+    questionId: questionId,
+    answer: answer,
+    timeTakenMs: timeTakenMs,
+  );
+
+  /// Hands a test in and gives its marks. Home and Tests then load again.
+  Future<Result<TestMarks>> handIn(int testId) async {
+    final result = await _api.handIn(testId);
+    if (result is Ok) {
+      // A load already on its way may have left before the hand-in.
+      unawaited((_loading ?? Future<void>.value()).then((_) => load()));
+    }
+    return result;
   }
 }

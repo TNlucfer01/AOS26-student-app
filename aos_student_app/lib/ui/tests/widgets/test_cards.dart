@@ -4,16 +4,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
+import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
 
-/// Start test joins this card with ticket #7, which builds what it opens.
 class TestToTakeCard extends StatelessWidget {
-  const TestToTakeCard(this.test, {super.key});
+  const TestToTakeCard(this.test, {super.key, required this.offline, this.first = true});
 
   final TestToTake test;
+
+  /// A test can only start with internet (H-5).
+  final bool offline;
+
+  /// The one to take first has the strong button.
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +46,20 @@ class TestToTakeCard extends StatelessWidget {
               if (endsAt != null) 'until ${formatTime(endsAt)}',
             ].join(' · '),
             style: AppText.secondary,
+          ),
+          const SizedBox(height: AppSizes.space4),
+          FilledButton(
+            key: Key('open-test-${test.id}'),
+            style: first
+                ? null
+                : FilledButton.styleFrom(
+                    backgroundColor: AppColors.bgBrandMuted,
+                    foregroundColor: AppColors.textBrandStrong,
+                  ),
+            onPressed: offline
+                ? null
+                : () => Navigator.pushNamed(context, Routes.takeTest(test.id)),
+            child: Text(offline ? "Start when you're online" : 'Start test'),
           ),
         ],
       ),

@@ -17,8 +17,13 @@ http.Response _json(int status, Map<String, dynamic> body) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-http.Response _jsonError(int status, String code, String message) => _json(status, {
-  'error': {'code': code, 'message': message, 'field': null},
+http.Response _jsonError(
+  int status,
+  String code,
+  String message, [
+  Map<String, dynamic> facts = const {},
+]) => _json(status, {
+  'error': {'code': code, 'message': message, 'field': null, ...facts},
 });
 
 class _DispatchClient extends http.BaseClient {
@@ -73,16 +78,25 @@ class FakeApiClient extends ApiClient {
 
   http.Response _login(Map<String, dynamic> body) {
     loginCalls += 1;
-    final student = students
-        .where((s) => s.rollNumber == body['rollNumber'] && s.password == body['password'])
-        .firstOrNull;
-    if (student == null) {
+    final student = students.where((s) => s.rollNumber == body['rollNumber']).firstOrNull;
+    final right = student?.password == body['password'];
+    if (student != null && !right && student.wrongTries < 5) student.wrongTries += 1;
+    if (student != null && student.wrongTries >= 5) {
+      return _jsonError(
+        423,
+        ApiErrorCodes.locked,
+        'Too many wrong tries. You can try again in 15 minutes.',
+        {'retryAfterSeconds': 900},
+      );
+    }
+    if (student == null || !right) {
       return _jsonError(
         401,
         ApiErrorCodes.wrongLogin,
         "That roll number and password don't match. Check them and try again.",
       );
     }
+    student.wrongTries = 0;
     if (student.archived) return _archived();
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }

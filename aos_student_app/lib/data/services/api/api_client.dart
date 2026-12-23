@@ -101,6 +101,10 @@ class ApiClient {
       code: error['code'] as String? ?? ApiErrorCodes.serverError,
       message: error['message'] as String? ?? defaultErrorMessage,
       field: error['field'] as String?,
+      retryAfter: switch (error['retryAfterSeconds']) {
+        final num seconds => Duration(seconds: seconds.ceil()),
+        _ => null,
+      },
     );
     // Only for the token that was refused: a late answer for the child who
     // logged out must not log out the one who has logged in since.

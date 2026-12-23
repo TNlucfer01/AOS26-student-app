@@ -1,27 +1,38 @@
 // AOS26: an error in the server's shared format:
-// { error: { code, message, field } }.
+// { error: { code, message, field, ...extra facts } }.
 
 import '../../../utils/command.dart';
 
 class ApiException implements Exception {
-  const ApiException({required this.status, required this.code, required this.message, this.field});
+  const ApiException({
+    required this.status,
+    required this.code,
+    required this.message,
+    this.field,
+    this.retryAfter,
+  });
 
   /// A check the app makes itself before asking the server (empty field).
   const ApiException.invalid({required this.field, required this.message})
     : status = 400,
-      code = ApiErrorCodes.required;
+      code = ApiErrorCodes.required,
+      retryAfter = null;
 
   /// No answer from the server (no internet, server asleep).
   const ApiException.offline()
     : status = 0,
       code = ApiErrorCodes.offline,
       message = offlineErrorMessage,
-      field = null;
+      field = null,
+      retryAfter = null;
 
   final int status;
   final String code;
   final String message;
   final String? field;
+
+  /// How long the login stays locked (L-3), or null.
+  final Duration? retryAfter;
 
   /// The saved login no longer works: show the login page again.
   bool get endsLogin => const {
@@ -44,5 +55,6 @@ abstract final class ApiErrorCodes {
   static const sessionExpired = 'SESSION_EXPIRED';
   static const notLoggedIn = 'NOT_LOGGED_IN';
   static const wrongLogin = 'WRONG_LOGIN';
+  static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
 }

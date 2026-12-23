@@ -45,6 +45,11 @@ void main() {
     await draw('L-1');
     await logIn(tester, 'AB10042', 'not it');
     await draw('L-2');
+    for (var i = 0; i < 4; i++) {
+      await logIn(tester, 'AB10042', 'not it');
+    }
+    await draw('L-3');
+    services.api.students.first.wrongTries = 0;
     await logInAsAnu(tester);
     await draw('Home');
     services.api.students.first.archived = true;

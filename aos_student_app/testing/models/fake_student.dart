@@ -16,6 +16,9 @@ class FakeStudent {
   final String password;
   final int level;
   bool archived;
+
+  /// Wrong passwords in a row; 5 lock the login until the test sets it back.
+  int wrongTries = 0;
 }
 
 List<FakeStudent> defaultFakeStudents() => [

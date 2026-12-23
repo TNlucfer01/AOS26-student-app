@@ -68,6 +68,12 @@ class FakeApiClient extends ApiClient {
   /// Set to make loading the messages wait until it completes.
   Completer<void>? messagesHeld;
 
+  /// Set to make loading the Competitions fail with a server error.
+  bool competitionsBroken = false;
+
+  /// Set to make loading the Competitions wait until it completes.
+  Completer<void>? competitionsHeld;
+
   /// Set to make loading the tests fail with a server error.
   bool testsBroken = false;
 
@@ -87,6 +93,7 @@ class FakeApiClient extends ApiClient {
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
     if (request.url.path == '/api/student/messages') await messagesHeld?.future;
+    if (request.url.path == '/api/student/competitions') await competitionsHeld?.future;
     if (request.method == 'PUT') await answersHeld?.future;
     final handIn = request.url.path.endsWith('/hand-in');
     if (handInLost case final lost? when handIn) {
@@ -103,6 +110,8 @@ class FakeApiClient extends ApiClient {
       case 'GET /api/student/app-version' when newestVersionBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/messages' when messagesBroken:
+        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
+      case 'GET /api/student/competitions' when competitionsBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/tests' when testsBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
@@ -131,6 +140,7 @@ class FakeApiClient extends ApiClient {
         });
       default:
         if (request.url.path.startsWith('/api/student/messages')) return _messages(request);
+        if (request.url.path == '/api/student/competitions') return _competitions(request);
         if (_paperIn(request) case (final id, final paper, final student)?) {
           if (_stopped(student, paper) case final refusal?) return refusal;
           return request.method == 'GET'
@@ -157,6 +167,15 @@ class FakeApiClient extends ApiClient {
     ];
     student.opened.add(id);
     return _json(200, {'ok': true});
+  }
+
+  http.Response _competitions(http.Request request) {
+    final token = request.headers['Authorization'];
+    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+    if (student == null) return _expired();
+    if (_stopped(student) case final refusal?) return refusal;
+    if (student.loginPaused) return _onlyRunningTest();
+    return _json(200, {'competitions': student.competitions});
   }
 
   /// The logged-in student, and their paper that a /tests/:id/... call is about.

@@ -13,6 +13,11 @@ abstract final class Routes {
 
   static int? messageIdIn(String? name) => _matchId('/messages/:id', name);
 
+  /// One Competition: the exam times, e.g. `/competitions/7`.
+  static String competition(int id) => '/competitions/$id';
+
+  static int? competitionIdIn(String? name) => _matchId('/competitions/:id', name);
+
   /// Take one test, from the rules to the marks, e.g. `/tests/9`.
   static String takeTest(int id) => '/tests/$id';
 

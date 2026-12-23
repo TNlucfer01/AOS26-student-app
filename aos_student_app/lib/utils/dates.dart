@@ -1,9 +1,11 @@
 // AOS26: dates as the app shows them, in India time whatever the phone says.
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// [moment] as India's wall clock (a UTC DateTime whose fields read as IST).
 DateTime toIst(DateTime moment) => moment.toUtc().add(const Duration(hours: 5, minutes: 30));
@@ -11,11 +13,34 @@ DateTime toIst(DateTime moment) => moment.toUtc().add(const Duration(hours: 5, m
 /// "19 Dec".
 String formatDayMonth(DateTime moment) {
   final ist = toIst(moment);
-  return '${ist.day} ${_months[ist.month - 1]}';
+  return '${ist.day} ${_months[ist.month - 1].substring(0, 3)}';
 }
 
 /// "5 Nov 2026".
 String formatDay(DateTime moment) => '${formatDayMonth(moment)} ${toIst(moment).year}';
+
+/// "Wed 20 January 2027".
+String formatLongDay(DateTime moment) {
+  final ist = toIst(moment);
+  return '${_weekdays[ist.weekday - 1]} ${ist.day} ${_months[ist.month - 1]} ${ist.year}';
+}
+
+/// "10:00 to 11:00 AM", or "11:00 AM to 12:00 PM".
+String formatSlot(DateTime opens, DateTime closes) {
+  final from = timeParts(opens);
+  final sameHalf = from.half == timeParts(closes).half;
+  return '${sameHalf ? from.clock : formatTime(opens)} to ${formatTime(closes)}';
+}
+
+/// How many days after [now]'s day [moment] is, in India: 1 is tomorrow.
+int daysUntil(DateTime moment, DateTime now) {
+  DateTime dayOf(DateTime m) {
+    final ist = toIst(m);
+    return DateTime.utc(ist.year, ist.month, ist.day);
+  }
+
+  return dayOf(moment).difference(dayOf(now)).inDays;
+}
 
 /// "8:00 PM".
 String formatTime(DateTime moment) {

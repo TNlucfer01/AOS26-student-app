@@ -8,6 +8,7 @@ Map<String, dynamic> fakeMessage(
   DateTime? sentAt,
   bool seen = false,
   int? testId,
+  int? competitionId,
 }) => {
   'id': id,
   'kind': kind,
@@ -16,4 +17,5 @@ Map<String, dynamic> fakeMessage(
   'sentAt': (sentAt ?? DateTime.now()).toUtc().toIso8601String(),
   'seen': seen,
   'testId': testId,
+  'competitionId': competitionId,
 };

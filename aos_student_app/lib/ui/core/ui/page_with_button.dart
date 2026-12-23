@@ -13,6 +13,7 @@ class PageWithButton extends StatelessWidget {
     required this.button,
     this.error,
     this.centered = false,
+    this.onRefresh,
     required this.children,
   });
 
@@ -23,6 +24,9 @@ class PageWithButton extends StatelessWidget {
 
   /// In the middle of the page, not at the top.
   final bool centered;
+
+  /// Pulling down loads again; not for a [centered] page.
+  final Future<void> Function()? onRefresh;
   final List<Widget> children;
 
   @override
@@ -39,7 +43,16 @@ class PageWithButton extends StatelessWidget {
               Expanded(
                 child: centered
                     ? Center(child: SingleChildScrollView(child: page))
-                    : SingleChildScrollView(child: page),
+                    : switch (onRefresh) {
+                        null => SingleChildScrollView(child: page),
+                        final onRefresh => RefreshIndicator(
+                          onRefresh: onRefresh,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: page,
+                          ),
+                        ),
+                      },
               ),
               const SizedBox(height: AppSizes.space3),
               if (error case final error?) ...[

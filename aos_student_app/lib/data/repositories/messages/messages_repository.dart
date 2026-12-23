@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/message.dart';
+import '../../../utils/one_load.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_session.dart';
@@ -41,22 +42,14 @@ class MessagesRepository extends ChangeNotifier {
 
   int get newCount => messages?.where(isNew).length ?? 0;
 
-  Future<Result<void>>? _loading;
-  String? _loadingFor;
+  final _loading = OneLoad();
 
   /// Asks the server. Home and Messages may both ask at once: one call
   /// answers both, so an older answer never replaces a newer one.
   Future<Result<void>> load() {
     final token = _session.token;
     if (token == null) return Future.value(const Result.ok(null));
-    final running = _loading;
-    if (running != null && _loadingFor == token) return running;
-    _loadingFor = token;
-    late final Future<Result<void>> mine;
-    mine = _load(token).whenComplete(() {
-      if (identical(_loading, mine)) _loading = null;
-    });
-    return _loading = mine;
+    return _loading.run(token, _load);
   }
 
   Future<Result<void>> _load(String token) async {

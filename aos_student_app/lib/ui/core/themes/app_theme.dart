@@ -25,6 +25,12 @@ abstract final class AppTheme {
     foregroundColor: AppColors.textBrandStrong,
   );
 
+  /// For the exam that is open now.
+  static final accentButton = FilledButton.styleFrom(
+    backgroundColor: AppColors.bgAccent,
+    foregroundColor: AppColors.textOnAccent,
+  );
+
   /// An outlined button in red: Log out.
   static final dangerButton = OutlinedButton.styleFrom(
     foregroundColor: AppColors.textDanger,

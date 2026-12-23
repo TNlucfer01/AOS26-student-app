@@ -13,6 +13,16 @@ void main() {
     expect(formatMinutesSeconds(492), '8:12');
   });
 
+  test('exam days and Slots', () {
+    DateTime ist(int day, int hour) =>
+        DateTime.utc(2027, 1, day, hour).subtract(const Duration(hours: 5, minutes: 30));
+    expect(formatLongDay(ist(20, 10)), 'Wed 20 January 2027');
+    expect(formatSlot(ist(20, 10), ist(20, 11)), '10:00 to 11:00 AM');
+    expect(formatSlot(ist(20, 11), ist(20, 12)), '11:00 AM to 12:00 PM');
+    expect(daysUntil(ist(20, 1), ist(19, 23)), 1);
+    expect(daysUntil(ist(20, 23), ist(20, 1)), 0);
+  });
+
   test('how long ago', () {
     final now = DateTime.utc(2026, 12, 23, 12);
     expect(formatAgo(now, now), 'a moment ago');

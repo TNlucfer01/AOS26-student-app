@@ -6,9 +6,9 @@ import '../../../domain/models/message.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/callout.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/load_view.dart';
+import '../../core/ui/not_newest.dart';
 import '../view_models/messages_viewmodel.dart';
 import 'message_pill.dart';
 
@@ -28,7 +28,8 @@ class MessagesScreen extends StatelessWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              if (viewModel.failed) _NotNewest(offline: viewModel.offline),
+              if (viewModel.failed)
+                NotNewest('There may be newer messages.', offline: viewModel.offline),
               if (messages.isEmpty)
                 const EmptyState(
                   icon: Icons.mail_outline,
@@ -41,28 +42,6 @@ class MessagesScreen extends StatelessWidget {
         ),
         null => LoadPage(load: viewModel.load),
       },
-    ),
-  );
-}
-
-/// Pulling down didn't work: the messages under it may not be all.
-class _NotNewest extends StatelessWidget {
-  const _NotNewest({required this.offline});
-
-  final bool offline;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(AppSizes.space4),
-    child: Semantics(
-      liveRegion: true,
-      child: Callout(
-        icon: offline ? Icons.wifi_off_outlined : Icons.warning_amber_rounded,
-        child: Text(
-          "${offline ? "You're offline." : "That didn't load."} There may be newer messages. "
-          'Pull down to try again.',
-        ),
-      ),
     ),
   );
 }

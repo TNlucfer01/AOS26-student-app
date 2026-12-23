@@ -19,9 +19,9 @@ It is built in this order:
 
 | What | Where |
 |------|-------|
-| Spec | `design/AOS26-student-app-spec.md` in the [AOS26](https://github.com/TNlucfer01/AOS26) repo, with the other design documents |
-| Decisions | D-81 to D-99 in `design/AOS26-00-overview.md`, same repo |
-| Words we use | `AOS26-GLOSSARY.md`, same repo |
+| Spec | [design/AOS26-student-app-spec.md](design/AOS26-student-app-spec.md) |
+| Decisions | SD-1 to SD-19 in [design/AOS26-student-app-decisions.md](design/AOS26-student-app-decisions.md) |
+| Words we use | [AOS26-GLOSSARY.md](AOS26-GLOSSARY.md), on top of the glossary in the [AOS26](https://github.com/TNlucfer01/AOS26) repo |
 | Server (student routes) | `back/` in the AOS26 repo |
 | Academy app | [AOS26-academy-app](https://github.com/TNlucfer01/AOS26-academy-app); this app follows its folder layout and theme |
 

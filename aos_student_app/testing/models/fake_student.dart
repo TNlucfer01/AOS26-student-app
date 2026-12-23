@@ -50,6 +50,9 @@ class FakeStudent {
 
   /// The papers of the tests to take, by test id (fake_tests.dart).
   Map<int, FakePaper> papers = {};
+
+  /// The papers of the exams whose Slot is open, by Competition id.
+  Map<int, FakePaper> examPapers = {};
 }
 
 List<FakeStudent> defaultFakeStudents() => [

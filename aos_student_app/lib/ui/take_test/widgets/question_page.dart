@@ -81,7 +81,7 @@ class QuestionPage extends StatelessWidget {
               ],
               if (viewModel.noInternet) ...[
                 const SizedBox(height: AppSizes.space2),
-                NoInternetNote(short: short),
+                NoInternetNote(isExam: viewModel.isExam, short: short),
               ],
               Expanded(
                 child: Padding(
@@ -192,7 +192,7 @@ class _TimePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: AppSizes.space3, vertical: 6),
     decoration: BoxDecoration(
-      color: AppColors.bgBrandMuted,
+      color: seconds < TimeLeft.lastMinute ? AppColors.bgDangerMuted : AppColors.bgBrandMuted,
       borderRadius: BorderRadius.circular(AppSizes.radiusPill),
     ),
     child: TimeLeft(seconds),

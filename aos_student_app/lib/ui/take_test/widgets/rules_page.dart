@@ -8,6 +8,7 @@ import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/busy_label.dart';
+import '../../core/ui/rule_row.dart';
 import '../view_models/take_test_viewmodel.dart';
 import '../../core/ui/page_with_button.dart';
 import 'waiting_page.dart';
@@ -21,7 +22,7 @@ class RulesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final test = viewModel.test;
     return PageWithButton(
-      title: test?.name ?? 'Test',
+      title: viewModel.title,
       error: viewModel.start.errorMessage,
       button: FilledButton(
         key: const Key('start-test'),
@@ -47,17 +48,12 @@ class RulesPage extends StatelessWidget {
         const SizedBox(height: AppSizes.space6),
         const Text('How it works', style: AppText.heading),
         const SizedBox(height: AppSizes.space4),
-        const _Rule(
-          Icons.assignment_outlined,
-          'One sum at a time. Type the answer, then press Save & next.',
+        ...takingRules,
+        const RuleRow(
+          Icons.wifi_off_outlined,
+          'If the internet stops, keep going. $sendInTimeWords',
         ),
-        const _Rule(
-          Icons.chevron_right,
-          'Too hard? Press Skip. Press Skipped at the top to come back to it.',
-        ),
-        const _Rule(Icons.schedule, 'The timer keeps running, even if you close the app.'),
-        const _Rule(Icons.wifi_off_outlined, 'If the internet stops, keep going. $sendInTimeWords'),
-        const _Rule(Icons.check, 'You see your marks as soon as you hand in.'),
+        const RuleRow(Icons.check, 'You see your marks as soon as you hand in.'),
       ],
     );
   }
@@ -89,26 +85,6 @@ class _Fact extends StatelessWidget {
           Text(words, style: AppText.secondary, textAlign: TextAlign.center),
         ],
       ),
-    ),
-  );
-}
-
-class _Rule extends StatelessWidget {
-  const _Rule(this.icon, this.words);
-
-  final IconData icon;
-  final String words;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSizes.space4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: AppColors.textBrand),
-        const SizedBox(width: AppSizes.space3),
-        Expanded(child: Text(words, style: AppText.body)),
-      ],
     ),
   );
 }

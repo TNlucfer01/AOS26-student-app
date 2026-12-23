@@ -1,9 +1,10 @@
-// AOS26: sends what the student does in a test to the server, in order. Each
+// AOS26: sends what the student does in a test or an exam to the server, in order. Each
 // step is kept on the phone first and leaves only once the server has it, so a
 // dropped connection or a closed app loses nothing (SD-6).
 
 import 'dart:async';
 
+import '../../../domain/models/running_test.dart';
 import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
@@ -14,15 +15,19 @@ import '../../services/unsent_answers_storage_service.dart';
 class AnswerOutbox {
   AnswerOutbox({
     required ApiClient apiClient,
+    required this._kind,
+    required this._sendOne,
     required this._storage,
     required this._phoneKey,
     required this._studentId,
     required this._onChanged,
   }) : _api = apiClient {
-    _ready = _storage.read().then((saved) => _steps.insertAll(0, saved));
+    _ready = _storage.read(_kind).then((saved) => _steps.insertAll(0, saved));
   }
 
   final ApiClient _api;
+  final PaperKind _kind;
+  final Future<Result<void>> Function(UnsentAnswer step, String phoneKey) _sendOne;
   final UnsentAnswersStorageService _storage;
   final PhoneKeyStorageService _phoneKey;
   final void Function() _onChanged;
@@ -55,7 +60,7 @@ class AnswerOutbox {
     final lost = _steps.any((s) => s.testId == testId && s.answer != null);
     moved[testId] = lost || (moved[testId] ?? false);
     _steps.removeWhere((s) => s.testId == testId);
-    await _storage.write(_steps);
+    await _storage.write(_kind, _steps);
   }
 
   List<UnsentAnswer> of(int testId) => [..._steps.where((s) => s.testId == testId)];
@@ -64,7 +69,7 @@ class AnswerOutbox {
   Future<void> add(UnsentAnswer step) async {
     await _ready;
     _steps.add(step);
-    await _storage.write(_steps);
+    await _storage.write(_kind, _steps);
   }
 
   /// Sends the steps of the student who is logged in. Ends when all are sent
@@ -94,33 +99,19 @@ class AnswerOutbox {
           _setStuck(true);
           return;
         }
-        if (result case Failure(error: ApiException(code: ApiErrorCodes.alreadyHandedIn))) {
+        if (result case Failure(error: ApiException(isHandedIn: true))) {
           refused.add(step.testId);
         }
         if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
           await dropMoved(step.testId);
         }
         _steps.remove(step);
-        await _storage.write(_steps);
+        await _storage.write(_kind, _steps);
         _onChanged();
       }
     } finally {
       _sending = null;
     }
-  }
-
-  Future<Result<void>> _sendOne(UnsentAnswer step, String phoneKey) {
-    if (step.isHandIn) {
-      return _api.handIn(step.testId, phoneKey: phoneKey, secondsLeft: step.secondsLeft);
-    }
-    return _api.saveAnswer(
-      phoneKey: phoneKey,
-      testId: step.testId,
-      questionId: step.questionId!,
-      answer: step.answer,
-      timeTakenMs: step.timeTakenMs,
-      secondsLeft: step.secondsLeft,
-    );
   }
 
   /// False when the server really said no: sending it again can't help.

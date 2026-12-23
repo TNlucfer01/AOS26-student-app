@@ -1,13 +1,17 @@
-// AOS26: taking one test (T-3 to T-6, T-9 to T-11): the rules, one sum at a
-// time with the timer running, handing in, and the marks.
+// AOS26: taking one test (T-3 to T-6, T-9 to T-11) or sitting one exam (C-4,
+// C-5): the rules, one sum at a time with the timer running, handing in, and
+// the marks. An exam opens on the first sum: its rules are on its own page (C-3).
 
 import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../data/repositories/competitions/competitions_repository.dart';
+import '../../../data/repositories/sittings/sitting_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
@@ -20,11 +24,37 @@ enum TakeTestStep { rules, question, last, timeUp, waiting, marks, otherPhone }
 class TakeTestViewModel extends ChangeNotifier {
   TakeTestViewModel({
     required TestsRepository testsRepository,
-    required this.testId,
-    this._now = DateTime.now,
-  }) : _repository = testsRepository,
-       test = testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
-       studentName = testsRepository.tests?.student.shortName ?? '' {
+    required int testId,
+    DateTime Function() now = DateTime.now,
+  }) : this._(
+         testsRepository,
+         testId,
+         now,
+         test: testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
+         studentName: testsRepository.tests?.student.shortName ?? '',
+       );
+
+  TakeTestViewModel.exam({
+    required CompetitionsRepository competitionsRepository,
+    required int competitionId,
+  }) : this._(
+         competitionsRepository,
+         competitionId,
+         DateTime.now,
+         examName: competitionsRepository.competitions
+             ?.where((c) => c.id == competitionId)
+             .firstOrNull
+             ?.name,
+       );
+
+  TakeTestViewModel._(
+    this._repository,
+    this.testId,
+    this._now, {
+    this.test,
+    this._examName,
+    this.studentName = '',
+  }) {
     start = Command0<void>(_start);
     save = Command0<void>(_save);
     handIn = Command0<void>(
@@ -36,10 +66,18 @@ class TakeTestViewModel extends ChangeNotifier {
     continuing ? start.execute() : _markMoved();
   }
 
-  final TestsRepository _repository;
+  final SittingRepository _repository;
+
+  /// Ranked: late answers don't count, and marks come later.
+  bool get isExam => _repository.kind == PaperKind.exam;
+
+  final String? _examName;
+  String get title => test?.name ?? _examName ?? (isExam ? 'Exam' : 'Test');
 
   /// The phone's clock; tests pass their own.
   final DateTime Function() _now;
+
+  /// The test, or the exam's Competition.
   final int testId;
 
   /// What the rules page tells about the test.
@@ -58,8 +96,8 @@ class TakeTestViewModel extends ChangeNotifier {
   TakeTestStep _step = TakeTestStep.rules;
   TakeTestStep get step => _step;
 
-  /// It was running already, so it opens without the rules.
-  bool get continuing => test?.running ?? false;
+  /// It opens without the rules: it was running already, or it is an exam.
+  bool get continuing => isExam || (test?.running ?? false);
 
   /// A sum is open, or all are done and it is not handed in yet.
   bool get running => _step == TakeTestStep.question || _step == TakeTestStep.last;
@@ -115,16 +153,18 @@ class TakeTestViewModel extends ChangeNotifier {
   String get typed => _typed.text;
 
   /// Time is up, and the server hasn't answered the hand-in yet.
-  bool get handingIn => _marks == null && (save.running || handIn.running);
+  bool get handingIn => _handedIn == null && (save.running || handIn.running);
 
-  TestMarks? _marks;
-  TestMarks? get marks => _marks;
+  /// What the server said after the hand-in.
+  HandedIn? _handedIn;
+  bool get handedIn => _handedIn != null;
+  TestMarks? get marks => _handedIn?.marks;
 
   /// Answers can't be sent right now; they are safe on this phone (T-7).
   bool get noInternet => _repository.noInternetForAnswers;
 
   /// Handed in, but it waits on this phone for the internet.
-  bool get handInWaits => _marks == null && _repository.handInWaits(testId);
+  bool get handInWaits => _handedIn == null && _repository.handInWaits(testId);
 
   /// It moved to another phone before this one had sent all its answers.
   bool get lostAnswers => _repository.lostAnswers(testId);
@@ -217,6 +257,8 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   void _open(RunningTest run, int secondsLeft) {
+    // Skip is where the Start button was.
+    if (_step == TakeTestStep.rules) _markMoved();
     _run = run;
     for (final q in run.questions) {
       if (q.answered) _answered.add(q.id);
@@ -370,7 +412,7 @@ class TakeTestViewModel extends ChangeNotifier {
           notifyListeners();
           return const Result.ok(null);
         }
-        _marks = value;
+        _handedIn = value;
         if (value.timeUp && running) _step = TakeTestStep.timeUp;
         if (_step != TakeTestStep.timeUp) _step = TakeTestStep.marks;
         notifyListeners();
@@ -381,17 +423,16 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _seeMarks() async {
-    if (_marks == null) {
+    if (_handedIn == null) {
       if (await _handIn() case Failure(:final error)) return Result.failure(error);
     }
-    if (_disposed || _marks == null) return const Result.ok(null);
+    if (_disposed || _handedIn == null) return const Result.ok(null);
     _step = TakeTestStep.marks;
     notifyListeners();
     return const Result.ok(null);
   }
 
-  static bool _hasCode(Exception error, String code) => error is ApiException && error.code == code;
-  static bool _isHandedIn(Exception error) => _hasCode(error, ApiErrorCodes.alreadyHandedIn);
+  static bool _isHandedIn(Exception error) => error is ApiException && error.isHandedIn;
 
   bool _disposed = false;
 

@@ -16,17 +16,22 @@ class ContinuePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageWithButton(
-    title: viewModel.test?.name,
+    title: viewModel.title,
     centered: true,
     error: viewModel.start.errorMessage,
     button: FilledButton(
       key: const Key('continue'),
       onPressed: viewModel.start.running ? null : viewModel.start.execute,
-      child: BusyLabel(busy: viewModel.start.running, label: 'Continue test'),
+      child: BusyLabel(
+        busy: viewModel.start.running,
+        label: viewModel.isExam ? 'Open exam' : 'Continue test',
+      ),
     ),
-    children: const [
+    children: [
       Text(
-        'Your answers are saved. The timer keeps running.',
+        viewModel.isExam
+            ? 'Stay online. Only answers that reach us before the time ends count.'
+            : 'Your answers are saved. The timer keeps running.',
         style: AppText.body,
         textAlign: TextAlign.center,
       ),

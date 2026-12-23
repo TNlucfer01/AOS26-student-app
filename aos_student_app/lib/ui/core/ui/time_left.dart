@@ -15,27 +15,33 @@ class TimeLeft extends StatelessWidget {
 
   final int seconds;
 
+  /// Below this it turns red (C-4).
+  static const lastMinute = 60;
+
   /// After the time, such as " left".
   final String words;
   final Color colour;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: '${seconds ~/ 60} minutes ${seconds % 60} seconds left',
-    excludeSemantics: true,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.schedule, size: 20, color: colour),
-        const SizedBox(width: AppSizes.space2),
-        Text(
-          '${formatMinutesSeconds(seconds)}$words',
-          style: AppText.heading.copyWith(
-            color: colour,
-            fontFeatures: const [FontFeature.tabularFigures()],
+  Widget build(BuildContext context) {
+    final colour = seconds < lastMinute ? AppColors.textDangerStrong : this.colour;
+    return Semantics(
+      label: '${seconds ~/ 60} minutes ${seconds % 60} seconds left',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.schedule, size: 20, color: colour),
+          const SizedBox(width: AppSizes.space2),
+          Text(
+            '${formatMinutesSeconds(seconds)}$words',
+            style: AppText.heading.copyWith(
+              color: colour,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

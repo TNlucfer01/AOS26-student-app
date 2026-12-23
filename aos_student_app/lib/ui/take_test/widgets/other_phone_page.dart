@@ -43,8 +43,8 @@ class OtherPhonePage extends StatelessWidget {
       const SizedBox(height: AppSizes.space5),
       Semantics(
         liveRegion: true,
-        child: const Text(
-          'Your test moved to another phone',
+        child: Text(
+          'Your ${viewModel.isExam ? 'exam' : 'test'} moved to another phone',
           style: AppText.title,
           textAlign: TextAlign.center,
         ),

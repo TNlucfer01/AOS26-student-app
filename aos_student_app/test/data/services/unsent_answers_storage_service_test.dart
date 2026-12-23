@@ -1,5 +1,6 @@
 // AOS26: the answers kept on the phone (ticket #10).
 
+import 'package:aos_student_app/domain/models/running_test.dart';
 import 'package:aos_student_app/domain/models/unsent_answer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,14 +28,16 @@ void main() {
       ),
       const UnsentAnswer.handIn(studentId: 1, testId: 9, secondsLeft: 70),
     ];
-    await storage.write(kept);
-    final read = await storage.read();
+    await storage.write(PaperKind.test, kept);
+    final read = await storage.read(PaperKind.test);
     expect([for (final a in read) a.toJson()], [for (final a in kept) a.toJson()]);
     expect([for (final a in read) a.isHandIn], [false, false, true]);
+    // An exam can have the same id as a test.
+    expect(await storage.read(PaperKind.exam), isEmpty);
   });
 
   test('text it cannot read is no answers, not a crash', () async {
-    final storage = FakeUnsentAnswersStorageService()..text = 'not json';
-    expect(await storage.read(), isEmpty);
+    final storage = FakeUnsentAnswersStorageService()..texts[PaperKind.test] = 'not json';
+    expect(await storage.read(PaperKind.test), isEmpty);
   });
 }

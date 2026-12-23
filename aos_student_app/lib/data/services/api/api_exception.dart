@@ -50,6 +50,13 @@ class ApiException implements Exception {
     ApiErrorCodes.loginPaused,
   }.contains(code);
 
+  /// The test or exam is over: no answer counts any more.
+  bool get isHandedIn => const {
+    ApiErrorCodes.alreadyHandedIn,
+    ApiErrorCodes.examSubmitted,
+    ApiErrorCodes.timeUp,
+  }.contains(code);
+
   @override
   String toString() => 'ApiException($status $code: $message)';
 }
@@ -68,5 +75,7 @@ abstract final class ApiErrorCodes {
   static const studentArchived = 'STUDENT_ARCHIVED';
   static const loginPaused = 'LOGIN_PAUSED';
   static const alreadyHandedIn = 'ALREADY_HANDED_IN';
+  static const examSubmitted = 'SUBMITTED';
+  static const timeUp = 'TIME_UP';
   static const testMoved = 'TEST_MOVED';
 }

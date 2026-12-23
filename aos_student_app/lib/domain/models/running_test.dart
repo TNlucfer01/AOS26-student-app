@@ -1,7 +1,11 @@
-// AOS26: a test the student is inside: the time left and the questions. The
+// AOS26: a test or an exam the student is inside: the time left and the questions. The
 // server never sends the right answers with it.
 
 import 'unsent_answer.dart';
+
+/// A test the academy sent, or the exam of a Competition. Both work the same,
+/// but an exam is ranked: late answers don't count, and marks come later.
+enum PaperKind { test, exam }
 
 class RunningTest {
   const RunningTest({required this.level, required this.secondsLeft, required this.questions});

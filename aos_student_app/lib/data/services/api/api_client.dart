@@ -117,6 +117,44 @@ class ApiClient {
         'secondsLeft': secondsLeft,
       }, (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>));
 
+  /// POST /api/student/competitions/:id/start, like [startTest].
+  Future<Result<RunningTest>> startExam(
+    int id, {
+    required String phoneKey,
+    required bool takeOver,
+  }) => _post('/competitions/$id/start', {
+    'phoneKey': phoneKey,
+    'takeOver': takeOver,
+  }, RunningTest.fromJson);
+
+  /// POST /api/student/competitions/:id/answer, like [saveAnswer]. It counts by
+  /// when it arrives (SD-6), so the time left isn't sent.
+  Future<Result<void>> saveExamAnswer({
+    required String phoneKey,
+    required int competitionId,
+    required int questionId,
+    required num? answer,
+    required int timeTakenMs,
+  }) => _post(
+    '/competitions/$competitionId/answer',
+    {
+      'phoneKey': phoneKey,
+      'paperId': questionId,
+      'answerGiven': answer,
+      'timeTakenMs': timeTakenMs,
+    },
+    (json) => json['ok'] as bool,
+    timeout: _answerTimeout,
+  );
+
+  /// POST /api/student/competitions/:id/submit. True when the time ran out, so
+  /// it was handed in for the student.
+  Future<Result<bool>> handInExam(int id, {required String phoneKey}) => _post(
+    '/competitions/$id/submit',
+    {'phoneKey': phoneKey},
+    (json) => json['status'] as String == 'auto_submitted',
+  );
+
   // ---------------------------------------------------------------------------
 
   Uri _uri(String path) => Uri.parse('$baseUrl/api/student$path');
@@ -130,8 +168,16 @@ class ApiClient {
   Future<Result<T>> _get<T>(String path, T Function(Map<String, dynamic>) parse) =>
       _send((headers) => _client.get(_uri(path), headers: headers), parse);
 
-  Future<Result<T>> _post<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
-      _send((headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)), parse);
+  Future<Result<T>> _post<T>(
+    String path,
+    Object body,
+    T Function(Map<String, dynamic>) parse, {
+    Duration timeout = _timeout,
+  }) => _send(
+    (headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)),
+    parse,
+    timeout: timeout,
+  );
 
   Future<Result<T>> _put<T>(
     String path,

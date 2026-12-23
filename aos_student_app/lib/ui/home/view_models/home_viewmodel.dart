@@ -50,9 +50,12 @@ class HomeViewModel extends TestsViewModel {
       _competitions.competitions?.where((e) => e.state == CompetitionState.open).toList() ??
       const [];
 
-  /// Not while a test runs: its timer goes on during a download.
+  /// Not while a test runs or an exam is open: the time goes on during a
+  /// download.
   bool get newVersionReady =>
-      _update.downloadPage != null && !(tests?.toTake.any((t) => t.running) ?? false);
+      _update.downloadPage != null &&
+      openExams.isEmpty &&
+      !(tests?.toTake.any((t) => t.running) ?? false);
 
   /// Opens the page to download the new version from.
   late final Command0<void> download;

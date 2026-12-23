@@ -18,12 +18,15 @@ class LeavePanel extends StatelessWidget {
       onClose: stay,
       title: Semantics(
         liveRegion: true,
-        child: const Text('Leave the test?', style: AppText.title),
+        child: Text('Leave the ${viewModel.isExam ? 'exam' : 'test'}?', style: AppText.title),
       ),
-      body: const [
+      body: [
         Text(
-          'The timer keeps running. Your answers are saved, and you can come back until the '
-          'time ends.',
+          viewModel.isExam
+              ? 'The timer keeps running, and you can come back until the time ends. Answers count '
+                    'only if they reach us before that.'
+              : 'The timer keeps running. Your answers are saved, and you can come back until the '
+                    'time ends.',
           style: AppText.body,
         ),
       ],

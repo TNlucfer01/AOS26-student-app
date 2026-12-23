@@ -12,6 +12,7 @@ Map<String, dynamic> fakeCompetition(
   int minutes = 30,
   int? secondsToChange,
   bool? fullTime,
+  bool started = false,
 }) {
   final today = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
   final date = day == null
@@ -27,6 +28,7 @@ Map<String, dynamic> fakeCompetition(
     'closesAt': closes.toIso8601String(),
     'startBy': closes.subtract(Duration(minutes: minutes)).toIso8601String(),
     'fullTime': fullTime ?? (state == 'coming' || state == 'open'),
+    'started': started,
     'secondsToChange': secondsToChange,
     'questionCount': 100,
     'minutes': minutes,

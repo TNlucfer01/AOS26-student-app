@@ -25,7 +25,7 @@ class TimeUpPage extends StatelessWidget {
           : viewModel.seeMarks.execute,
       child: BusyLabel(
         busy: viewModel.seeMarks.running || viewModel.handingIn,
-        label: 'See my marks',
+        label: viewModel.isExam ? 'Continue' : 'See my marks',
       ),
     ),
     children: [
@@ -41,10 +41,12 @@ class TimeUpPage extends StatelessWidget {
       ),
       const SizedBox(height: AppSizes.space3),
       Text(
-        viewModel.marks != null
-            ? 'Your answers were handed in for you.'
-            : viewModel.handingIn
+        viewModel.handingIn
             ? 'Handing in your answers.'
+            : viewModel.isExam
+            ? 'Every answer that reached us in time counts.'
+            : viewModel.handedIn
+            ? 'Your answers were handed in for you.'
             : viewModel.handInWaits
             ? 'Your answers will be sent when the internet is back. $sendInTimeWords'
             : 'Every answer you saved counts. Press See my marks to try again.',

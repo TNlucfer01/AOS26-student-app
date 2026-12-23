@@ -240,6 +240,19 @@ void main() {
     expect(find.text('6:40'), findsOneWidget); // the server's time
   });
 
+  testWidgets('the app closed in a test: Home says Continue before the server answers', (
+    tester,
+  ) async {
+    givePaper([_add, _multiply]);
+    await start(tester);
+    final held = services.api.testsHeld = Completer<void>();
+    await reopenStudentApp(tester, services);
+    expect(find.text('Continue test'), findsOneWidget);
+    expect(find.text('Start test'), findsNothing);
+    held.complete();
+    await settle(tester);
+  });
+
   testWidgets('Continue without internet can be tried again', (tester) async {
     givePaper([_add, _multiply]);
     await start(tester);

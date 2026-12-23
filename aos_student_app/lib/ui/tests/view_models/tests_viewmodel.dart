@@ -21,6 +21,8 @@ class TestsViewModel extends ChangeNotifier {
 
   late final Command0<void> load;
 
+  Future<void> reload() => _repository.reload();
+
   /// The last tests loaded, or null before the first time.
   StudentTests? get tests => _repository.tests;
   DateTime? get loadedAt => _repository.loadedAt;

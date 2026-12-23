@@ -90,8 +90,20 @@ class TestsRepository extends ChangeNotifier {
     }
   }
 
-  /// Starts a test, or opens it again with the answers so far.
-  Future<Result<RunningTest>> start(int testId) => _api.startTest(testId);
+  /// Loads after something changed. A load already on its way may have left
+  /// before the change, so it goes after that one.
+  Future<void> reload() async {
+    await _loading;
+    await load();
+  }
+
+  /// Starts a test, or opens it again with the answers so far. Home then says
+  /// Continue, also when the app is opened again without internet.
+  Future<Result<RunningTest>> start(int testId) async {
+    final result = await _api.startTest(testId);
+    if (result is Ok) unawaited(reload());
+    return result;
+  }
 
   /// Saves one answer. No [answer] is a Skip.
   Future<Result<void>> saveAnswer({
@@ -109,10 +121,7 @@ class TestsRepository extends ChangeNotifier {
   /// Hands a test in and gives its marks. Home and Tests then load again.
   Future<Result<TestMarks>> handIn(int testId) async {
     final result = await _api.handIn(testId);
-    if (result is Ok) {
-      // A load already on its way may have left before the hand-in.
-      unawaited((_loading ?? Future<void>.value()).then((_) => load()));
-    }
+    if (result is Ok) unawaited(reload());
     return result;
   }
 }

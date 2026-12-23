@@ -12,10 +12,10 @@ import '../../core/ui/pill.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'running_test_card.dart';
 
-/// Opens [test]. Coming back loads again: it may be running now.
+/// Opens [test]. Coming back loads again, for the next question.
 Future<void> openTest(BuildContext context, TestsViewModel viewModel, TestToTake test) async {
   await Navigator.pushNamed(context, Routes.takeTest(test.id));
-  if (context.mounted) await viewModel.load.execute();
+  if (context.mounted) await viewModel.reload();
 }
 
 class TestToTakeCard extends StatelessWidget {

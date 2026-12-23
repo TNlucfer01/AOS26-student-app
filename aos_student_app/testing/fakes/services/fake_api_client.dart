@@ -64,11 +64,25 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make saving an answer wait until it completes.
   Completer<void>? answersHeld;
+
+  /// Set to make only answers and hand-ins fail as if there was no internet.
+  bool savesOffline = false;
+
+  /// Set to make handing in wait until it completes, and then time out.
+  Completer<void>? handInLost;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
     if (request.method == 'PUT') await answersHeld?.future;
+    final handIn = request.url.path.endsWith('/hand-in');
+    if (handInLost case final lost? when handIn) {
+      await lost.future;
+      throw const SocketException('No answer');
+    }
+    if (savesOffline && (handIn || request.method == 'PUT')) {
+      throw const SocketException('No internet');
+    }
     if (offline) throw const SocketException('No internet');
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':
@@ -116,15 +130,20 @@ class FakeApiClient extends ApiClient {
       ApiErrorCodes.alreadyHandedIn,
       'This test is already handed in.',
     );
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final holds = paper.phoneKey == body['phoneKey'];
+    final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This test moved to another phone.');
     switch (request.url.pathSegments[4]) {
       case 'start':
         if (paper.handedIn) return handedIn;
+        if (body['takeOver'] == false && !holds) return moved;
+        paper.phoneKey = body['phoneKey'] as String;
         paper.starts += 1;
         return _json(200, paper.started(id));
       case 'answers':
+        if (!holds) return moved;
         if (paper.handedIn) return handedIn;
         final question = int.parse(request.url.pathSegments[5]);
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
         final answer = body['answer'] as num?;
         final before = paper.answers[question];
         if (before != null && before != answer) {
@@ -138,8 +157,9 @@ class FakeApiClient extends ApiClient {
         }
         return _json(200, {'ok': true});
       default:
+        if (!holds) return paper.handedIn ? _json(200, paper.marks(id)) : moved;
         paper.handedIn = true;
-        paper.handedInAt = (jsonDecode(request.body) as Map<String, dynamic>)['secondsLeft'] as int;
+        paper.handedInAt = body['secondsLeft'] as int;
         return _json(200, paper.marks(id));
     }
   }

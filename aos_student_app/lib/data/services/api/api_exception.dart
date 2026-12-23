@@ -58,4 +58,5 @@ abstract final class ApiErrorCodes {
   static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
   static const alreadyHandedIn = 'ALREADY_HANDED_IN';
+  static const testMoved = 'TEST_MOVED';
 }

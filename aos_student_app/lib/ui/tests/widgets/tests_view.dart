@@ -62,7 +62,13 @@ class TestsView extends StatelessWidget {
   );
 
   List<Widget> _content(StudentTests? tests) {
-    if (tests != null) return [if (viewModel.mayBeOld) _old(), ...builder(tests)];
+    if (tests != null) {
+      return [
+        if (viewModel.mayBeOld) _old(),
+        for (final name in viewModel.lostAnswersIn) _lost(name),
+        ...builder(tests),
+      ];
+    }
     if (!viewModel.failed || viewModel.load.running) return const [_Loading()];
     return [
       viewModel.offline
@@ -80,6 +86,18 @@ class TestsView extends StatelessWidget {
             ),
     ];
   }
+
+  /// The test went on on another phone (SD-11).
+  Widget _lost(String name) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSizes.space4),
+    child: Semantics(
+      liveRegion: true,
+      child: Callout(
+        icon: Icons.smartphone,
+        child: Text("$name moved to another phone. Answers that this phone hadn't sent are lost."),
+      ),
+    ),
+  );
 
   /// Above tests that may be old (H-5).
   Widget _old() {

@@ -8,12 +8,14 @@ import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
+import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
 
 class AnswerOutbox {
   AnswerOutbox({
     required ApiClient apiClient,
     required this._storage,
+    required this._phoneKey,
     required this._studentId,
     required this._onChanged,
   }) : _api = apiClient {
@@ -22,6 +24,7 @@ class AnswerOutbox {
 
   final ApiClient _api;
   final UnsentAnswersStorageService _storage;
+  final PhoneKeyStorageService _phoneKey;
   final void Function() _onChanged;
 
   /// Who is logged in now, asked at every send: another child may have logged
@@ -43,6 +46,18 @@ class AnswerOutbox {
   /// Tests the server said were handed in already when an answer arrived.
   final Set<int> refused = {};
 
+  /// Tests that moved to another phone (SD-11), and whether answers were lost.
+  final Map<int, bool> moved = {};
+
+  /// The server refuses all of this test's steps from now on. They go at once,
+  /// so none is sent after the test moves back.
+  Future<void> dropMoved(int testId) async {
+    final lost = _steps.any((s) => s.testId == testId && s.answer != null);
+    moved[testId] = lost || (moved[testId] ?? false);
+    _steps.removeWhere((s) => s.testId == testId);
+    await _storage.write(_steps);
+  }
+
   List<UnsentAnswer> of(int testId) => [..._steps.where((s) => s.testId == testId)];
 
   /// Keeps [step] on the phone. It is sent by the next [send].
@@ -60,6 +75,7 @@ class AnswerOutbox {
     final token = _api.session.token;
     try {
       await _ready;
+      final phoneKey = await _phoneKey.key;
       while (!_closed && _api.session.token == token) {
         final student = _studentId();
         final step = _steps.where((s) => s.studentId == student).firstOrNull;
@@ -67,9 +83,11 @@ class AnswerOutbox {
           _setStuck(false);
           return;
         }
-        final result = await _sendOne(step);
+        final result = await _sendOne(step, phoneKey);
         // Another child may have logged in while we waited.
         if (_closed || _api.session.token != token) return;
+        // Dropped meanwhile, because the test moved: this reply is old news.
+        if (!_steps.contains(step)) continue;
         if (result case Failure(:final error) when _mayWorkLater(error)) {
           _tryAgain?.cancel();
           _tryAgain = Timer(_tryAgainAfter, send);
@@ -78,6 +96,9 @@ class AnswerOutbox {
         }
         if (result case Failure(error: ApiException(code: ApiErrorCodes.alreadyHandedIn))) {
           refused.add(step.testId);
+        }
+        if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
+          await dropMoved(step.testId);
         }
         _steps.remove(step);
         await _storage.write(_steps);
@@ -88,15 +109,19 @@ class AnswerOutbox {
     }
   }
 
-  Future<Result<void>> _sendOne(UnsentAnswer step) => step.isHandIn
-      ? _api.handIn(step.testId, secondsLeft: step.secondsLeft)
-      : _api.saveAnswer(
-          testId: step.testId,
-          questionId: step.questionId!,
-          answer: step.answer,
-          timeTakenMs: step.timeTakenMs,
-          secondsLeft: step.secondsLeft,
-        );
+  Future<Result<void>> _sendOne(UnsentAnswer step, String phoneKey) {
+    if (step.isHandIn) {
+      return _api.handIn(step.testId, phoneKey: phoneKey, secondsLeft: step.secondsLeft);
+    }
+    return _api.saveAnswer(
+      phoneKey: phoneKey,
+      testId: step.testId,
+      questionId: step.questionId!,
+      answer: step.answer,
+      timeTakenMs: step.timeTakenMs,
+      secondsLeft: step.secondsLeft,
+    );
+  }
 
   /// False when the server really said no: sending it again can't help.
   static bool _mayWorkLater(Exception error) =>

@@ -12,6 +12,7 @@ import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
 import '../data/services/last_loaded_storage_service.dart';
+import '../data/services/phone_key_storage_service.dart';
 import '../data/services/token_storage_service.dart';
 import '../data/services/unsent_answers_storage_service.dart';
 
@@ -20,6 +21,7 @@ List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
   Provider<ApiClient>(create: (_) => ApiClient(baseUrl: apiBaseUrl)),
   Provider<TokenStorageService>(create: (_) => SecureTokenStorageService()),
   Provider<LastLoadedStorageService>(create: (_) => SecureLastLoadedStorageService()),
+  Provider<PhoneKeyStorageService>(create: (_) => SecurePhoneKeyStorageService()),
   Provider<UnsentAnswersStorageService>(create: (_) => SecureUnsentAnswersStorageService()),
 ];
 
@@ -37,6 +39,7 @@ List<SingleChildWidget> repositories() => [
       apiClient: context.read<ApiClient>(),
       lastLoaded: context.read<LastLoadedStorageService>(),
       unsentAnswers: context.read<UnsentAnswersStorageService>(),
+      phoneKey: context.read<PhoneKeyStorageService>(),
     ),
   ),
 ];

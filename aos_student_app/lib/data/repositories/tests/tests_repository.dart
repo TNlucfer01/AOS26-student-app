@@ -14,6 +14,7 @@ import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/api/api_session.dart';
 import '../../services/last_loaded_storage_service.dart';
+import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
 import 'answer_outbox.dart';
 
@@ -22,12 +23,14 @@ class TestsRepository extends ChangeNotifier {
     required ApiClient apiClient,
     required LastLoadedStorageService lastLoaded,
     required UnsentAnswersStorageService unsentAnswers,
+    required this._phoneKey,
   }) : _api = apiClient,
        _storage = lastLoaded,
        _session = apiClient.session {
     _outbox = AnswerOutbox(
       apiClient: apiClient,
       storage: unsentAnswers,
+      phoneKey: _phoneKey,
       studentId: () => _studentId,
       onChanged: notifyListeners,
     );
@@ -36,6 +39,7 @@ class TestsRepository extends ChangeNotifier {
   final ApiClient _api;
   final LastLoadedStorageService _storage;
   final ApiSession _session;
+  final PhoneKeyStorageService _phoneKey;
   late final AnswerOutbox _outbox;
 
   LastLoaded? _last;
@@ -131,15 +135,53 @@ class TestsRepository extends ChangeNotifier {
   /// The server refused an answer: the test was handed in elsewhere.
   bool wasHandedInElsewhere(int testId) => _outbox.refused.contains(testId);
 
+  /// The test was opened on another phone, which holds it now (SD-11). Until
+  /// it is opened here again.
+  bool onOtherPhone(int testId) => _outbox.moved.containsKey(testId);
+
+  /// It moved while this phone still had answers of it: those are lost.
+  bool lostAnswers(int testId) => _outbox.moved[testId] ?? false;
+
+  static const _moved = ApiException(
+    status: 409,
+    code: ApiErrorCodes.testMoved,
+    message: 'This test moved to another phone.',
+  );
+
   /// Starts a test, or opens it again with the answers so far, those waiting
   /// on this phone too. Home then says Continue, also when the app is opened
-  /// again without internet.
-  Future<Result<RunningTest>> start(int testId) async {
-    if (hasUnsent(testId)) await _outbox.send();
-    final result = await _api.startTest(testId);
-    if (result is! Ok<RunningTest>) return result;
+  /// again without internet. This phone then holds the test. Without
+  /// [takeOver] it only asks again for a test it holds already.
+  Future<Result<RunningTest>> start(int testId, {required bool takeOver}) async {
+    if (hasUnsent(testId)) {
+      await _outbox.send();
+      // The student hears about the lost answers before the test moves back.
+      if (onOtherPhone(testId)) return const Result.failure(_moved);
+    }
+    // Answers still waiting: ask first if the test is still on this phone.
+    final takesOver = takeOver && !hasUnsent(testId);
+    final result = await _api.startTest(testId, phoneKey: await _phoneKey.key, takeOver: takesOver);
+    if (result is! Ok<RunningTest>) {
+      _noteMoved(testId, result);
+      return result;
+    }
+    if (takesOver) {
+      _outbox.moved.remove(testId);
+      _timesOpened[testId] = (_timesOpened[testId] ?? 0) + 1;
+    }
     unawaited(reload());
     return Result.ok(result.value.withUnsent(_outbox.of(testId)));
+  }
+
+  /// How often each test was opened here, so a slow hand-in from before it
+  /// moved away and back is noticed.
+  final Map<int, int> _timesOpened = {};
+
+  void _noteMoved(int testId, Result<Object?> result) {
+    if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
+      unawaited(_outbox.dropMoved(testId));
+      notifyListeners();
+    }
   }
 
   /// Keeps one answer on the phone and sends it. No [answer] is a Skip. The
@@ -170,11 +212,20 @@ class TestsRepository extends ChangeNotifier {
   /// then load again. Without internet the hand-in waits on the phone, and
   /// this gives null: ask again when [hasUnsent] is false.
   Future<Result<TestMarks?>> handIn(int testId, {required int secondsLeft}) async {
+    final unsent = hasUnsent(testId);
     await _outbox.send();
+    if (unsent && onOtherPhone(testId)) return const Result.failure(_moved);
     if (!hasUnsent(testId)) {
-      final result = await _api.handIn(testId, secondsLeft: secondsLeft);
+      final opened = _timesOpened[testId];
+      final result = await _api.handIn(
+        testId,
+        phoneKey: await _phoneKey.key,
+        secondsLeft: secondsLeft,
+      );
+      _noteMoved(testId, result);
       if (result is Ok) unawaited(reload());
       if (result is! Failure<TestMarks> || !_isOffline(result.error)) return result;
+      if (_timesOpened[testId] != opened) return result;
     }
     if (_studentId case final id? when !handInWaits(testId)) {
       await _outbox.add(

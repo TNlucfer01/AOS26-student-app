@@ -15,7 +15,7 @@ import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import 'typed_answer.dart';
 
-enum TakeTestStep { rules, question, last, timeUp, waiting, marks }
+enum TakeTestStep { rules, question, last, timeUp, waiting, marks, otherPhone }
 
 class TakeTestViewModel extends ChangeNotifier {
   TakeTestViewModel({
@@ -125,8 +125,15 @@ class TakeTestViewModel extends ChangeNotifier {
   /// Handed in, but it waits on this phone for the internet.
   bool get handInWaits => _marks == null && _repository.handInWaits(testId);
 
+  /// It moved to another phone before this one had sent all its answers.
+  bool get lostAnswers => _repository.lostAnswers(testId);
+
   void _onRepository() {
-    // Handed in on another phone, or by the server: show the marks.
+    if (_step != TakeTestStep.marks && _repository.onOtherPhone(testId)) {
+      if (_step != TakeTestStep.otherPhone) _toOtherPhone();
+      return notifyListeners();
+    }
+    // The server handed it in: show the marks.
     final ended = running && _repository.wasHandedInElsewhere(testId);
     // The hand-in that waited has arrived.
     final sent = _waited && !_repository.hasUnsent(testId);
@@ -135,6 +142,25 @@ class TakeTestViewModel extends ChangeNotifier {
       unawaited(handIn.execute());
     }
     notifyListeners();
+  }
+
+  /// The test is on another phone now (SD-11). It can move back, so forget what
+  /// was answered here: the server knows what counts.
+  void _toOtherPhone() {
+    _timer?.cancel();
+    _waited = false;
+    _askingToLeave = false;
+    _showingSkipped = false;
+    _goingBack = false;
+    _answered.clear();
+    _everSkipped.clear();
+    _typedOn.clear();
+    _spentMs.clear();
+    _onQuestion
+      ..stop()
+      ..reset();
+    _step = TakeTestStep.otherPhone;
+    _markMoved();
   }
 
   /// The last hand-in is waiting on the phone.
@@ -153,7 +179,7 @@ class TakeTestViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The page changed a moment ago. The second tap of a double tap would land
+  /// The page (not the test) changed a moment ago. The second tap of a double tap would land
   /// on the new page's button, which can be Skip or Hand in: it does nothing.
   bool get _justMoved => _moved?.isActive ?? false;
   Timer? _moved;
@@ -164,9 +190,20 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _start() async {
+    final from = _step;
+    if (from == TakeTestStep.otherPhone) {
+      if (_justMoved) return const Result.ok(null);
+    } else if (_repository.onOtherPhone(testId)) {
+      // Found out while no test was open: tell it first.
+      _onRepository();
+      return const Result.ok(null);
+    }
     final waited = Stopwatch()..start();
-    final result = await _repository.start(testId);
-    if (_disposed || _step.index > TakeTestStep.last.index) return const Result.ok(null);
+    // A phone that only woke up must not take the test back.
+    final result = await _repository.start(testId, takeOver: !running);
+    if (_disposed || (_step != from && _step.index > TakeTestStep.last.index)) {
+      return const Result.ok(null);
+    }
     switch (result) {
       case Ok(:final value):
         // The test's time also ran while the answer was on its way.
@@ -197,7 +234,7 @@ class TakeTestViewModel extends ChangeNotifier {
     _showingSkipped = showingSkipped;
     final next = _nextIndex;
     if (next == -1) {
-      if (_step == TakeTestStep.question) _markMoved();
+      if (_step != TakeTestStep.last) _markMoved();
       _step = TakeTestStep.last;
       _onQuestion.stop();
     } else {
@@ -317,8 +354,11 @@ class TakeTestViewModel extends ChangeNotifier {
 
   /// Also right when the server has already done it: it only sends the marks.
   Future<Result<void>> _handIn() async {
+    final from = _step;
     final result = await _repository.handIn(testId, secondsLeft: _secondsLeft);
-    if (_disposed) return const Result.ok(null);
+    if (_disposed || (_step == TakeTestStep.otherPhone && from != _step)) {
+      return const Result.ok(null);
+    }
     switch (result) {
       case Ok(:final value):
         _timer?.cancel();

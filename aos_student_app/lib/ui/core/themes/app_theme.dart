@@ -111,6 +111,9 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.bgBrand, width: 2),
         ),
         errorBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.textDanger)),
+        focusedErrorBorder: border.copyWith(
+          borderSide: const BorderSide(color: AppColors.textDanger, width: 2),
+        ),
         labelStyle: AppText.secondary,
         errorStyle: AppText.error,
       ),

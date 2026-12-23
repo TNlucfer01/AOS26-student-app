@@ -56,7 +56,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _form(BuildContext context) {
     final viewModel = widget.viewModel;
     final problem = viewModel.problem;
-    final edge = viewModel.wrongLogin ? Theme.of(context).inputDecorationTheme.errorBorder : null;
+    final boxes = Theme.of(context).inputDecorationTheme;
+    final edge = viewModel.wrongLogin ? boxes.errorBorder : null;
+    final focusedEdge = viewModel.wrongLogin ? boxes.focusedErrorBorder : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -84,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             enabledBorder: edge,
+            focusedBorder: focusedEdge,
             errorText: viewModel.fieldError('rollNumber'),
           ),
         ),
@@ -102,6 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
           onSubmitted: (_) => _logIn(),
           decoration: InputDecoration(
             enabledBorder: edge,
+            focusedBorder: focusedEdge,
             errorText: viewModel.fieldError('password'),
             suffixIcon: IconButton(
               tooltip: _showPassword ? 'Hide password' : 'Show password',

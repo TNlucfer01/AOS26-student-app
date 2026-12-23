@@ -57,7 +57,12 @@ class AuthRepository extends ChangeNotifier {
   /// app opens, and from Try again.
   Future<void> start() async {
     _set(AuthStatus.checking);
-    final saved = await _tokens.read();
+    String? saved;
+    try {
+      saved = await _tokens.read();
+    } on Exception {
+      // The phone can't read it: show the login page, not a spinner for ever.
+    }
     if (saved == null) return _set(AuthStatus.loggedOut);
     _session.token = saved;
     switch (await _api.getMe()) {
@@ -89,8 +94,20 @@ class AuthRepository extends ChangeNotifier {
     }
   }
 
-  /// Forgets the login on this phone. Other phones stay logged in.
-  Future<void> logout() => _forget();
+  /// Asks the server again when the family comes back to the app. A refusal
+  /// ends the login through the session; any other failure changes nothing.
+  Future<void> recheck() async {
+    if (_status == AuthStatus.loggedIn) await _api.getMe();
+  }
+
+  /// Forgets the login on this phone. Other phones stay logged in. Throws, and
+  /// stays logged in, if the phone can't forget the token: the next child
+  /// must not find this login still open.
+  Future<Result<void>> logout() async {
+    await _tokens.clear();
+    _end();
+    return const Result.ok(null);
+  }
 
   /// The server refused the token while the app was in use. start() handles
   /// its own refusal.
@@ -98,11 +115,20 @@ class AuthRepository extends ChangeNotifier {
     if (_status == AuthStatus.loggedIn) _forget(reason);
   }
 
-  Future<void> _forget([ApiException? reason]) async {
+  Future<void> _forget(ApiException reason) async {
+    _session.token = null;
+    try {
+      await _tokens.clear();
+    } on Exception {
+      // The server refuses this token anyway.
+    }
+    _end(reason);
+  }
+
+  void _end([ApiException? reason]) {
     _session.token = null;
     _student = null;
     _endedReason = reason;
-    await _tokens.clear();
     _set(AuthStatus.loggedOut);
   }
 

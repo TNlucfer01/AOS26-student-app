@@ -3,6 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../view_models/home_viewmodel.dart';
 
@@ -45,14 +46,26 @@ class HomeScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(AppSizes.space4),
-            child: OutlinedButton(
-              key: const Key('logout'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textDanger,
-                backgroundColor: AppColors.bgSurface,
+            child: ListenableBuilder(
+              listenable: viewModel.logout,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OutlinedButton(
+                    key: const Key('logout'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textDanger,
+                      backgroundColor: AppColors.bgSurface,
+                    ),
+                    onPressed: viewModel.logout.running ? null : viewModel.logout.execute,
+                    child: const Text('Log out'),
+                  ),
+                  if (viewModel.logout.errorMessage case final message?) ...[
+                    const SizedBox(height: AppSizes.space2),
+                    Text(message, style: AppText.error),
+                  ],
+                ],
               ),
-              onPressed: viewModel.logout,
-              child: const Text('Log out'),
             ),
           ),
         ],

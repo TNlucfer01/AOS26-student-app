@@ -37,6 +37,7 @@ void main() {
       );
       for (final box in tester.widgetList<TextField>(find.byType(TextField))) {
         expect(box.decoration!.enabledBorder!.borderSide.color, AppColors.textDanger);
+        expect(box.decoration!.focusedBorder!.borderSide.color, AppColors.textDanger);
       }
     }
     expect(services.tokens.token, isNull);
@@ -83,6 +84,26 @@ void main() {
 
     await logIn(tester, 'AB10042', '');
     expect(find.text(_archivedWords), findsNothing);
+  });
+
+  testWidgets('an app left open is told when the family comes back to it', (tester) async {
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    services.api.students.first.archived = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(_archivedWords), findsOneWidget);
+  });
+
+  testWidgets('when the phone cannot forget the login, Log out says it failed', (tester) async {
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    services.tokens.broken = true;
+    await tester.tap(find.byKey(const Key('logout')));
+    await tester.pumpAndSettle();
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
   });
 
   testWidgets('after Log out another student can log in on this phone', (tester) async {

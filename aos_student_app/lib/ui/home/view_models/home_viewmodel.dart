@@ -5,16 +5,25 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/student.dart';
+import '../../../utils/command.dart';
 
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({required AuthRepository authRepository})
     : _auth = authRepository,
-      student = authRepository.student!;
+      student = authRepository.student! {
+    logout = Command0<void>(_auth.logout);
+  }
 
   final AuthRepository _auth;
 
   /// Read once: this view model lives only while this student is logged in.
   final Student student;
 
-  Future<void> logout() => _auth.logout();
+  late final Command0<void> logout;
+
+  @override
+  void dispose() {
+    logout.dispose();
+    super.dispose();
+  }
 }

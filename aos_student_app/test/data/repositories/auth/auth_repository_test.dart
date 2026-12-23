@@ -54,6 +54,13 @@ void main() {
     expect(tokens.token, isNull);
   });
 
+  test('storage that cannot be read shows the login page', () async {
+    tokens.broken = true;
+    final auth = newRepository();
+    await auth.start();
+    expect(auth.status, AuthStatus.loggedOut);
+  });
+
   test('a refusal in the middle of using the app logs out with the reason', () async {
     final auth = newRepository();
     await auth.login(rollNumber: 'AB10042', password: 'anu password');

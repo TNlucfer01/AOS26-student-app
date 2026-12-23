@@ -11,7 +11,11 @@ abstract class TokenStorageService {
 /// The real store: the phone's secure storage (Android Keystore).
 class SecureTokenStorageService implements TokenStorageService {
   static const _key = 'aos26_student_token';
-  final _storage = const FlutterSecureStorage();
+  final _storage = const FlutterSecureStorage(
+    // If Android can no longer read the saved login, start empty: the family
+    // logs in again instead of being stuck.
+    aOptions: AndroidOptions(resetOnError: true),
+  );
 
   @override
   Future<String?> read() => _storage.read(key: _key);

@@ -129,13 +129,6 @@ abstract final class AppText {
     color: AppColors.textPrimary,
   );
 
-  /// A tile's big number, like Home's "42 / 60" (20/700).
-  static const stat = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
-    color: AppColors.textPrimary,
-  );
   static const title = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
@@ -169,18 +162,6 @@ abstract final class AppText {
     fontWeight: FontWeight.w600,
   );
 
-  /// Small chart labels, such as a graph's 0% to 100% axis.
-  static const axis = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 11,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
-  );
-  static const caption = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-  );
   static const error = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,

@@ -36,7 +36,8 @@ if (-not (Select-String -Path 'android/app/src/main/AndroidManifest.xml' -Patter
   throw 'android/app/src/main/AndroidManifest.xml must declare android.permission.INTERNET for release APKs.'
 }
 
-Invoke-Check { dart format --output=none --set-exit-if-changed . }
+# Not '.': after an app build, build/ has paths too long for Windows.
+Invoke-Check { dart format --output=none --set-exit-if-changed lib test testing }
 Invoke-Check { flutter analyze }
 if (-not $SkipTests) { Invoke-Check { flutter test --reporter failures-only } }
 

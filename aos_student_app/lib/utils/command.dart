@@ -14,7 +14,7 @@ import 'result.dart';
 const defaultErrorMessage = 'Something went wrong. Please try again.';
 
 /// What a command says when the server can't be reached at all. Screens show
-/// the offline look for it instead of a server error (#131).
+/// the offline look for it instead of a server error.
 const offlineErrorMessage = "Can't reach Abacus Online. Check your internet and try again.";
 
 typedef CommandAction0<T> = Future<Result<T>> Function();
@@ -23,6 +23,7 @@ typedef CommandAction1<T, A> = Future<Result<T>> Function(A argument);
 abstract class Command<T> extends ChangeNotifier {
   bool _running = false;
   Result<T>? _result;
+  bool _disposed = false;
 
   /// True while the action runs.
   bool get running => _running;
@@ -47,9 +48,6 @@ abstract class Command<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  @protected
-  Future<void> runAction(CommandAction0<T> action) => _run(action);
-
   Future<void> _run(CommandAction0<T> action) async {
     if (_running) return;
     _running = true;
@@ -57,10 +55,20 @@ abstract class Command<T> extends ChangeNotifier {
     notifyListeners();
     try {
       _result = await action();
+    } on Exception catch (e) {
+      // Such as the phone's storage failing: the screen still gets an answer.
+      _result = Result.failure(e);
     } finally {
       _running = false;
-      notifyListeners();
+      // Log in, Log out and Try again close their own screen before they end.
+      if (!_disposed) notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 

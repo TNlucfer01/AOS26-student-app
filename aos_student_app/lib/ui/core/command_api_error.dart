@@ -1,6 +1,5 @@
 // AOS26: shared helpers for reading ApiException details from a Command.
-// Lives under ui/core/ so neither utils/command.dart nor
-// data/services/api/api_exception.dart depends on the other.
+// Lives under ui/core/ so utils/command.dart knows nothing about the server.
 
 import '../../data/services/api/api_exception.dart';
 import '../../utils/command.dart';

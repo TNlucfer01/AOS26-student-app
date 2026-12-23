@@ -28,6 +28,22 @@ void main() {
     expect((command.result! as Ok<int>).value, 7);
   });
 
+  test('an exception the action throws becomes the failure', () async {
+    final command = Command0<void>(() async => throw Exception('storage'));
+    await command.execute();
+    expect(command.failed, isTrue);
+    expect(command.running, isFalse);
+  });
+
+  test('may end after its screen closed', () async {
+    final gate = Completer<Result<void>>();
+    final command = Command0<void>(() => gate.future);
+    final run = command.execute();
+    command.dispose();
+    gate.complete(const Result.ok(null));
+    await run; // throws if it still told its listeners
+  });
+
   test('a failure is kept as the error until cleared', () async {
     final command = Command1<void, String>((name) async => Result.failure(Exception('no $name')));
     await command.execute('login');

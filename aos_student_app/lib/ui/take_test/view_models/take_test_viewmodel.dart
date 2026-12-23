@@ -2,6 +2,7 @@
 // time with the timer running, handing in, and the marks.
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -74,6 +75,9 @@ class TakeTestViewModel extends ChangeNotifier {
   TypedAnswer _typed = const TypedAnswer();
   String get typed => _typed.text;
 
+  /// Time is up, and the server hasn't answered the hand-in yet.
+  bool get handingIn => _marks == null && (save.running || handIn.running);
+
   TestMarks? _marks;
   TestMarks? get marks => _marks;
 
@@ -91,25 +95,27 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _start() async {
+    final waited = Stopwatch()..start();
     final result = await _repository.start(testId);
     if (_disposed || _step.index > TakeTestStep.last.index) return const Result.ok(null);
     switch (result) {
       case Ok(:final value):
-        _open(value);
+        // The test's time also ran while the answer was on its way.
+        _open(value, value.secondsLeft - waited.elapsed.inSeconds);
         return const Result.ok(null);
       case Failure(:final error):
         return _isHandedIn(error) ? _handIn() : Result.failure(error);
     }
   }
 
-  void _open(RunningTest run) {
+  void _open(RunningTest run, int secondsLeft) {
     final before = _run == null || _step == TakeTestStep.last ? null : question.id;
     _run = run;
     _answered.addAll([
       for (final q in run.questions)
         if (q.answered) q.id,
     ]);
-    _startTimer(run.secondsLeft);
+    _startTimer(max(0, secondsLeft));
     _toNextQuestion(keepTyped: before);
   }
 
@@ -148,7 +154,8 @@ class TakeTestViewModel extends ChangeNotifier {
   void _timeUp() {
     _timer?.cancel();
     _step = TakeTestStep.timeUp;
-    handIn.execute();
+    // The answer on its way goes first; _save() then hands in.
+    if (!save.running) handIn.execute();
   }
 
   Future<Result<void>> _save() async {
@@ -159,7 +166,9 @@ class TakeTestViewModel extends ChangeNotifier {
       answer: _typed.value!,
       timeTakenMs: _onQuestion.elapsedMilliseconds,
     );
-    if (_disposed || _step != TakeTestStep.question) return const Result.ok(null);
+    if (_disposed) return const Result.ok(null);
+    if (_step == TakeTestStep.timeUp) unawaited(handIn.execute());
+    if (_step != TakeTestStep.question) return const Result.ok(null);
     if (result case Failure(:final error)) {
       if (_isHandedIn(error)) return _handIn();
       // Answered on another phone: that answer stays (SD-8).

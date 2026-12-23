@@ -2,16 +2,8 @@
 // server never sends the right answers with it.
 
 class RunningTest {
-  const RunningTest({
-    required this.id,
-    required this.name,
-    required this.level,
-    required this.secondsLeft,
-    required this.questions,
-  });
+  const RunningTest({required this.level, required this.secondsLeft, required this.questions});
 
-  final int id;
-  final String name;
   final int level;
 
   /// By the server's clock, when it answered.
@@ -21,8 +13,6 @@ class RunningTest {
   factory RunningTest.fromJson(Map<String, dynamic> json) {
     final test = json['test'] as Map<String, dynamic>;
     return RunningTest(
-      id: (test['id'] as num).toInt(),
-      name: test['name'] as String,
       level: (test['level'] as num).toInt(),
       secondsLeft: (test['secondsLeft'] as num).toInt(),
       questions: [

@@ -6,7 +6,7 @@ import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'take_test_screen.dart';
+import 'page_with_button.dart';
 
 class TimeUpPage extends StatelessWidget {
   const TimeUpPage({super.key, required this.viewModel});
@@ -19,8 +19,13 @@ class TimeUpPage extends StatelessWidget {
     error: viewModel.seeMarks.errorMessage,
     button: FilledButton(
       key: const Key('see-marks'),
-      onPressed: viewModel.seeMarks.running ? null : viewModel.seeMarks.execute,
-      child: BusyLabel(busy: viewModel.seeMarks.running, label: 'See my marks'),
+      onPressed: viewModel.seeMarks.running || viewModel.handingIn
+          ? null
+          : viewModel.seeMarks.execute,
+      child: BusyLabel(
+        busy: viewModel.seeMarks.running || viewModel.handingIn,
+        label: 'See my marks',
+      ),
     ),
     children: [
       const CircleIcon(
@@ -35,7 +40,11 @@ class TimeUpPage extends StatelessWidget {
       ),
       const SizedBox(height: AppSizes.space3),
       Text(
-        'Your answers were handed in for you.',
+        viewModel.marks != null
+            ? 'Your answers were handed in for you.'
+            : viewModel.handingIn
+            ? 'Handing in your answers.'
+            : 'Every answer you saved counts. Your marks show once you are online.',
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

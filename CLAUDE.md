@@ -23,7 +23,7 @@ A Flutter app for Android, used by students and their parents. It talks to the s
 Put new code where `docs/adr/AOS26-0001-app-structure.md` says, with tests in the matching `test/` folder. The Academy app (`TNlucfer01/AOS26-academy-app`) is the model for structure and coding style: look there first, and copy a shared part when a ticket first needs it.
 
 - A tab shows once `auth_gate.dart` gives `AppShell` its screen.
-- The first ticket that opens a screen on top of the tabs copies `routing/` from the Academy app, with the code in its `main.dart` that closes those screens when the login ends.
+- A screen opened on top of the tabs gets its name in `routing/routes.dart` and its view model in `routing/router.dart`.
 
 ## Checks
 

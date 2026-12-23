@@ -25,8 +25,8 @@ class SumView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [for (final row in _column(numbers)) Text(row, style: AppText.sumColumn)],
           ),
-          QuestionType.multiply => Text('${numbers[0]} × ${numbers[1]}', style: AppText.sumLine),
-          QuestionType.divide => Text('${numbers[0]} ÷ ${numbers[1]}', style: AppText.sumLine),
+          QuestionType.multiply => Text('${numbers[0]} × ${numbers[1]}', style: AppText.huge),
+          QuestionType.divide => Text('${numbers[0]} ÷ ${numbers[1]}', style: AppText.huge),
         },
       ),
     );

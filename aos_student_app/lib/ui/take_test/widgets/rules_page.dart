@@ -9,7 +9,7 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'take_test_screen.dart';
+import 'page_with_button.dart';
 
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key, required this.viewModel});
@@ -59,10 +59,10 @@ class RulesPage extends StatelessWidget {
   }
 
   Widget _ends(DateTime endsAt) {
-    final [time, half] = formatTime(endsAt).split(' ');
+    final (:clock, :half) = timeParts(endsAt);
     return isSameDay(endsAt, DateTime.now())
-        ? _Fact(time, '$half, ends')
-        : _Fact(formatDayMonth(endsAt), '$time $half, ends');
+        ? _Fact(clock, '$half, ends')
+        : _Fact(formatDayMonth(endsAt), '${formatTime(endsAt)}, ends');
   }
 }
 

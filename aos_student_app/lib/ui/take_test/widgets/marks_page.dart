@@ -8,7 +8,7 @@ import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'take_test_screen.dart';
+import 'page_with_button.dart';
 
 class MarksPage extends StatelessWidget {
   const MarksPage({super.key, required this.viewModel});
@@ -40,7 +40,7 @@ class MarksPage extends StatelessWidget {
               Text(
                 '$score/$outOf',
                 semanticsLabel: '$score out of $outOf',
-                style: AppText.sumLine.copyWith(color: AppColors.textBrand),
+                style: AppText.huge.copyWith(color: AppColors.textBrand),
               ),
               const SizedBox(height: AppSizes.space2),
               Text(

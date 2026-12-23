@@ -61,10 +61,14 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make loading the tests wait until it completes.
   Completer<void>? testsHeld;
+
+  /// Set to make saving an answer wait until it completes.
+  Completer<void>? answersHeld;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
+    if (request.method == 'PUT') await answersHeld?.future;
     if (offline) throw const SocketException('No internet');
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':

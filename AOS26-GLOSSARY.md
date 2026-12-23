@@ -16,6 +16,9 @@ _Avoid_: Offline answer, delayed submission
 
 ## Changed for students
 
+**Question**:
+The screens call a **Question** a "sum" ("One sum at a time"), the word children use. Everywhere else it stays **Question**.
+
 **Login paused**:
 A temporary hold placed by the **Owner** with a reason that stops an **Academy** and its **Students** from logging in while their **Subscription** keeps running. A **Student** with a paid **Registration** can still log in to sit that exam on its day (SD-10).
 _Avoid_: Suspended, deactivated

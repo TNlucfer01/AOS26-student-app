@@ -16,9 +16,18 @@ String formatDayMonth(DateTime moment) {
 
 /// "8:00 PM".
 String formatTime(DateTime moment) {
+  final (:clock, :half) = timeParts(moment);
+  return '$clock $half';
+}
+
+/// "8:00" and "PM", for a page that shows them apart.
+({String clock, String half}) timeParts(DateTime moment) {
   final ist = toIst(moment);
   final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
-  return '$hour12:${ist.minute.toString().padLeft(2, '0')} ${ist.hour < 12 ? 'AM' : 'PM'}';
+  return (
+    clock: '$hour12:${ist.minute.toString().padLeft(2, '0')}',
+    half: ist.hour < 12 ? 'AM' : 'PM',
+  );
 }
 
 bool isSameDay(DateTime a, DateTime b) => formatDayMonth(a) == formatDayMonth(b);

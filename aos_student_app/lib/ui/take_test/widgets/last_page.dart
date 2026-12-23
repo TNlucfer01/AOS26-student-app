@@ -7,7 +7,7 @@ import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'take_test_screen.dart';
+import 'page_with_button.dart';
 
 class LastPage extends StatelessWidget {
   const LastPage({super.key, required this.viewModel});

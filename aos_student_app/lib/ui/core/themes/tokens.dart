@@ -129,8 +129,8 @@ abstract final class AppText {
     color: AppColors.textPrimary,
   );
 
-  /// A sum on one line, and the marks after a test (52/700).
-  static const sumLine = TextStyle(
+  /// The biggest: a sum on one line, and the marks after a test (52/700).
+  static const huge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 52,
     fontWeight: FontWeight.w700,

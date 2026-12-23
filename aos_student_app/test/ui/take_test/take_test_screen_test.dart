@@ -1,6 +1,8 @@
 // AOS26: taking a test (T-3 to T-6, T-9 to T-11, ticket #7), the whole app on
 // the fake server.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -136,6 +138,36 @@ void main() {
       find.descendant(of: find.byKey(const Key('count-skipped')), matching: find.text('1')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('an answer still on its way when time runs out counts', (tester) async {
+    final paper = givePaper([_add, _multiply])..secondsLeft = 5;
+    await start(tester);
+    final held = services.api.answersHeld = Completer<void>();
+    await answerSum(tester, '72');
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.text('Handing in your answers.'), findsOneWidget);
+    expect(paper.handedIn, isFalse);
+    held.complete();
+    await tester.pumpAndSettle();
+    expect(paper.answers, {1: 72});
+    expect(paper.handedIn, isTrue);
+    expect(find.text('Your answers were handed in for you.'), findsOneWidget);
+  });
+
+  testWidgets('no internet when time runs out: See my marks tries again', (tester) async {
+    final paper = givePaper([_add, _multiply])..secondsLeft = 5;
+    await start(tester);
+    services.api.offline = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Every answer you saved counts.'), findsOneWidget);
+    services.api.offline = false;
+    paper.timeUp = true;
+    await tester.tap(find.byKey(const Key('see-marks')));
+    await tester.pumpAndSettle();
+    expect(find.text('0/2'), findsOneWidget);
   });
 
   testWidgets('the server handed it in first: Time is up, not an error', (tester) async {

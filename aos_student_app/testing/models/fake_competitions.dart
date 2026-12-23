@@ -33,5 +33,8 @@ Map<String, dynamic> fakeCompetition(
     'questionCount': 100,
     'minutes': minutes,
     'levelName': 'Level 2',
+    'result': state == 'results_out'
+        ? {'score': 94, 'outOf': 100, 'timeTakenSeconds': 1120, 'rankInLevel': 3}
+        : null,
   };
 }

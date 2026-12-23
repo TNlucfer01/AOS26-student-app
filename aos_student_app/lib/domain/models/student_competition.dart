@@ -21,6 +21,38 @@ enum CompetitionState {
   final String wire;
 }
 
+/// What the student got, once the results are out.
+class ExamResult {
+  const ExamResult({
+    required this.score,
+    required this.outOf,
+    required this.timeTakenSeconds,
+    required this.rankInLevel,
+  });
+
+  final int score;
+  final int outOf;
+  final int timeTakenSeconds;
+  final int rankInLevel;
+
+  /// Null when anything is missing, so one odd result can't break the list.
+  static ExamResult? fromJson(Object? json) => switch (json) {
+    {
+      'score': final int score,
+      'outOf': final int outOf,
+      'timeTakenSeconds': final int timeTakenSeconds,
+      'rankInLevel': final int rankInLevel,
+    } =>
+      ExamResult(
+        score: score,
+        outOf: outOf,
+        timeTakenSeconds: timeTakenSeconds,
+        rankInLevel: rankInLevel,
+      ),
+    _ => null,
+  };
+}
+
 class StudentCompetition {
   const StudentCompetition({
     required this.id,
@@ -35,6 +67,7 @@ class StudentCompetition {
     required this.questionCount,
     required this.minutes,
     required this.levelName,
+    required this.result,
   });
 
   /// The Competition's id.
@@ -64,6 +97,9 @@ class StudentCompetition {
   /// The Level of their paper.
   final String levelName;
 
+  /// Only with [CompetitionState.resultsOut]; null before.
+  final ExamResult? result;
+
   factory StudentCompetition.fromJson(Map<String, dynamic> json) => StudentCompetition(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,
@@ -77,5 +113,6 @@ class StudentCompetition {
     questionCount: (json['questionCount'] as num).toInt(),
     minutes: (json['minutes'] as num).toInt(),
     levelName: json['levelName'] as String,
+    result: ExamResult.fromJson(json['result']),
   );
 }

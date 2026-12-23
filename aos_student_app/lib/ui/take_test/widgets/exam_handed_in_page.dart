@@ -33,7 +33,8 @@ class ExamHandedInPage extends StatelessWidget {
       ),
       const SizedBox(height: AppSizes.space3),
       Text(
-        'Your marks and rank show on the Competitions tab when Markitech releases the results.',
+        'Your marks and rank show on the Competitions tab when Markitech releases the results. '
+        "You'll get a message.",
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

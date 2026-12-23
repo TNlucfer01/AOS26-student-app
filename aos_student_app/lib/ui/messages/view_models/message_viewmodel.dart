@@ -13,7 +13,7 @@ import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
 /// What a message's button opens.
-enum MessageLink { openTest, continueTest, marks, level, competition }
+enum MessageLink { openTest, continueTest, marks, level, competition, result }
 
 class MessageViewModel extends ChangeNotifier {
   MessageViewModel({
@@ -40,7 +40,9 @@ class MessageViewModel extends ChangeNotifier {
   /// What the button opens, or null for no button.
   MessageLink? get link {
     if (message?.kind == MessageKind.level) return MessageLink.level;
-    if (message?.competitionId != null) return MessageLink.competition;
+    if (message?.competitionId != null) {
+      return message!.kind == MessageKind.result ? MessageLink.result : MessageLink.competition;
+    }
     if (!_aboutTest) return null;
     if (_toTake case final test?) {
       if (_offline || _tests.handInWaits(test.id)) return null;

@@ -1,9 +1,12 @@
 // AOS26: draws the app's screens as pictures, to compare with the design
-// (screen codes like L-1). Not a check: it compares nothing.
+// (screen codes like L-1), and again on a small phone with very large letters.
+// It compares nothing itself, but fails when something doesn't fit, so
+// tool/check.ps1 runs it.
 //
 //   flutter test --update-goldens tool/draw_screens_test.dart
 //
-// The pictures go to build/screens/. Add a screen here when a ticket builds it.
+// The pictures go to build/screens/ and build/screens/small/. Add a screen here
+// when a ticket builds it.
 
 import 'dart:async';
 import 'dart:io';
@@ -32,15 +35,22 @@ Future<void> _loadFonts() async {
 }
 
 void main() {
-  testWidgets('draw every screen', (tester) async {
+  // The design's phone size.
+  _drawAll('build/screens', const Size(390, 844), letters: 1);
+  _drawAll('build/screens/small', const Size(320, 568), letters: 2);
+}
+
+void _drawAll(String folder, Size phone, {required double letters}) {
+  testWidgets('draw every screen in $folder', (tester) async {
     await tester.runAsync(_loadFonts);
-    // The design's phone size.
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = phone;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = letters;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
 
     Future<void> draw(String code) =>
-        expectLater(find.byType(MaterialApp), matchesGoldenFile('../build/screens/$code.png'));
+        expectLater(find.byType(MaterialApp), matchesGoldenFile('../$folder/$code.png'));
 
     final services = FakeServices();
     await pumpStudentApp(tester, services);

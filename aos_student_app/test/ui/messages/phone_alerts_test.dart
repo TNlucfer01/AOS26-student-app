@@ -84,8 +84,11 @@ void main() {
   testWidgets('Log out without internet: alerts stop as soon as there is', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    services.alerts.broken = true;
+    services.alerts
+      ..broken = true
+      ..shown = 2;
     await logOut(tester);
+    expect(services.alerts.shown, 0); // the next child must not see them
     expect(alertsHere(), anu.id); // nothing can be done without internet
     services.alerts.broken = false;
     await reopenStudentApp(tester, services);

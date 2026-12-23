@@ -63,14 +63,15 @@ class AlertsRepository extends ChangeNotifier {
   Future<void> _sync() async {
     if (_auth.status == AuthStatus.loggedOut) {
       _registered = null;
+      await _alerts.clearShown(); // the next child must not see them
       return _alerts.endToken();
     }
     final login = _api.session.token;
     if (_auth.status != AuthStatus.loggedIn || login == null) return;
-    final phone = await _alerts.token();
+    final token = await _alerts.token();
     // They may have logged out meanwhile; the next sync is waiting then.
-    if (phone == null || _api.session.token != login || _registered == (login, phone)) return;
-    if (await _api.registerPhone(phone) is Ok<void>) _registered = (login, phone);
+    if (token == null || _api.session.token != login || _registered == (login, token)) return;
+    if (await _api.registerPhone(token) is Ok<void>) _registered = (login, token);
   }
 
   void _report(Object error) => debugPrint('Phone alerts: $error');

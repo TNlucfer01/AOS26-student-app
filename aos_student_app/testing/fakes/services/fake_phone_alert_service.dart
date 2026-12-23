@@ -19,6 +19,9 @@ class FakePhoneAlertService implements PhoneAlertService {
 
   int timesAsked = 0;
 
+  /// The alerts Android shows at the top of the phone.
+  int shown = 0;
+
   /// The message whose alert opened the closed app.
   int? openedBy;
 
@@ -52,7 +55,11 @@ class FakePhoneAlertService implements PhoneAlertService {
   }
 
   @override
+  Future<void> clearShown() async => shown = 0;
+
+  @override
   Stream<int> get pressed async* {
+    _check();
     if (openedBy case final id?) {
       openedBy = null;
       yield id;
@@ -61,5 +68,8 @@ class FakePhoneAlertService implements PhoneAlertService {
   }
 
   @override
-  Stream<void> get arrived => _arrived.stream;
+  Stream<void> get arrived async* {
+    _check();
+    yield* _arrived.stream;
+  }
 }

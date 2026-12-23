@@ -3,6 +3,7 @@
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 
 /// Every call throws a FirebaseException when Google can't be reached.
 abstract class PhoneAlertService {
@@ -14,6 +15,9 @@ abstract class PhoneAlertService {
 
   /// No alert reaches the token any more. Does nothing when there is none.
   Future<void> endToken();
+
+  /// Takes away the alerts that Android still shows. Works without internet.
+  Future<void> clearShown();
 
   /// The message ids of pressed alerts, also the one that opened the app.
   Stream<int> get pressed;
@@ -42,6 +46,9 @@ class FirebasePhoneAlertService implements PhoneAlertService {
   @override
   // ignore: deprecated_member_use
   Future<void> endToken() async => (await _messaging).deleteToken();
+
+  @override
+  Future<void> clearShown() => const MethodChannel('aos26/alerts').invokeMethod('clearShown'); // MainActivity.kt
 
   @override
   Stream<int> get pressed async* {

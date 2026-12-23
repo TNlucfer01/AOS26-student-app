@@ -14,6 +14,10 @@ _Avoid_: Missed question, blank, unanswered
 An answer given in time but received by the server after the time ran out, because the phone had no internet. It counts for an **Assessment** if it arrives within 10 minutes, and never for a **Competition** (SD-6).
 _Avoid_: Offline answer, delayed submission
 
+**Phone alert**:
+What Android shows on the phone when a new message reaches the family. It is a bonus: the message itself waits in the app, also for a family that said no to alerts (SD-12).
+_Avoid_: Push, notification
+
 ## Changed for students
 
 **Question**:

@@ -41,6 +41,11 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 - **A fake fails the way the real thing fails.** Before a fake returns `false` or an error, look in the package or the server for what really comes back: a thrown exception, a code, a status. (#14 opening WhatsApp, #13 the pause rule)
 
+## The phone outside the app
+
+- **Android can start the app again with what opened it the first time.** For anything that opens the app (an alert, a link), read in the plugin's source what comes back after a restart from the recent apps. (#20 an old alert)
+- **What Android shows stays after Log out.** Take it away with the login: brothers and sisters share the phone. (#20 shown alerts)
+
 ## Levels
 
 - **A Level can go down.** An academy or Markitech can correct it, so an older Level isn't always a lower one. Compare the numbers, not the order. (#22 the Done tick)

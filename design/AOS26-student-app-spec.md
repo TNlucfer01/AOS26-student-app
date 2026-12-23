@@ -137,7 +137,7 @@ A tab, the bell and the Competition card on Home stay hidden until their part is
 - **Student login.** Roll number and password. It follows the Academy login: the same words for both mistakes, 5 wrong tries stop it for 15 minutes (D-27), and a token with no end date. Sending a new login ends all older tokens. No route changes or resets a password (SD-7).
 - **Assessment attempt** (new, the twin of the Competition attempt module). Owns start, answer, Skip, hand in, late answers and the student's own review, with the clock passed in. The deadline rule that exists stays the one rule: start plus the time limit, not cut short by the end time.
 - **Competition attempt** (changed). Accepts Skip, refuses to change a given answer, and refuses a phone that no longer holds the exam.
-- **Family inbox** (extended). Lists a student's messages, counts new ones, marks one as seen, and registers or removes a phone for alerts.
+- **Family inbox** (extended). Lists a student's messages, counts new ones, marks one as seen, and registers a phone for alerts. Log out ends the phone's token at Google, and the server forgets a phone that Google no longer knows (#20).
 - **Student progress** (new, read only). The last 6 tests, all marks and the Level history. Assessments only (SD-18).
 
 ### Rules for a test

@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../testing/actions.dart';
 import '../testing/app.dart';
+import '../testing/models/fake_competitions.dart';
 import '../testing/models/fake_messages.dart';
 import '../testing/models/fake_student.dart';
 import '../testing/models/fake_tests.dart';
@@ -83,6 +84,33 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await draw('T-2');
     await tapVisible(tester, const Key('messages'));
     await draw('M-3');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await openTab('Competitions');
+    await draw('C-8');
+    anu.competitions = [
+      fakeCompetition(1, 'State Open 2027', state: 'open', daysAhead: 0, secondsToChange: 3600),
+    ];
+    await reopenStudentApp(tester, services);
+    await draw('H-3');
+    await tapVisible(tester, const Key('go-to-exam'));
+    await draw('C-2-open');
+    anu.competitions = [
+      fakeCompetition(1, 'State Open 2027'),
+      fakeCompetition(2, 'Winter Sprint', state: 'handed_in', daysAhead: -5),
+      fakeCompetition(3, 'District Speed Cup', state: 'results_out', daysAhead: -10),
+      fakeCompetition(4, 'Diwali Mental Maths', state: 'absent', day: '2026-11-02', hour: 16),
+    ];
+    await reopenStudentApp(tester, services);
+    await openTab('Competitions');
+    await draw('C-1');
+    await tapVisible(tester, const Key('competition-1'));
+    await draw('C-2');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('competition-4')), 200);
+    await tapVisible(tester, const Key('competition-4'));
+    await draw('C-7');
     await pressBack(tester);
     await tester.pumpAndSettle();
     await openTab('Progress');

@@ -10,6 +10,7 @@ import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/app_update/app_update_repository.dart';
 import '../data/repositories/auth/auth_repository.dart';
+import '../data/repositories/competitions/competitions_repository.dart';
 import '../data/repositories/messages/messages_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
@@ -47,6 +48,9 @@ List<SingleChildWidget> repositories() => [
   ),
   ChangeNotifierProvider<MessagesRepository>(
     create: (context) => MessagesRepository(apiClient: context.read<ApiClient>()),
+  ),
+  ChangeNotifierProvider<CompetitionsRepository>(
+    create: (context) => CompetitionsRepository(apiClient: context.read<ApiClient>()),
   ),
   ChangeNotifierProvider<TestsRepository>(
     create: (context) => TestsRepository(

@@ -19,6 +19,7 @@ class Message {
     required this.sentAt,
     required this.seen,
     required this.testId,
+    required this.competitionId,
   });
 
   final int id;
@@ -30,6 +31,10 @@ class Message {
 
   /// The test it is about; null when there is none, or not any more.
   final int? testId;
+
+  /// The Competition it is about; null when there is none, or the student isn't
+  /// in it any more.
+  final int? competitionId;
 
   /// The first paragraph on one line, without the greeting.
   String get preview =>
@@ -43,5 +48,6 @@ class Message {
     sentAt: DateTime.parse(json['sentAt'] as String),
     seen: json['seen'] as bool,
     testId: (json['testId'] as num?)?.toInt(),
+    competitionId: (json['competitionId'] as num?)?.toInt(),
   );
 }

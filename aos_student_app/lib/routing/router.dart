@@ -8,8 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/auth/auth_repository.dart';
+import '../data/repositories/competitions/competitions_repository.dart';
 import '../data/repositories/messages/messages_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
+import '../ui/competitions/view_models/competitions_viewmodel.dart';
+import '../ui/competitions/widgets/competition_screen.dart';
 import '../ui/core/ui/owned_viewmodel.dart';
 import '../ui/marks/view_models/every_question_viewmodel.dart';
 import '../ui/marks/view_models/marks_viewmodel.dart';
@@ -68,6 +71,16 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           messageId: id,
         ),
         builder: (vm) => MessageScreen(viewModel: vm),
+      ),
+    );
+  }
+  if (Routes.competitionIdIn(settings.name) case final id?) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) =>
+            CompetitionsViewModel(competitionsRepository: c.read<CompetitionsRepository>()),
+        builder: (vm) => CompetitionScreen(viewModel: vm, competitionId: id),
       ),
     );
   }

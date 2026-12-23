@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/competition_entry.dart';
 import '../../../domain/models/message.dart';
 import '../../../domain/models/newest_version.dart';
 import '../../../domain/models/running_test.dart';
@@ -62,6 +63,16 @@ class ApiClient {
   /// POST /api/student/messages/:id/seen: the family opened it.
   Future<Result<void>> markMessageSeen(int id) =>
       _post('/messages/$id/seen', const <String, dynamic>{}, (json) => json['ok'] as bool);
+
+  /// GET /api/student/competitions: their paid entries, the newest exam day
+  /// first.
+  Future<Result<List<CompetitionEntry>>> getCompetitions() => _get(
+    '/competitions',
+    (json) => [
+      for (final c in json['competitions'] as List)
+        CompetitionEntry.fromJson(c as Map<String, dynamic>),
+    ],
+  );
 
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);

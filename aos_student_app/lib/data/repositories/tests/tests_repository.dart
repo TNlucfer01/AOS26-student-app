@@ -10,6 +10,7 @@ import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../domain/models/test_review.dart';
 import '../../../domain/models/unsent_answer.dart';
+import '../../../utils/one_load.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
@@ -63,21 +64,13 @@ class TestsRepository extends ChangeNotifier {
   bool get refreshing => _mine && _refreshing;
   bool _refreshing = false;
 
-  Future<Result<void>>? _loading;
-  String? _loadingFor;
+  final _loading = OneLoad();
 
   /// Asks the server. Home and Tests may both ask at once: one call answers both.
   Future<Result<void>> load() {
     final token = _session.token;
     if (token == null) return Future.value(const Result.ok(null));
-    final running = _loading;
-    if (running != null && _loadingFor == token) return running;
-    _loadingFor = token;
-    late final Future<Result<void>> mine;
-    mine = _load(token).whenComplete(() {
-      if (identical(_loading, mine)) _loading = null;
-    });
-    return _loading = mine;
+    return _loading.run(token, _load);
   }
 
   Future<Result<void>> _load(String token) async {
@@ -119,7 +112,7 @@ class TestsRepository extends ChangeNotifier {
   /// Loads after something changed. A load already on its way may have left
   /// before the change, so it goes after that one.
   Future<void> reload() async {
-    await _loading;
+    await _loading.running;
     await load();
   }
 

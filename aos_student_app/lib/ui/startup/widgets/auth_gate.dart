@@ -6,10 +6,13 @@ import 'package:provider/provider.dart';
 
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../auth/login/view_models/login_viewmodel.dart';
 import '../../auth/login/widgets/login_screen.dart';
+import '../../competitions/view_models/competitions_viewmodel.dart';
+import '../../competitions/widgets/competitions_screen.dart';
 import '../../core/ui/owned_viewmodel.dart';
 import '../../home/view_models/home_viewmodel.dart';
 import '../../home/widgets/home_screen.dart';
@@ -44,6 +47,7 @@ class _AuthGateState extends State<AuthGate> {
       onResume: () {
         context.read<TestsRepository>().load();
         context.read<MessagesRepository>().load();
+        context.read<CompetitionsRepository>().load();
         if (context.read<AuthRepository>().status == AuthStatus.loggedIn) {
           context.read<AppUpdateRepository>().check();
         }
@@ -79,11 +83,16 @@ class _AuthGateState extends State<AuthGate> {
               authRepository: c.read<AuthRepository>(),
               testsRepository: c.read<TestsRepository>(),
               messagesRepository: c.read<MessagesRepository>(),
+              competitionsRepository: c.read<CompetitionsRepository>(),
               appUpdateRepository: c.read<AppUpdateRepository>(),
             ),
           ),
           ChangeNotifierProvider(
             create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
+          ),
+          ChangeNotifierProvider(
+            create: (c) =>
+                CompetitionsViewModel(competitionsRepository: c.read<CompetitionsRepository>()),
           ),
           ChangeNotifierProvider(
             create: (c) => ProgressViewModel(testsRepository: c.read<TestsRepository>()),
@@ -96,6 +105,10 @@ class _AuthGateState extends State<AuthGate> {
             screens: {
               AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>(), icons: icons),
               AppTab.tests: TestsScreen(viewModel: context.read<TestsViewModel>(), icons: icons),
+              AppTab.competitions: CompetitionsScreen(
+                viewModel: context.read<CompetitionsViewModel>(),
+                icons: icons,
+              ),
               AppTab.progress: ProgressScreen(
                 viewModel: context.read<ProgressViewModel>(),
                 icons: icons,

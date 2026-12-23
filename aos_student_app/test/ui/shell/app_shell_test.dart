@@ -10,13 +10,13 @@ import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 
 void main() {
-  testWidgets('for now Home, Tests and Progress are built', (tester) async {
+  testWidgets('all 4 tabs are built, in order', (tester) async {
     await pumpStudentApp(tester, FakeServices());
     await logInAsAnu(tester);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
       [for (final d in bar.destinations) (d as NavigationDestination).label],
-      ['Home', 'Tests', 'Progress'],
+      ['Home', 'Tests', 'Competitions', 'Progress'],
     );
   });
 

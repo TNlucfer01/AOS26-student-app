@@ -42,6 +42,9 @@ class FakeStudent {
   /// As the server sends them, newest first (fake_messages.dart).
   List<Map<String, dynamic>> messages = [];
 
+  /// Their paid entries as the server sends them (fake_competitions.dart).
+  List<Map<String, dynamic>> competitions = [];
+
   /// The messages the academy sees as Seen.
   List<int> opened = [];
 

@@ -7,6 +7,7 @@ import '../themes/app_theme.dart';
 enum PillTone {
   neutral(AppColors.bgSubtle, AppColors.textSecondary),
   brand(AppColors.bgBrandMuted, AppColors.textBrandStrong),
+  success(AppColors.bgSuccessMuted, AppColors.textSuccess),
   warning(AppColors.bgWarningMuted, AppColors.textWarningStrong);
 
   const PillTone(this.background, this.text);

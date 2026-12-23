@@ -60,12 +60,7 @@ class TestToTakeCard extends StatelessWidget {
           const SizedBox(height: AppSizes.space4),
           FilledButton(
             key: Key('open-test-${test.id}'),
-            style: first
-                ? null
-                : FilledButton.styleFrom(
-                    backgroundColor: AppColors.bgBrandMuted,
-                    foregroundColor: AppColors.textBrandStrong,
-                  ),
+            style: first ? null : AppTheme.softButton,
             onPressed: offline ? null : () => openTest(context, viewModel, test),
             child: Text(offline ? "Start when you're online" : 'Start test'),
           ),
@@ -84,33 +79,37 @@ class FinishedTestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final endedAt = test.endedAt;
     final seconds = test.timeTakenSeconds;
-    return Padding(
-      padding: const EdgeInsets.all(AppSizes.space4),
-      child: TitleRow(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(test.name, style: AppText.label),
-            const SizedBox(height: AppSizes.space1),
-            Text(
-              [
-                if (endedAt != null) formatDayMonth(endedAt),
-                if (test.missed)
-                  'ended'
-                else if (seconds != null)
-                  '${formatMinutesSeconds(seconds)} taken',
-              ].join(' · '),
-              style: AppText.secondary,
-            ),
-          ],
-        ),
-        end: test.missed
-            ? const Pill('Missed')
-            : Text(
-                '${test.score ?? 0}/${test.outOf ?? 0}',
-                semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
-                style: AppText.stat.copyWith(color: AppColors.textBrand),
+    return InkWell(
+      key: Key('finished-test-${test.id}'),
+      onTap: test.missed ? null : () => Navigator.pushNamed(context, Routes.marks(test.id)),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSizes.space4),
+        child: TitleRow(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(test.name, style: AppText.label),
+              const SizedBox(height: AppSizes.space1),
+              Text(
+                [
+                  if (endedAt != null) formatDayMonth(endedAt),
+                  if (test.missed)
+                    'ended'
+                  else if (seconds != null)
+                    '${formatMinutesSeconds(seconds)} taken',
+                ].join(' · '),
+                style: AppText.secondary,
               ),
+            ],
+          ),
+          end: test.missed
+              ? const Pill('Missed')
+              : Text(
+                  '${test.score ?? 0}/${test.outOf ?? 0}',
+                  semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
+                  style: AppText.stat.copyWith(color: AppColors.textBrand),
+                ),
+        ),
       ),
     );
   }

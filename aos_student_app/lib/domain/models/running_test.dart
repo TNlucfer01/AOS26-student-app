@@ -40,7 +40,17 @@ class RunningTest {
   }
 }
 
-enum QuestionType { addSub, multiply, divide }
+enum QuestionType {
+  addSub,
+  multiply,
+  divide;
+
+  static QuestionType fromWire(Object? type) => switch (type) {
+    'multiply' => multiply,
+    'divide' => divide,
+    _ => addSub,
+  };
+}
 
 class Question {
   const Question({
@@ -61,11 +71,7 @@ class Question {
 
   factory Question.fromJson(Map<String, dynamic> json) => Question(
     id: (json['id'] as num).toInt(),
-    type: switch (json['type']) {
-      'multiply' => QuestionType.multiply,
-      'divide' => QuestionType.divide,
-      _ => QuestionType.addSub,
-    },
+    type: QuestionType.fromWire(json['type']),
     numbers: [for (final n in json['numbers'] as List) n as num],
     answered: json['answerGiven'] != null,
     skipped: json['skipped'] as bool,

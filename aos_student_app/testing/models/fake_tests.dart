@@ -75,6 +75,12 @@ class FakePaper {
   int? handedInAt;
   bool timeUp = false;
 
+  /// The test has ended for everyone, so the right answers are sent.
+  bool answersOpen = false;
+
+  /// When the server expects that, if not yet.
+  DateTime? answersExpectedAt;
+
   /// What the list of tests says once it was started.
   Map<String, dynamic>? get running {
     if (starts == 0) return null;
@@ -106,6 +112,7 @@ class FakePaper {
       'marks': {
         'id': id,
         'name': name,
+        'takenAt': '2026-12-18T10:00:00.000Z',
         'timeUp': timeUp,
         'score': score,
         'outOf': questions.length,
@@ -116,4 +123,26 @@ class FakePaper {
       },
     };
   }
+
+  Map<String, dynamic> review(int id) => {
+    ...marks(id),
+    'rightAnswers': {
+      'open': answersOpen,
+      'expectedAt': answersOpen ? null : answersExpectedAt?.toUtc().toIso8601String(),
+    },
+    'questions': [
+      for (final (i, q) in questions.indexed)
+        {
+          'position': i + 1,
+          'type': q.type,
+          'numbers': q.numbers,
+          'answerGiven': answers[i + 1],
+          'result': switch (answers[i + 1]) {
+            null => 'skipped',
+            final given => given == q.answer ? 'right' : 'wrong',
+          },
+          if (answersOpen) 'rightAnswer': q.answer,
+        },
+    ],
+  };
 }

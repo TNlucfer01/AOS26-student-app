@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
+import '../../../domain/models/test_review.dart';
 import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
@@ -235,6 +236,10 @@ class TestsRepository extends ChangeNotifier {
     }
     return const Result.ok(null);
   }
+
+  /// A handed-in test, question by question. Asked again each time, because
+  /// the right answers come later.
+  Future<Result<TestReview>> getReview(int testId) => _api.getTestReview(testId);
 
   static bool _isOffline(Exception error) =>
       error is ApiException && error.code == ApiErrorCodes.offline;

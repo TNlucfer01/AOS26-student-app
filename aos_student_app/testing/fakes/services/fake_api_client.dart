@@ -110,7 +110,11 @@ class FakeApiClient extends ApiClient {
           },
         });
       default:
-        if (_paperIn(request) case (final id, final paper)?) return _takeTest(request, id, paper);
+        if (_paperIn(request) case (final id, final paper)?) {
+          return request.method == 'GET'
+              ? _json(200, paper.review(id))
+              : _takeTest(request, id, paper);
+        }
         return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
     }
   }

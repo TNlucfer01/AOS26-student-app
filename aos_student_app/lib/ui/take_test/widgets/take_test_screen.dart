@@ -2,11 +2,11 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../marks/widgets/marks_page.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'continue_page.dart';
 import 'last_page.dart';
 import 'leave_panel.dart';
-import 'marks_page.dart';
 import 'other_phone_page.dart';
 import 'question_page.dart';
 import 'rules_page.dart';
@@ -75,6 +75,10 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
     TakeTestStep.waiting => const WaitingPage(),
     TakeTestStep.otherPhone => OtherPhonePage(viewModel: viewModel),
-    TakeTestStep.marks => MarksPage(viewModel: viewModel),
+    TakeTestStep.marks => MarksPage(
+      testId: viewModel.testId,
+      marks: viewModel.marks!,
+      headline: 'You finished, ${viewModel.studentName}!',
+    ),
   };
 }

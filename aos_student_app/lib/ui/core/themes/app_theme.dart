@@ -19,6 +19,12 @@ abstract final class AppTheme {
   );
   static const _buttonSize = Size.fromHeight(AppSizes.buttonHeight);
 
+  /// A filled button next to a stronger one.
+  static final softButton = FilledButton.styleFrom(
+    backgroundColor: AppColors.bgBrandMuted,
+    foregroundColor: AppColors.textBrandStrong,
+  );
+
   /// The only theme: light (D-45).
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -64,6 +70,24 @@ abstract final class AppTheme {
         titleTextStyle: AppText.label.copyWith(color: AppColors.textPrimary),
         subtitleTextStyle: AppText.secondary,
         iconColor: AppColors.textSecondary,
+      ),
+      // Filter chips: outlines that fill with light blue when chosen (T-12).
+      chipTheme: ChipThemeData(
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? AppColors.bgBrandMuted : AppColors.bgSurface,
+        ),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.bgBrand
+                : AppColors.borderDefault,
+          ),
+        ),
+        shape: const StadiumBorder(),
+        labelStyle: AppText.body,
+        secondaryLabelStyle: AppText.label.copyWith(color: AppColors.textBrandStrong),
+        showCheckmark: false,
       ),
       // Page headers are royal blue with white title and icons (Bright
       // Markitech).

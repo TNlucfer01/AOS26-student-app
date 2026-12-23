@@ -13,6 +13,7 @@ import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
+import '../../../domain/models/test_review.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import 'api_exception.dart';
@@ -47,6 +48,9 @@ class ApiClient {
 
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
+
+  /// GET /api/student/tests/:id: a handed-in test, question by question.
+  Future<Result<TestReview>> getTestReview(int id) => _get('/tests/$id', TestReview.fromJson);
 
   /// POST /api/student/tests/:id/start. Again gives the same test back.
   /// [phoneKey] then holds it. Without [takeOver] it must hold it already.

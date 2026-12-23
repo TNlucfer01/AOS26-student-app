@@ -115,6 +115,23 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
     await draw('T-11');
+    // Sums of the design: a right, a wrong and a skipped one.
+    final weekly14 = anu.papers[3] = FakePaper('Weekly 14', [
+      (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+      (type: 'add_sub', numbers: [26, 9, -14, 30], answer: 51),
+      (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
+    ])..answers.addAll({1: 72, 2: 41});
+    weekly14.answersExpectedAt = DateTime.now();
+    await reopenStudentApp(tester, services);
+    await tapVisible(tester, const Key('finished-test-3'));
+    await draw('T-13');
+    await tapVisible(tester, const Key('every-question'));
+    await draw('T-12');
+    weekly14.answersOpen = true;
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, const Key('every-question'));
+    await draw('T-14');
     await takeTest(
       FakePaper('Weekly 15', [
         for (var i = 0; i < 13; i++) (type: 'add_sub', numbers: [18, 43, -9, 27], answer: 79),

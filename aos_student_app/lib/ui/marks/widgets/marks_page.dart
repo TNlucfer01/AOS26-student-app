@@ -1,30 +1,46 @@
-// AOS26: the marks, right after handing in (T-11). No rank (SD-9). "See every
-// question" joins with ticket #12.
+// AOS26: a test's marks, right after handing in (T-11) and later (T-13). No
+// rank (SD-9).
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/test_marks.dart';
+import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
-import '../view_models/take_test_viewmodel.dart';
-import 'page_with_button.dart';
+import '../../take_test/widgets/page_with_button.dart';
 
 class MarksPage extends StatelessWidget {
-  const MarksPage({super.key, required this.viewModel});
+  const MarksPage({super.key, required this.testId, required this.marks, required this.headline});
 
-  final TakeTestViewModel viewModel;
+  final int testId;
+  final TestMarks marks;
+
+  /// Above the marks, such as "You finished, Anu!".
+  final String headline;
 
   @override
   Widget build(BuildContext context) {
     final TestMarks(:name, :score, :outOf, :wrong, :skipped, :accuracyPercent, :timeTakenSeconds) =
-        viewModel.marks!;
+        marks;
     return PageWithButton(
       title: name,
-      button: FilledButton(
-        key: const Key('marks-done'),
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Done'),
+      button: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton(
+            key: const Key('every-question'),
+            style: AppTheme.softButton,
+            onPressed: () => Navigator.pushNamed(context, Routes.everyQuestion(testId)),
+            child: const Text('See every question'),
+          ),
+          const SizedBox(height: AppSizes.space2),
+          FilledButton(
+            key: const Key('marks-done'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
       ),
       children: [
         AppCard(
@@ -32,7 +48,7 @@ class MarksPage extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'You finished, ${viewModel.studentName}!',
+                headline,
                 style: AppText.heading.copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),

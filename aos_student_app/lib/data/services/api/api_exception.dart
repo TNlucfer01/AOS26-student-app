@@ -26,6 +26,14 @@ class ApiException implements Exception {
       field = null,
       retryAfter = null;
 
+  /// No app on the phone can open the link.
+  const ApiException.cantOpenLink({required String instead})
+    : status = 0,
+      code = 'CANT_OPEN_LINK',
+      message = "That didn't open. $instead",
+      field = null,
+      retryAfter = null;
+
   final int status;
   final String code;
   final String message;

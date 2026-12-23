@@ -13,6 +13,7 @@ import '../../tests/widgets/test_cards.dart';
 import '../../tests/widgets/tests_view.dart';
 import '../view_models/home_viewmodel.dart';
 import 'level_rod.dart';
+import 'new_version_callout.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.viewModel});
@@ -25,7 +26,13 @@ class HomeScreen extends StatelessWidget {
     appBar: AppBar(toolbarHeight: 0),
     body: TestsView(
       viewModel: viewModel,
-      header: () => _Header(viewModel: viewModel),
+      header: () => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(viewModel: viewModel),
+          NewVersionCallout(viewModel: viewModel),
+        ],
+      ),
       builder: _page,
     ),
   );

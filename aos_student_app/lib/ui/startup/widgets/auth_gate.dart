@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../auth/login/view_models/login_viewmodel.dart';
@@ -34,7 +35,14 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     // Coming back to the app: load again. It also ends an Archived login.
-    _lifecycle = AppLifecycleListener(onResume: context.read<TestsRepository>().load);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        context.read<TestsRepository>().load();
+        if (context.read<AuthRepository>().status == AuthStatus.loggedIn) {
+          context.read<AppUpdateRepository>().check();
+        }
+      },
+    );
   }
 
   @override
@@ -61,6 +69,7 @@ class _AuthGateState extends State<AuthGate> {
             create: (c) => HomeViewModel(
               authRepository: c.read<AuthRepository>(),
               testsRepository: c.read<TestsRepository>(),
+              appUpdateRepository: c.read<AppUpdateRepository>(),
             ),
           ),
           ChangeNotifierProvider(

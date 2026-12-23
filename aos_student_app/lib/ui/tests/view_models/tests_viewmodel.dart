@@ -9,10 +9,11 @@ import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../utils/command.dart';
+import '../../../utils/result.dart';
 
 class TestsViewModel extends ChangeNotifier {
   TestsViewModel({required TestsRepository testsRepository}) : _repository = testsRepository {
-    load = Command0<void>(_repository.load);
+    load = Command0<void>(loadPage);
     _repository.addListener(notifyListeners);
     load.execute();
   }
@@ -20,6 +21,10 @@ class TestsViewModel extends ChangeNotifier {
   final TestsRepository _repository;
 
   late final Command0<void> load;
+
+  /// What [load] does: on opening, pulling down and Try again.
+  @protected
+  Future<Result<void>> loadPage() => _repository.load();
 
   Future<void> reload() => _repository.reload();
 

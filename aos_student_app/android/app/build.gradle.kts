@@ -4,6 +4,8 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // Puts google-services.json in the app, for phone alerts.
+    id("com.google.gms.google-services")
 }
 
 // The signing key's place and passwords, kept only on Aathi's PC (docs/AOS26-release.md).

@@ -90,6 +90,9 @@ class FakeApiClient extends ApiClient {
   Completer<void>? handInLost;
   int loginCalls = 0;
 
+  /// The student each phone gets alerts for, by the phone's token.
+  final Map<String, int> phones = {};
+
   Future<http.Response> _handle(http.Request request) async {
     if (request.url.path == '/api/student/tests') await testsHeld?.future;
     if (request.url.path == '/api/student/messages') await messagesHeld?.future;
@@ -139,6 +142,13 @@ class FakeApiClient extends ApiClient {
             'limited': student.loginPaused ? _limitedWords(student) : null,
           },
         });
+      case 'PUT /api/student/phone':
+        final token = request.headers['Authorization'];
+        final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+        if (student == null) return _expired();
+        if (_stopped(student) case final refusal?) return refusal;
+        phones[(jsonDecode(request.body) as Map<String, dynamic>)['token'] as String] = student.id;
+        return _json(200, {'ok': true});
       default:
         if (request.url.path.startsWith('/api/student/messages')) return _messages(request);
         if (request.url.path.startsWith('/api/student/competitions')) return _competitions(request);

@@ -6,6 +6,7 @@ import '../../../domain/models/message.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/ui/empty_state.dart';
 import '../../core/ui/load_view.dart';
 import '../../core/ui/page_with_button.dart';
 import '../view_models/message_viewmodel.dart';
@@ -34,7 +35,16 @@ class MessageScreen extends StatelessWidget {
       if (message == null) {
         return Scaffold(
           appBar: AppBar(title: const Text('Messages')),
-          body: LoadPage(load: viewModel.load),
+          // From an alert for another child, or one older than the list goes back.
+          body: viewModel.load.completed
+              ? const SingleChildScrollView(
+                  child: EmptyState(
+                    icon: Icons.mail_outline,
+                    title: "This message isn't here",
+                    body: 'It may be for another child who used this phone.',
+                  ),
+                )
+              : LoadPage(load: viewModel.load),
         );
       }
       return PageWithButton(

@@ -1,9 +1,12 @@
 // AOS26: which first screen shows for the login state: checking, login, the
 // tabs, or Try again when the server can't be reached.
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/repositories/alerts/alerts_repository.dart';
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/competitions/competitions_repository.dart';
@@ -38,6 +41,7 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<void> _alerts;
 
   @override
   void initState() {
@@ -45,19 +49,26 @@ class _AuthGateState extends State<AuthGate> {
     // Coming back to the app: load again. It also ends an Archived login.
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        context.read<TestsRepository>().load();
-        context.read<MessagesRepository>().load();
-        context.read<CompetitionsRepository>().load();
+        _load();
+        context.read<AlertsRepository>().sync();
         if (context.read<AuthRepository>().status == AuthStatus.loggedIn) {
           context.read<AppUpdateRepository>().check();
         }
       },
     );
+    _alerts = context.read<AlertsRepository>().arrived.listen((_) => _load());
+  }
+
+  void _load() {
+    context.read<TestsRepository>().load();
+    context.read<MessagesRepository>().load();
+    context.read<CompetitionsRepository>().load();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _alerts.cancel();
     super.dispose();
   }
 

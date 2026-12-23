@@ -669,6 +669,32 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('sum'))).height, greaterThan(8 * 14));
   });
 
+  testWidgets('Login paused in the middle: the test goes on to its marks', (tester) async {
+    givePaper([_add, _multiply]);
+    anu
+      ..toTake = [...anu.toTake, fakeToTake(10, 'Weekly 16')]
+      ..papers[10] = FakePaper('Weekly 16', [_divide]);
+    await start(tester);
+    anu.loginPaused = true;
+    await answerSum(tester, '72');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    await answerSum(tester, '238');
+    anu.toTake = [fakeToTake(10, 'Weekly 16')];
+    await press(tester, 'hand-in');
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
+
+    // Another test can't start, and the page says why.
+    await tapVisible(tester, const Key('marks-done'));
+    await startTest(tester, 10);
+    expect(
+      find.text("Your academy's login is paused. You can only finish the test you started."),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an ended login closes the test', (tester) async {
     givePaper([_add]);
     await start(tester);

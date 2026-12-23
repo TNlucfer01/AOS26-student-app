@@ -214,5 +214,11 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     anu.archived = true;
     await reopenStudentApp(tester, services);
     await draw('L-4');
+    anu
+      ..archived = false
+      ..loginPaused = true
+      ..papers.clear();
+    await logInAsAnu(tester);
+    await draw('L-4-paused');
   });
 }

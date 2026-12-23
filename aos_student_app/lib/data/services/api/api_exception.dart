@@ -39,6 +39,7 @@ class ApiException implements Exception {
     ApiErrorCodes.sessionExpired,
     ApiErrorCodes.notLoggedIn,
     ApiErrorCodes.studentArchived,
+    ApiErrorCodes.loginPaused,
   }.contains(code);
 
   @override
@@ -57,6 +58,7 @@ abstract final class ApiErrorCodes {
   static const wrongLogin = 'WRONG_LOGIN';
   static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
+  static const loginPaused = 'LOGIN_PAUSED';
   static const alreadyHandedIn = 'ALREADY_HANDED_IN';
   static const testMoved = 'TEST_MOVED';
 }

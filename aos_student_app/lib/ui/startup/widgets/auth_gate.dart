@@ -13,6 +13,8 @@ import '../../auth/login/widgets/login_screen.dart';
 import '../../core/ui/owned_viewmodel.dart';
 import '../../home/view_models/home_viewmodel.dart';
 import '../../home/widgets/home_screen.dart';
+import '../../progress/view_models/progress_viewmodel.dart';
+import '../../progress/widgets/progress_screen.dart';
 import '../../shell/view_models/bell_viewmodel.dart';
 import '../../shell/view_models/shell_viewmodel.dart';
 import '../../shell/widgets/app_shell.dart';
@@ -83,6 +85,9 @@ class _AuthGateState extends State<AuthGate> {
           ChangeNotifierProvider(
             create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
           ),
+          ChangeNotifierProvider(
+            create: (c) => ProgressViewModel(testsRepository: c.read<TestsRepository>()),
+          ),
         ],
         builder: (context, _) {
           final icons = TabIcons(viewModel: context.read<BellViewModel>());
@@ -91,6 +96,10 @@ class _AuthGateState extends State<AuthGate> {
             screens: {
               AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>(), icons: icons),
               AppTab.tests: TestsScreen(viewModel: context.read<TestsViewModel>(), icons: icons),
+              AppTab.progress: ProgressScreen(
+                viewModel: context.read<ProgressViewModel>(),
+                icons: icons,
+              ),
             },
           );
         },

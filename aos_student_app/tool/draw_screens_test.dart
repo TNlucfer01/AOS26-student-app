@@ -82,6 +82,10 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await draw('T-2');
     await tapVisible(tester, const Key('messages'));
     await draw('M-3');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await openTab('Progress');
+    await draw('P-4');
     final day = DateTime.utc(2026, 12, 21, 12);
     anu.messages = [
       fakeMessage(
@@ -130,6 +134,21 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await reopenStudentApp(tester, services);
     await openTab('Tests');
     await draw('T-1');
+    final finished = anu.finished;
+    anu.finished = [
+      fakeFinished(3, 'Weekly 14'),
+      fakeFinished(4, 'Weekly 13', score: 44, day: '2026-12-11', seconds: 510),
+      fakeFinished(5, 'Weekly 12', score: 41, day: '2026-12-04', seconds: 520),
+      fakeFinished(6, 'Weekly 11', score: 42, day: '2026-11-27', seconds: 545),
+      fakeFinished(7, 'Weekly 10', score: 40, day: '2026-11-20', seconds: 560),
+      fakeFinished(8, 'Weekly 9', score: 39, day: '2026-11-13', seconds: 590),
+    ];
+    await reopenStudentApp(tester, services);
+    await openTab('Progress');
+    await draw('P-1');
+    await openTab('Marks');
+    await draw('P-2');
+    anu.finished = finished;
     Future<void> takeTest(FakePaper paper) async {
       anu.papers[1] = paper;
       await reopenStudentApp(tester, services);

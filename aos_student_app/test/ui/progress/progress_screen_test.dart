@@ -1,0 +1,113 @@
+// AOS26: the Progress tab (P-1, P-2, P-4, ticket #21), the whole app on the
+// fake server.
+
+import 'dart:async';
+
+import 'package:aos_student_app/ui/progress/widgets/line_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../testing/actions.dart';
+import '../../../testing/app.dart';
+import '../../../testing/models/fake_student.dart';
+import '../../../testing/models/fake_tests.dart';
+
+void main() {
+  late FakeServices services;
+  late FakeStudent anu;
+
+  setUp(() {
+    services = FakeServices();
+    anu = services.api.students.first;
+  });
+
+  /// The drawn tests, newest first, with an older one and a Missed one.
+  void giveMarks() => anu.finished = [
+    fakeFinished(14, 'Weekly 14', score: 46, day: '2026-12-18', seconds: 492),
+    fakeMissed(20, 'Monthly Nov'),
+    fakeFinished(13, 'Weekly 13', score: 44, day: '2026-12-11', seconds: 510),
+    fakeFinished(12, 'Weekly 12', score: 41, day: '2026-12-04', seconds: 520),
+    fakeFinished(11, 'Weekly 11', score: 42, day: '2026-11-27', seconds: 545),
+    fakeFinished(10, 'Weekly 10', score: 40, day: '2026-11-20', seconds: 560),
+    fakeFinished(9, 'Weekly 9', score: 39, day: '2026-11-13', seconds: 590),
+    fakeFinished(8, 'Weekly 8', score: 50, day: '2026-11-06', seconds: 300, level: 1),
+  ];
+
+  Future<void> openProgress(WidgetTester tester) async {
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+  }
+
+  List<LineGraph> graphs(WidgetTester tester) =>
+      tester.widgetList<LineGraph>(find.byType(LineGraph)).toList();
+
+  testWidgets('both graphs cover the last 6 finished tests, oldest first', (tester) async {
+    giveMarks();
+    await openProgress(tester);
+    final [right, time] = graphs(tester);
+    expect(right.values, [78, 80, 84, 82, 88, 92]);
+    expect(time.values, [590, 560, 545, 520, 510, 492]);
+    expect(find.text('92%'), findsOneWidget);
+    expect(find.text('in Weekly 14, up from 78%'), findsOneWidget);
+    expect(find.text('8:12'), findsOneWidget);
+    expect(find.text('in Weekly 14, down from 9:50'), findsOneWidget);
+    expect(find.text('The last 6 tests, Weekly 9 to Weekly 14'), findsOneWidget);
+  });
+
+  testWidgets('one test, all right and under a minute: still a graph', (tester) async {
+    anu.finished = [fakeFinished(1, 'First test', score: 50, seconds: 45)];
+    await openProgress(tester);
+    expect(graphs(tester).map((g) => g.values), [
+      [100],
+      [45],
+    ]);
+    expect(find.text('in First test'), findsNWidgets(2));
+    expect(find.text('The graph grows with your next tests.'), findsOneWidget);
+  });
+
+  testWidgets('Marks: how many tests, the average, the best, and every test', (tester) async {
+    giveMarks();
+    anu.papers = {8: FakePaper('Weekly 8', [])};
+    await openProgress(tester);
+    await tester.tap(find.text('Marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('86%'), findsOneWidget); // (92+88+82+84+80+78+100) / 7 = 86.3
+    expect(find.text('best'), findsOneWidget);
+    expect(find.text('50/50'), findsNWidgets(2)); // the best, and in its row
+    expect(find.text('18 Dec · Level 2 · 8:12'), findsOneWidget);
+    expect(find.text('Monthly Nov'), findsNothing); // Missed: no marks
+    await tapVisible(tester, const Key('progress-test-8'));
+    expect(find.byKey(const Key('every-question')), findsOneWidget);
+  });
+
+  testWidgets('no tests yet', (tester) async {
+    anu.finished = [fakeMissed(20, 'Monthly Nov')];
+    await openProgress(tester);
+    expect(find.text('Nothing to show yet'), findsOneWidget);
+    await tester.tap(find.text('Marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing to show yet'), findsOneWidget);
+  });
+
+  testWidgets('loading, could not load, and no internet', (tester) async {
+    final held = services.api.testsHeld = Completer<void>();
+    services.api.testsBroken = true;
+    await openProgress(tester);
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+    held.complete();
+    await tester.pumpAndSettle();
+    expect(find.text("That didn't load"), findsOneWidget);
+    services.api
+      ..testsBroken = false
+      ..offline = true;
+    await tapVisible(tester, const Key('load-retry'));
+    expect(find.text("You're offline"), findsOneWidget);
+    services.api.offline = false;
+    giveMarks();
+    await tapVisible(tester, const Key('load-retry'));
+    expect(find.text('92%'), findsOneWidget);
+  });
+}

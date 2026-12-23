@@ -9,6 +9,7 @@ import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
+import '../../core/ui/title_row.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'running_test_card.dart';
 
@@ -111,36 +112,6 @@ class FinishedTestRow extends StatelessWidget {
                 ),
         ),
       ),
-    );
-  }
-}
-
-/// A title with something at its end, which moves under it when the letters
-/// are too big for one line.
-class TitleRow extends StatelessWidget {
-  const TitleRow({super.key, required this.title, this.end});
-
-  final Widget title;
-  final Widget? end;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          title,
-          const SizedBox(height: AppSizes.space2),
-          ?end,
-        ],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: title),
-        const SizedBox(width: AppSizes.space2),
-        ?end,
-      ],
     );
   }
 }

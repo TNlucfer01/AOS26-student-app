@@ -22,6 +22,8 @@ Map<String, dynamic> fakeFinished(
   String name, {
   int score = 46,
   String day = '2026-12-18',
+  int seconds = 492,
+  int level = 2,
 }) => {
   'id': id,
   'name': name,
@@ -29,7 +31,8 @@ Map<String, dynamic> fakeFinished(
   'endedAt': '${day}T10:00:00.000Z',
   'score': score,
   'outOf': 50,
-  'timeTakenSeconds': 492,
+  'timeTakenSeconds': seconds,
+  'levelName': 'Level $level',
 };
 
 Map<String, dynamic> fakeMissed(int id, String name) => {
@@ -40,6 +43,7 @@ Map<String, dynamic> fakeMissed(int id, String name) => {
   'score': null,
   'outOf': 50,
   'timeTakenSeconds': null,
+  'levelName': 'Level 2',
 };
 
 /// A question the way the server keeps it: with the right answer, which never

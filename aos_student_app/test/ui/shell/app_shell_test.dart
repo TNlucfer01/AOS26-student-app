@@ -1,23 +1,29 @@
 // AOS26: a tab stays hidden until its screen is built (SD-1, ticket #3).
 
+import 'package:aos_student_app/ui/shell/view_models/shell_viewmodel.dart';
 import 'package:aos_student_app/ui/shell/widgets/app_shell.dart';
+import 'package:aos_student_app/ui/shell/widgets/app_tab.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 
 void main() {
   testWidgets('for now only Home is built, so there is no tab bar', (tester) async {
-    await FakePhone().openApp(tester);
+    await pumpStudentApp(tester, FakeServices());
     await logInAsAnu(tester);
     expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('only the built tabs show, in order, and open', (tester) async {
+    final viewModel = ShellViewModel();
+    addTearDown(viewModel.dispose);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: AppShell(
-          screens: {AppTab.progress: Text('Progress page'), AppTab.home: Text('Home page')},
+          viewModel: viewModel,
+          screens: const {AppTab.progress: Text('Progress page'), AppTab.home: Text('Home page')},
         ),
       ),
     );

@@ -11,37 +11,32 @@ import 'package:provider/provider.dart';
 import 'fakes/services/fake_api_client.dart';
 import 'fakes/services/fake_token_storage_service.dart';
 
-/// One phone: the server it talks to and what it has saved. It outlives the
-/// widgets, so a test can close the app and open it again.
-class FakePhone {
-  FakePhone([FakeServer? server]) : server = server ?? FakeServer();
-
-  final FakeServer server;
+/// The fakes behind one test app. They outlive the widgets, so a test can
+/// close and reopen the app and keep the saved token.
+class FakeServices {
+  final api = FakeApiClient();
   final tokens = FakeTokenStorageService();
-
-  /// Opens the app, closing it first if it is open.
-  Future<void> openApp(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          Provider<ApiClient>.value(value: fakeApiClient(server)),
-          Provider<TokenStorageService>.value(value: tokens),
-          ...repositories(),
-        ],
-        child: const StudentApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
 }
 
-Future<void> logIn(WidgetTester tester, String rollNumber, String password) async {
-  await tester.enterText(find.byKey(const Key('login-roll-number')), rollNumber);
-  await tester.enterText(find.byKey(const Key('login-password')), password);
-  await tester.ensureVisible(find.byKey(const Key('login-submit')));
-  await tester.tap(find.byKey(const Key('login-submit')));
+/// Opens the app on [services] and waits until it settles.
+Future<void> pumpStudentApp(WidgetTester tester, FakeServices services) async {
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        Provider<ApiClient>.value(value: services.api),
+        Provider<TokenStorageService>.value(value: services.tokens),
+        ...repositories(),
+      ],
+      child: const StudentApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
-Future<void> logInAsAnu(WidgetTester tester) => logIn(tester, 'AB10042', 'anu password');
+/// Closes the app (as if the phone killed it), then opens it again. The token
+/// in memory is gone; only the saved one is left.
+Future<void> reopenStudentApp(WidgetTester tester, FakeServices services) async {
+  await tester.pumpWidget(const SizedBox());
+  services.api.session.token = null;
+  await pumpStudentApp(tester, services);
+}

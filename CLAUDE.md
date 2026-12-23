@@ -20,14 +20,13 @@ A Flutter app for Android, used by students and their parents. It talks to the s
 
 ## App structure
 
-Same layout as the Academy app: `docs/adr/AOS26-0001-app-structure.md` in `TNlucfer01/AOS26-academy-app` (data / domain / ui, view models, `Result` and `Command`). Copy a shared part from there when a ticket first needs it.
+Put new code where `docs/adr/AOS26-0001-app-structure.md` says, with tests in the matching `test/` folder. The Academy app (`TNlucfer01/AOS26-academy-app`) is the model for structure and coding style: look there first, and copy a shared part when a ticket first needs it.
 
-- Tests build the whole app on `testing/app.dart`; the fake server is `testing/fakes/services/fake_api_client.dart`.
 - A tab shows once `auth_gate.dart` gives `AppShell` its screen.
-- There is no `routing/` yet. The first ticket that opens a screen on top of the tabs copies it from the Academy app, with the code in its `main.dart` that closes those screens when the login ends.
+- The first ticket that opens a screen on top of the tabs copies `routing/` from the Academy app, with the code in its `main.dart` that closes those screens when the login ends.
 
 ## Checks
 
-From `aos_student_app/`, the same as `.github/workflows/AOS26-app-checks.yml`: `dart format .`, `flutter analyze`, `flutter test`.
+From `aos_student_app/`: `.\tool\check.ps1` (`-SkipTests` for a quick run). GitHub runs the same file. `git config core.hooksPath .githooks`, once per clone, also runs it before every push.
 
 Server changes: a migration merged to `main` in `TNlucfer01/AOS26` changes the live database at once. Ask Aathi first.

@@ -33,7 +33,7 @@ class AuthRepository extends ChangeNotifier {
     : _api = apiClient,
       _tokens = tokenStorage,
       _session = apiClient.session {
-    _session.addEndedListener(_forget);
+    _session.addEndedListener(_handleSessionEnded);
   }
 
   final ApiClient _api;
@@ -65,9 +65,12 @@ class AuthRepository extends ChangeNotifier {
         _student = value;
         _set(AuthStatus.loggedIn);
       case Failure(:final error):
-        // A refused token was already forgotten through the session listener.
-        // Anything else keeps the login: only the server may end it.
-        if (error is! ApiException || !error.endsLogin) _set(AuthStatus.offline);
+        if (error is ApiException && error.endsLogin) {
+          await _forget(error);
+        } else {
+          // Keep the token: only the server may end the login.
+          _set(AuthStatus.offline);
+        }
     }
   }
 
@@ -89,6 +92,12 @@ class AuthRepository extends ChangeNotifier {
   /// Forgets the login on this phone. Other phones stay logged in.
   Future<void> logout() => _forget();
 
+  /// The server refused the token while the app was in use. start() handles
+  /// its own refusal.
+  void _handleSessionEnded(ApiException reason) {
+    if (_status == AuthStatus.loggedIn) _forget(reason);
+  }
+
   Future<void> _forget([ApiException? reason]) async {
     _session.token = null;
     _student = null;
@@ -104,7 +113,7 @@ class AuthRepository extends ChangeNotifier {
 
   @override
   void dispose() {
-    _session.removeEndedListener(_forget);
+    _session.removeEndedListener(_handleSessionEnded);
     super.dispose();
   }
 }

@@ -5,28 +5,30 @@ import 'package:aos_student_app/ui/core/themes/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../testing/actions.dart';
 import '../../../../testing/app.dart';
 
 const _archivedWords = 'Your academy has archived this login. Please contact your academy.';
 
 void main() {
-  late FakePhone phone;
-  setUp(() => phone = FakePhone());
+  late FakeServices services;
+
+  setUp(() => services = FakeServices());
 
   testWidgets('the right login opens Home, and the app opens on Home next time', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text('Hi, Anu Kumar'), findsOneWidget);
     expect(find.text('Level 2'), findsOneWidget);
     expect(find.text('Sri Abacus Academy'), findsOneWidget);
 
-    await phone.openApp(tester);
+    await reopenStudentApp(tester, services);
     expect(find.text('Hi, Anu Kumar'), findsOneWidget);
-    expect(phone.server.loginCalls, 1);
+    expect(services.api.loginCalls, 1);
   });
 
   testWidgets('a wrong roll number and a wrong password look the same', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     for (final (roll, password) in [('AB10042', 'not it'), ('AB99999', 'anu password')]) {
       await logIn(tester, roll, password);
       expect(
@@ -37,59 +39,59 @@ void main() {
         expect(box.decoration!.enabledBorder!.borderSide.color, AppColors.textDanger);
       }
     }
-    expect(phone.tokens.token, isNull);
+    expect(services.tokens.token, isNull);
   });
 
   testWidgets('empty boxes are checked before asking the server', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logIn(tester, ' ', '');
     expect(find.text('Enter your roll number.'), findsOneWidget);
     await logIn(tester, 'AB10042', '');
     expect(find.text('Enter your password.'), findsOneWidget);
-    expect(phone.server.loginCalls, 0);
+    expect(services.api.loginCalls, 0);
   });
 
   testWidgets('no internet at login says so', (tester) async {
-    phone.server.offline = true;
-    await phone.openApp(tester);
+    services.api.offline = true;
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.textContaining("Can't reach Abacus Online."), findsOneWidget);
   });
 
   testWidgets('a lost password: ask the academy, with nothing to press', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     expect(find.text('Forgot your password?'), findsOneWidget);
     expect(find.text('Ask your academy to send a new one.'), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
   });
 
   testWidgets('an Archived student is told so at login', (tester) async {
-    phone.server.anu.archived = true;
-    await phone.openApp(tester);
+    services.api.students.first.archived = true;
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text(_archivedWords), findsOneWidget);
-    expect(phone.tokens.token, isNull);
+    expect(services.tokens.token, isNull);
   });
 
   testWidgets('a logged-in phone is told too, until the next try', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    phone.server.anu.archived = true;
-    await phone.openApp(tester);
+    services.api.students.first.archived = true;
+    await reopenStudentApp(tester, services);
     expect(find.text(_archivedWords), findsOneWidget);
-    expect(phone.tokens.token, isNull);
+    expect(services.tokens.token, isNull);
 
     await logIn(tester, 'AB10042', '');
     expect(find.text(_archivedWords), findsNothing);
   });
 
   testWidgets('after Log out another student can log in on this phone', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
-    expect(phone.tokens.token, isNull);
+    expect(services.tokens.token, isNull);
 
     await logIn(tester, 'AB10043', 'ravi password');
     expect(find.text('Hi, Ravi Kumar'), findsOneWidget);
@@ -97,13 +99,13 @@ void main() {
   });
 
   testWidgets('opened with no internet: the login is kept for Try again', (tester) async {
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    phone.server.offline = true;
-    await phone.openApp(tester);
-    expect(phone.tokens.token, isNotNull);
+    services.api.offline = true;
+    await reopenStudentApp(tester, services);
+    expect(services.tokens.token, isNotNull);
 
-    phone.server.offline = false;
+    services.api.offline = false;
     await tester.tap(find.byKey(const Key('offline-retry')));
     await tester.pumpAndSettle();
     expect(find.text('Hi, Anu Kumar'), findsOneWidget);
@@ -115,7 +117,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await phone.openApp(tester);
+    await pumpStudentApp(tester, services);
     await logIn(tester, 'AB10042', 'not it');
     await logInAsAnu(tester);
     expect(find.text('Hi, Anu Kumar'), findsOneWidget);

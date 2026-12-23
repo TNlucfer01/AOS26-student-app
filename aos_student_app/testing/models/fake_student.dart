@@ -1,0 +1,30 @@
+// AOS26: pretend students for tests, with the facts the fake server needs.
+
+class FakeStudent {
+  FakeStudent({
+    required this.id,
+    required this.name,
+    required this.rollNumber,
+    required this.password,
+    required this.level,
+    this.archived = false,
+  });
+
+  final int id;
+  final String name;
+  final String rollNumber;
+  final String password;
+  final int level;
+  bool archived;
+}
+
+List<FakeStudent> defaultFakeStudents() => [
+  FakeStudent(id: 1, name: 'Anu Kumar', rollNumber: 'AB10042', password: 'anu password', level: 2),
+  FakeStudent(
+    id: 2,
+    name: 'Ravi Kumar',
+    rollNumber: 'AB10043',
+    password: 'ravi password',
+    level: 5,
+  ),
+];

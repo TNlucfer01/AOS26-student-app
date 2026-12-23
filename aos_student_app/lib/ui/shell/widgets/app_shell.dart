@@ -5,52 +5,42 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// The 4 tabs (SD-1), in order.
-enum AppTab {
-  home('Home', Icons.home_outlined, Icons.home),
-  tests('Tests', Icons.assignment_outlined, Icons.assignment),
-  competitions('Competitions', Icons.emoji_events_outlined, Icons.emoji_events),
-  progress('Progress', Icons.show_chart, Icons.show_chart);
+import '../view_models/shell_viewmodel.dart';
+import 'app_tab.dart';
 
-  const AppTab(this.label, this.icon, this.selectedIcon);
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.viewModel, required this.screens});
 
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-}
-
-class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.screens});
-
+  final ShellViewModel viewModel;
   final Map<AppTab, Widget> screens;
 
   @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
-  int _open = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final tabs = AppTab.values.where(widget.screens.containsKey).toList();
-    return Scaffold(
-      body: IndexedStack(index: _open, children: [for (final tab in tabs) widget.screens[tab]!]),
-      // Material's bar needs 2 tabs or more; one tab alone needs no bar.
-      bottomNavigationBar: tabs.length < 2
-          ? null
-          : NavigationBar(
-              selectedIndex: _open,
-              onDestinationSelected: (index) => setState(() => _open = index),
-              destinations: [
-                for (final tab in tabs)
-                  NavigationDestination(
-                    icon: Icon(tab.icon),
-                    selectedIcon: Icon(tab.selectedIcon),
-                    label: tab.label,
-                  ),
-              ],
-            ),
+    final tabs = AppTab.values.where(screens.containsKey).toList();
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) => Scaffold(
+        body: IndexedStack(
+          index: viewModel.tabIndex,
+          children: [for (final tab in tabs) screens[tab]!],
+        ),
+        // Material's bar needs 2 tabs or more; one tab alone needs no bar.
+        bottomNavigationBar: tabs.length < 2
+            ? null
+            : NavigationBar(
+                key: const Key('bottom-tabs'),
+                selectedIndex: viewModel.tabIndex,
+                onDestinationSelected: viewModel.selectTab,
+                destinations: [
+                  for (final tab in tabs)
+                    NavigationDestination(
+                      icon: Icon(tab.icon),
+                      selectedIcon: Icon(tab.selectedIcon),
+                      label: tab.label,
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

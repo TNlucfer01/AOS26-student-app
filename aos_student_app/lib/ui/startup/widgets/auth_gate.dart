@@ -10,7 +10,9 @@ import '../../auth/login/widgets/login_screen.dart';
 import '../../core/ui/owned_viewmodel.dart';
 import '../../home/view_models/home_viewmodel.dart';
 import '../../home/widgets/home_screen.dart';
+import '../../shell/view_models/shell_viewmodel.dart';
 import '../../shell/widgets/app_shell.dart';
+import '../../shell/widgets/app_tab.dart';
 import '../view_models/offline_viewmodel.dart';
 import 'checking_screen.dart';
 import 'offline_screen.dart';
@@ -29,9 +31,17 @@ class AuthGate extends StatelessWidget {
         create: (c) => LoginViewModel(authRepository: c.read<AuthRepository>()),
         builder: (vm) => LoginScreen(viewModel: vm),
       ),
-      AuthStatus.loggedIn => OwnedViewModel<HomeViewModel>(
-        create: (c) => HomeViewModel(authRepository: c.read<AuthRepository>()),
-        builder: (vm) => AppShell(screens: {AppTab.home: HomeScreen(viewModel: vm)}),
+      AuthStatus.loggedIn => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ShellViewModel()),
+          ChangeNotifierProvider(
+            create: (c) => HomeViewModel(authRepository: c.read<AuthRepository>()),
+          ),
+        ],
+        builder: (context, _) => AppShell(
+          viewModel: context.read<ShellViewModel>(),
+          screens: {AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>())},
+        ),
       ),
       AuthStatus.offline => OwnedViewModel<OfflineViewModel>(
         create: (c) => OfflineViewModel(authRepository: c.read<AuthRepository>()),

@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The signing key's place and passwords, kept only on Aathi's PC (docs/AOS26-release.md).
+val keyFile = rootProject.file("key.properties")
+val keyProperties = Properties()
+if (keyFile.exists()) keyFile.reader().use { keyProperties.load(it) }
 
 android {
     namespace = "com.markitech.aos_student_app"
@@ -29,11 +36,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (keyFile.exists()) {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // No key: the build stops. Never fall back to the debug key: families who
+            // installed that app could not update to one signed with the real key.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

@@ -1,0 +1,82 @@
+// AOS26: the student's tests, for Home and the Tests tab. Both read this one
+// copy, so they always agree.
+
+import 'package:flutter/foundation.dart';
+
+import '../../../domain/models/student_tests.dart';
+import '../../../utils/result.dart';
+import '../../services/api/api_client.dart';
+import '../../services/api/api_session.dart';
+import '../../services/last_loaded_storage_service.dart';
+
+class TestsRepository extends ChangeNotifier {
+  TestsRepository({required ApiClient apiClient, required LastLoadedStorageService lastLoaded})
+    : _api = apiClient,
+      _storage = lastLoaded,
+      _session = apiClient.session;
+
+  final ApiClient _api;
+  final LastLoadedStorageService _storage;
+  final ApiSession _session;
+
+  LastLoaded? _last;
+  Exception? _problem;
+
+  /// The login [_last] and [_problem] belong to. After Log out they are
+  /// another child's, so nobody gets them.
+  String? _owner;
+  bool get _mine => _owner != null && _owner == _session.token;
+
+  StudentTests? get tests => _mine ? _last?.tests : null;
+
+  /// When [tests] came from the server.
+  DateTime? get loadedAt => _mine ? _last?.at : null;
+
+  /// Why the last load failed, or null if it worked.
+  Exception? get problem => _mine ? _problem : null;
+
+  Future<Result<void>>? _loading;
+  String? _loadingFor;
+
+  /// Asks the server. Home and Tests may both ask at once: one call answers both.
+  Future<Result<void>> load() {
+    final token = _session.token;
+    if (token == null) return Future.value(const Result.ok(null));
+    final running = _loading;
+    if (running != null && _loadingFor == token) return running;
+    _loadingFor = token;
+    late final Future<Result<void>> mine;
+    mine = _load(token).whenComplete(() {
+      if (identical(_loading, mine)) _loading = null;
+    });
+    return _loading = mine;
+  }
+
+  Future<Result<void>> _load(String token) async {
+    if (_owner != token) {
+      // Just opened or just logged in: show the phone's own copy meanwhile.
+      final saved = await _storage.read(token);
+      if (_session.token != token) return const Result.ok(null);
+      _owner = token;
+      _last = saved;
+      _problem = null;
+      notifyListeners();
+    }
+    final result = await _api.getTests();
+    // The child logged out while we waited: drop the answer.
+    if (_session.token != token) return const Result.ok(null);
+    switch (result) {
+      case Ok(:final value):
+        final last = LastLoaded(tests: value, at: DateTime.now());
+        _last = last;
+        _problem = null;
+        notifyListeners();
+        await _storage.write(token, last);
+        return const Result.ok(null);
+      case Failure(:final error):
+        _problem = error;
+        notifyListeners();
+        return Result.failure(error);
+    }
+  }
+}

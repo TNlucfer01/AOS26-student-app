@@ -2,6 +2,7 @@
 
 import 'package:aos_student_app/config/dependencies.dart';
 import 'package:aos_student_app/data/services/api/api_client.dart';
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
 import 'package:aos_student_app/data/services/token_storage_service.dart';
 import 'package:aos_student_app/main.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes/services/fake_api_client.dart';
+import 'fakes/services/fake_last_loaded_storage_service.dart';
 import 'fakes/services/fake_token_storage_service.dart';
 
 /// The fakes behind one test app. They outlive the widgets, so a test can
@@ -16,6 +18,7 @@ import 'fakes/services/fake_token_storage_service.dart';
 class FakeServices {
   final api = FakeApiClient();
   final tokens = FakeTokenStorageService();
+  final lastLoaded = FakeLastLoadedStorageService();
 }
 
 /// Opens the app on [services] and waits until it settles.
@@ -25,6 +28,7 @@ Future<void> pumpStudentApp(WidgetTester tester, FakeServices services) async {
       providers: [
         Provider<ApiClient>.value(value: services.api),
         Provider<TokenStorageService>.value(value: services.tokens),
+        Provider<LastLoadedStorageService>.value(value: services.lastLoaded),
         ...repositories(),
       ],
       child: const StudentApp(),

@@ -1,0 +1,40 @@
+// AOS26: the Tests tab (T-1, T-2). Home builds on it, because it shows the
+// same tests in the same states: loading, offline, failed or loaded.
+
+import 'package:flutter/foundation.dart';
+
+import '../../../data/repositories/tests/tests_repository.dart';
+import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/student_tests.dart';
+import '../../../utils/command.dart';
+
+class TestsViewModel extends ChangeNotifier {
+  TestsViewModel({required TestsRepository testsRepository}) : _repository = testsRepository {
+    load = Command0<void>(_repository.load);
+    _repository.addListener(notifyListeners);
+    load.execute();
+  }
+
+  final TestsRepository _repository;
+
+  late final Command0<void> load;
+
+  /// The last tests loaded, or null before the first time.
+  StudentTests? get tests => _repository.tests;
+  DateTime? get loadedAt => _repository.loadedAt;
+
+  bool get failed => _repository.problem != null;
+
+  /// It failed because the server can't be reached.
+  bool get offline => switch (_repository.problem) {
+    ApiException(code: ApiErrorCodes.offline) => true,
+    _ => false,
+  };
+
+  @override
+  void dispose() {
+    _repository.removeListener(notifyListeners);
+    load.dispose();
+    super.dispose();
+  }
+}

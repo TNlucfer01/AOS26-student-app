@@ -7,13 +7,18 @@ import 'package:aos_student_app/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
+import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
 import '../../../../testing/fakes/services/fake_token_storage_service.dart';
 
 void main() {
   late FakeApiClient api;
   late FakeTokenStorageService tokens;
 
-  AuthRepository newRepository() => AuthRepository(apiClient: api, tokenStorage: tokens);
+  AuthRepository newRepository() => AuthRepository(
+    apiClient: api,
+    tokenStorage: tokens,
+    lastLoaded: FakeLastLoadedStorageService(),
+  );
 
   setUp(() {
     api = FakeApiClient();

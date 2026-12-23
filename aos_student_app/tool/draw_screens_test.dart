@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../testing/actions.dart';
 import '../testing/app.dart';
+import '../testing/models/fake_tests.dart';
 
 /// Tests draw boxes for letters unless the real fonts are loaded.
 Future<void> _loadFonts() async {
@@ -49,10 +50,39 @@ void main() {
       await logIn(tester, 'AB10042', 'not it');
     }
     await draw('L-3');
-    services.api.students.first.wrongTries = 0;
+    final anu = services.api.students.first..wrongTries = 0;
+    services.api.testsBroken = true;
     await logInAsAnu(tester);
-    await draw('Home');
-    services.api.students.first.archived = true;
+    await draw('H-7');
+    services.api.testsBroken = false;
+    await reopenStudentApp(tester, services);
+    await draw('H-4');
+    Future<void> openTab(String label) async {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await openTab('Tests');
+    await draw('T-2');
+    anu
+      ..toTake = [
+        fakeToTake(1, 'Weekly 15', endsIn: Duration.zero),
+        fakeToTake(2, 'Holiday practice', questions: 30, minutes: 8),
+      ]
+      ..finished = [
+        fakeFinished(3, 'Weekly 14'),
+        fakeFinished(4, 'Weekly 13', score: 44, day: '2026-12-11'),
+        fakeMissed(5, 'Monthly Nov'),
+      ];
+    await reopenStudentApp(tester, services);
+    await draw('H-1');
+    await openTab('Tests');
+    await draw('T-1');
+    services.api.offline = true;
+    await reopenStudentApp(tester, services);
+    await draw('H-5');
+    services.api.offline = false;
+    anu.archived = true;
     await reopenStudentApp(tester, services);
     await draw('L-4');
   });

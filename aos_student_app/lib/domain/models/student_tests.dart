@@ -1,0 +1,101 @@
+// AOS26: what Home and the Tests tab show: the student, the tests to take and
+// the finished ones, as the server sends them.
+
+import 'student.dart';
+
+class StudentTests {
+  const StudentTests({
+    required this.student,
+    required this.toTake,
+    required this.finished,
+    required this.json,
+  });
+
+  /// Fresh from the server, so a new Level shows without logging in again.
+  final Student student;
+
+  /// The one to take first is first.
+  final List<TestToTake> toTake;
+
+  /// Newest first, Missed ones too.
+  final List<FinishedTest> finished;
+
+  /// The server's own answer, kept on the phone for when it is offline.
+  final Map<String, dynamic> json;
+
+  factory StudentTests.fromJson(Map<String, dynamic> json) => StudentTests(
+    student: Student.fromJson(json['student'] as Map<String, dynamic>),
+    toTake: [
+      for (final t in json['toTake'] as List) TestToTake.fromJson(t as Map<String, dynamic>),
+    ],
+    finished: [
+      for (final t in json['finished'] as List) FinishedTest.fromJson(t as Map<String, dynamic>),
+    ],
+    json: json,
+  );
+
+  /// The newest test with marks, or null.
+  FinishedTest? get lastResult => finished.where((t) => !t.missed).firstOrNull;
+}
+
+class TestToTake {
+  const TestToTake({
+    required this.id,
+    required this.name,
+    required this.questionCount,
+    required this.minutes,
+    required this.endsAt,
+  });
+
+  final int id;
+  final String name;
+  final int questionCount;
+  final int minutes;
+
+  /// The last moment to start it.
+  final DateTime? endsAt;
+
+  factory TestToTake.fromJson(Map<String, dynamic> json) => TestToTake(
+    id: (json['id'] as num).toInt(),
+    name: json['name'] as String,
+    questionCount: (json['questionCount'] as num).toInt(),
+    minutes: (json['minutes'] as num).toInt(),
+    endsAt: _date(json['endsAt']),
+  );
+}
+
+class FinishedTest {
+  const FinishedTest({
+    required this.id,
+    required this.name,
+    required this.missed,
+    required this.endedAt,
+    required this.score,
+    required this.outOf,
+    required this.timeTakenSeconds,
+  });
+
+  final int id;
+  final String name;
+
+  /// It ended before the student started it.
+  final bool missed;
+
+  /// When it was handed in; for a Missed one, when it ended.
+  final DateTime? endedAt;
+  final int? score;
+  final int? outOf;
+  final int? timeTakenSeconds;
+
+  factory FinishedTest.fromJson(Map<String, dynamic> json) => FinishedTest(
+    id: (json['id'] as num).toInt(),
+    name: json['name'] as String,
+    missed: json['missed'] as bool,
+    endedAt: _date(json['endedAt']),
+    score: (json['score'] as num?)?.toInt(),
+    outOf: (json['outOf'] as num?)?.toInt(),
+    timeTakenSeconds: (json['timeTakenSeconds'] as num?)?.toInt(),
+  );
+}
+
+DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);

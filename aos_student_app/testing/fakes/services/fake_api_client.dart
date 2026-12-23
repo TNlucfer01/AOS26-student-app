@@ -53,6 +53,9 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make every call fail as if the phone had no internet.
   bool offline = false;
+
+  /// Set to make loading the tests fail with a server error.
+  bool testsBroken = false;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
@@ -60,7 +63,9 @@ class FakeApiClient extends ApiClient {
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':
         return _login(jsonDecode(request.body) as Map<String, dynamic>);
-      case 'GET /api/student/auth/me':
+      case 'GET /api/student/tests' when testsBroken:
+        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
+      case 'GET /api/student/auth/me' || 'GET /api/student/tests':
         final token = request.headers['Authorization'];
         final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
         if (student == null) {
@@ -70,7 +75,14 @@ class FakeApiClient extends ApiClient {
             'Your session has ended. Please log in again.',
           );
         }
-        return student.archived ? _archived() : _json(200, {'student': _student(student)});
+        if (student.archived) return _archived();
+        return _json(200, {
+          'student': _student(student),
+          if (request.url.path.endsWith('/tests')) ...{
+            'toTake': student.toTake,
+            'finished': student.finished,
+          },
+        });
       default:
         return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
     }

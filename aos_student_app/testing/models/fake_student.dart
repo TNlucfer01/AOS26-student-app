@@ -19,6 +19,10 @@ class FakeStudent {
 
   /// Wrong passwords in a row; 5 lock the login until the test sets it back.
   int wrongTries = 0;
+
+  /// As the server sends them (fake_tests.dart).
+  List<Map<String, dynamic>> toTake = [];
+  List<Map<String, dynamic>> finished = [];
 }
 
 List<FakeStudent> defaultFakeStudents() => [

@@ -12,6 +12,7 @@ import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/api/api_session.dart';
+import '../../services/last_loaded_storage_service.dart';
 import '../../services/token_storage_service.dart';
 
 enum AuthStatus {
@@ -29,15 +30,19 @@ enum AuthStatus {
 }
 
 class AuthRepository extends ChangeNotifier {
-  AuthRepository({required ApiClient apiClient, required TokenStorageService tokenStorage})
-    : _api = apiClient,
-      _tokens = tokenStorage,
-      _session = apiClient.session {
+  AuthRepository({
+    required ApiClient apiClient,
+    required TokenStorageService tokenStorage,
+    required this._lastLoaded,
+  }) : _api = apiClient,
+       _tokens = tokenStorage,
+       _session = apiClient.session {
     _session.addEndedListener(_handleSessionEnded);
   }
 
   final ApiClient _api;
   final TokenStorageService _tokens;
+  final LastLoadedStorageService _lastLoaded;
   final ApiSession _session;
 
   AuthStatus _status = AuthStatus.checking;
@@ -65,6 +70,12 @@ class AuthRepository extends ChangeNotifier {
     }
     if (saved == null) return _set(AuthStatus.loggedOut);
     _session.token = saved;
+    // Seen on this phone before: open at once, with or without internet. Home
+    // loads straight away, and a refusal there ends the login.
+    if (await _lastLoaded.read(saved) case final last?) {
+      _student = last.tests.student;
+      return _set(AuthStatus.loggedIn);
+    }
     switch (await _api.getMe()) {
       case Ok(:final value):
         _student = value;
@@ -94,17 +105,12 @@ class AuthRepository extends ChangeNotifier {
     }
   }
 
-  /// Asks the server again when the family comes back to the app. A refusal
-  /// ends the login through the session; any other failure changes nothing.
-  Future<void> recheck() async {
-    if (_status == AuthStatus.loggedIn) await _api.getMe();
-  }
-
   /// Forgets the login on this phone. Other phones stay logged in. Throws, and
   /// stays logged in, if the phone can't forget the token: the next child
   /// must not find this login still open.
   Future<Result<void>> logout() async {
     await _tokens.clear();
+    await _lastLoaded.clear();
     _end();
     return const Result.ok(null);
   }
@@ -122,6 +128,7 @@ class AuthRepository extends ChangeNotifier {
     } on Exception {
       // The server refuses this token anyway.
     }
+    await _lastLoaded.clear();
     _end(reason);
   }
 

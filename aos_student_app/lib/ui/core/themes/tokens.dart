@@ -129,6 +129,20 @@ abstract final class AppText {
     color: AppColors.textPrimary,
   );
 
+  /// Marks, like "46/50" (20/700).
+  static const stat = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The words in a pill (12/600).
+  static const caption = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
   static const title = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,

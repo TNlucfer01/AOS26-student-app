@@ -1,5 +1,6 @@
 // AOS26: Home (H-1, H-4 to H-7, ticket #6), the whole app on the fake server.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:aos_student_app/ui/home/widgets/level_rod.dart';
@@ -56,8 +57,13 @@ void main() {
     saved['at'] = DateTime.now().subtract(const Duration(minutes: 10)).toUtc().toIso8601String();
     services.lastLoaded.text = jsonEncode(saved);
 
-    services.api.offline = true;
+    // While the server is slow to answer, it already says how old this is.
+    final held = services.api.testsHeld = Completer<void>();
     await reopenStudentApp(tester, services);
+    expect(find.text('Getting the latest. This is from 10 minutes ago.'), findsOneWidget);
+    services.api.offline = true;
+    held.complete();
+    await tester.pumpAndSettle();
     expect(find.text("You're offline. This is from 10 minutes ago."), findsOneWidget);
     expect(find.text('Weekly 15'), findsOneWidget);
 

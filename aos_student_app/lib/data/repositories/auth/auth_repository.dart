@@ -110,6 +110,8 @@ class AuthRepository extends ChangeNotifier {
   /// must not find this login still open.
   Future<Result<void>> logout() async {
     await _tokens.clear();
+    // Before clearing the saved copy, so a late answer can't save it again.
+    _session.token = null;
     await _lastLoaded.clear();
     _end();
     return const Result.ok(null);

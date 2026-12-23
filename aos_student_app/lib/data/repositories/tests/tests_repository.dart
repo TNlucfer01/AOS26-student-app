@@ -35,6 +35,10 @@ class TestsRepository extends ChangeNotifier {
   /// Why the last load failed, or null if it worked.
   Exception? get problem => _mine ? _problem : null;
 
+  /// The server has been asked and hasn't answered yet.
+  bool get refreshing => _mine && _refreshing;
+  bool _refreshing = false;
+
   Future<Result<void>>? _loading;
   String? _loadingFor;
 
@@ -60,11 +64,13 @@ class TestsRepository extends ChangeNotifier {
       _owner = token;
       _last = saved;
       _problem = null;
-      notifyListeners();
     }
+    _refreshing = true;
+    notifyListeners();
     final result = await _api.getTests();
     // The child logged out while we waited: drop the answer.
     if (_session.token != token) return const Result.ok(null);
+    _refreshing = false;
     switch (result) {
       case Ok(:final value):
         final last = LastLoaded(tests: value, at: DateTime.now());

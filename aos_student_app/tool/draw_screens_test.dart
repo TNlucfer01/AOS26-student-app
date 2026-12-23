@@ -5,6 +5,7 @@
 //
 // The pictures go to build/screens/. Add a screen here when a ticket builds it.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -51,8 +52,12 @@ void main() {
     }
     await draw('L-3');
     final anu = services.api.students.first..wrongTries = 0;
+    final held = services.api.testsHeld = Completer<void>();
     services.api.testsBroken = true;
     await logInAsAnu(tester);
+    await draw('H-6');
+    held.complete();
+    await tester.pumpAndSettle();
     await draw('H-7');
     services.api.testsBroken = false;
     await reopenStudentApp(tester, services);

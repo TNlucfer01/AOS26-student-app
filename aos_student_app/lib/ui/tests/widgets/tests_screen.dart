@@ -41,7 +41,8 @@ class TestsScreen extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, test) in finished.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                if (i > 0)
+                  const Divider(height: 1, indent: AppSizes.space4, endIndent: AppSizes.space4),
                 FinishedTestRow(test),
               ],
             ],

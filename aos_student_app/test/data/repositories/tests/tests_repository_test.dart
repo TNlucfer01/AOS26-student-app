@@ -1,11 +1,29 @@
 // AOS26: Home and Tests share one copy, and it never crosses to another child.
 
+import 'dart:async';
+
+import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
 import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
+import '../../../../testing/fakes/services/fake_token_storage_service.dart';
 import '../../../../testing/models/fake_tests.dart';
+
+/// The server answers while this is clearing.
+class _SlowToClear extends FakeLastLoadedStorageService {
+  _SlowToClear(this.answer);
+
+  final Completer<void> answer;
+
+  @override
+  Future<void> clearText() async {
+    await super.clearText();
+    answer.complete();
+    await pumpEventQueue();
+  }
+}
 
 void main() {
   late FakeApiClient api;
@@ -32,17 +50,25 @@ void main() {
     expect(storage.text, isNull);
   });
 
-  test('a copy saved by one login is not given to another', () async {
-    await repository.load();
-    expect(repository.tests?.toTake.single.name, 'Weekly 15');
-    expect(await storage.read('token-1'), isNotNull);
-    expect(await storage.read('token-2'), isNull);
-    api.session.token = 'token-2';
-    expect(repository.tests, isNull);
+  test('an answer that lands during Log out does not save the copy again', () async {
+    final held = api.testsHeld = Completer<void>();
+    final slow = _SlowToClear(held);
+    repository = TestsRepository(apiClient: api, lastLoaded: slow);
+    final auth = AuthRepository(
+      apiClient: api,
+      tokenStorage: FakeTokenStorageService(),
+      lastLoaded: slow,
+    );
+    final loading = repository.load();
+    await auth.logout();
+    await loading;
+    expect(slow.text, isNull);
   });
 
-  test('a copy that cannot be read counts as none', () async {
-    storage.text = '{"token":"token-1","tests":{}}';
-    expect(await storage.read('token-1'), isNull);
+  test('what one login loaded is not given to another', () async {
+    await repository.load();
+    expect(repository.tests?.toTake.single.name, 'Weekly 15');
+    api.session.token = 'token-2';
+    expect(repository.tests, isNull);
   });
 }

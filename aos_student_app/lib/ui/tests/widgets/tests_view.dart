@@ -62,7 +62,7 @@ class TestsView extends StatelessWidget {
   );
 
   List<Widget> _content(StudentTests? tests) {
-    if (tests != null) return [if (viewModel.failed) _old(), ...builder(tests)];
+    if (tests != null) return [if (viewModel.mayBeOld) _old(), ...builder(tests)];
     if (!viewModel.failed || viewModel.load.running) return const [_Loading()];
     return [
       viewModel.offline
@@ -83,18 +83,30 @@ class TestsView extends StatelessWidget {
 
   /// Above tests that may be old (H-5).
   Widget _old() {
+    final offline = viewModel.offline;
+    final failed = viewModel.failed;
     final from = 'This is from ${formatAgo(viewModel.loadedAt!, DateTime.now())}.';
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.space4),
       child: Semantics(
         liveRegion: true,
         child: Callout(
-          icon: viewModel.offline ? Icons.wifi_off_outlined : Icons.warning_amber_rounded,
+          icon: offline
+              ? Icons.wifi_off_outlined
+              : failed
+              ? Icons.warning_amber_rounded
+              : Icons.schedule,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(viewModel.offline ? "You're offline. $from" : "That didn't load. $from"),
-              if (!viewModel.offline)
+              Text(
+                offline
+                    ? "You're offline. $from"
+                    : failed
+                    ? "That didn't load. $from"
+                    : 'Getting the latest. $from',
+              ),
+              if (failed && !offline)
                 TextButton(
                   key: const Key('load-retry'),
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),

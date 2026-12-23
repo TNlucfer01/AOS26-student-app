@@ -25,6 +25,13 @@ class TestsViewModel extends ChangeNotifier {
 
   bool get failed => _repository.problem != null;
 
+  /// [tests] may be out of date, so the page says when they are from. A load
+  /// that follows another within a minute doesn't count.
+  bool get mayBeOld =>
+      failed ||
+      _repository.refreshing &&
+          DateTime.now().difference(loadedAt ?? DateTime.now()) >= const Duration(minutes: 1);
+
   /// It failed because the server can't be reached.
   bool get offline => switch (_repository.problem) {
     ApiException(code: ApiErrorCodes.offline) => true,

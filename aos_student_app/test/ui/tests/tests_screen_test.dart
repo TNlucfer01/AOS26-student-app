@@ -43,12 +43,18 @@ void main() {
   });
 
   testWidgets('offline before anything loaded: Try again', (tester) async {
-    await pumpStudentApp(tester, services);
-    await logInAsAnu(tester);
+    services.api.testsBroken = true;
+    await openTests(tester);
+    expect(find.text("That didn't load"), findsOneWidget);
     services.api.offline = true;
-    services.lastLoaded.text = null;
-    await reopenStudentApp(tester, services);
-    expect(find.byKey(const Key('offline-retry')), findsOneWidget);
+    await tapVisible(tester, const Key('load-retry'));
+    expect(find.text("You're offline"), findsOneWidget);
+
+    services.api
+      ..offline = false
+      ..testsBroken = false;
+    await tapVisible(tester, const Key('load-retry'));
+    expect(find.text('No tests yet'), findsOneWidget);
   });
 
   testWidgets('fits a small phone with large text', (tester) async {

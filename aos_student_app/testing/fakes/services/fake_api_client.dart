@@ -2,6 +2,7 @@
 // http.Client, so every test runs the real ApiClient, ApiSession and every
 // model's fromJson.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,9 +57,13 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make loading the tests fail with a server error.
   bool testsBroken = false;
+
+  /// Set to make loading the tests wait until it completes.
+  Completer<void>? testsHeld;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
+    if (request.url.path == '/api/student/tests') await testsHeld?.future;
     if (offline) throw const SocketException('No internet');
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':

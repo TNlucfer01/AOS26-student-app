@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 
 import 'config/dependencies.dart';
 import 'config/environment.dart';
+import 'data/repositories/alerts/alerts_repository.dart';
 import 'data/repositories/auth/auth_repository.dart';
 import 'routing/router.dart';
+import 'routing/routes.dart';
 import 'ui/core/themes/app_theme.dart';
 import 'ui/startup/widgets/auth_gate.dart';
 
@@ -38,16 +40,19 @@ class StudentApp extends StatefulWidget {
 class _StudentAppState extends State<StudentApp> {
   final _navigator = GlobalKey<NavigatorState>();
   late final AuthRepository _auth = context.read<AuthRepository>();
+  late final AlertsRepository _alerts = context.read<AlertsRepository>();
 
   @override
   void initState() {
     super.initState();
     _auth.addListener(_onAuthChanged);
+    _alerts.addListener(_openPressedAlert);
   }
 
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    _alerts.removeListener(_openPressedAlert);
     super.dispose();
   }
 
@@ -57,6 +62,25 @@ class _StudentAppState extends State<StudentApp> {
     if (_auth.status != AuthStatus.loggedIn) {
       _navigator.currentState?.popUntil((route) => route.isFirst);
     }
+    _openPressedAlert();
+  }
+
+  /// Opens the message of a pressed alert, once somebody is logged in.
+  void _openPressedAlert() {
+    final navigator = _navigator.currentState;
+    if (navigator == null || _auth.status != AuthStatus.loggedIn) return;
+    final messageId = _alerts.takePressed();
+    if (messageId == null) return;
+    Route<dynamic>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true; // only looks, closes nothing
+    });
+    // Never over a running test or exam: the message waits at the bell.
+    final name = top?.settings.name;
+    final inTest = Routes.takeTestIdIn(name) != null || Routes.sitExamIdIn(name) != null;
+    if (inTest && top?.popDisposition == RoutePopDisposition.doNotPop) return;
+    navigator.pushNamed(Routes.message(messageId));
   }
 
   @override

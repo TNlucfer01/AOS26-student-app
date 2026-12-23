@@ -206,6 +206,11 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await draw('M-2');
     await pressBack(tester);
     await tester.pumpAndSettle();
+    services.alerts.press(99);
+    await tester.pumpAndSettle();
+    await draw('M-2-not-here');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
     await pressBack(tester);
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('profile'));

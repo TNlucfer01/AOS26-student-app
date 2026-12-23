@@ -51,3 +51,14 @@ Get-Content -Raw "<the downloaded file>" | ConvertFrom-Json | ConvertTo-Json -Co
 ```
 
 4. Delete the downloaded key file. A new one can be made at any time.
+
+## Check phone alerts on a real phone
+
+After the server with #20 is live and has its Firebase key. Use a test academy, not a real family's login.
+
+1. Install the app, log in as a test student, and allow alerts.
+2. Close the app (swipe it away). Send that student a test from the Academy app: an alert arrives. Press it: its message opens.
+3. Press Home, then open the app from the recent apps: Home or the same page shows, and the message doesn't open by itself.
+4. Send two reminders. Leave the alerts, log out: they go away. Send another: nothing arrives.
+5. Log in as a brother or sister: only their alerts arrive.
+6. On a second phone, say no to alerts: the message is still in the app.

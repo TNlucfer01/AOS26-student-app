@@ -64,6 +64,11 @@ class ApiClient {
   Future<Result<void>> markMessageSeen(int id) =>
       _post('/messages/$id/seen', const <String, dynamic>{}, (json) => json['ok'] as bool);
 
+  /// PUT /api/student/phone: this phone gets the student's alerts now, and no
+  /// other student's. [token] is its Firebase token.
+  Future<Result<void>> registerPhone(String token) =>
+      _put('/phone', {'token': token}, (json) => json['ok'] as bool, timeout: _timeout);
+
   /// GET /api/student/competitions: their paid competitions, the newest exam day
   /// first.
   Future<Result<List<StudentCompetition>>> getCompetitions() => _get(

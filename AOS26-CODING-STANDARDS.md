@@ -4,6 +4,11 @@ AOS26
 
 Judgement rules for code review. What a machine can check is in `aos_student_app/tool/check.ps1`; the layers are in `docs/adr/AOS26-0001-app-structure.md`.
 
+## Messages to families
+
+- **A message links only to what is there.** It can't be taken back. Keep the link behind a setting that is filled in once the page or file really opens. (#17 the login message)
+- **A WhatsApp template with a new gap is a new template.** Meta refuses a wrong number of gaps, so the old one stays in use until the new one is approved and set. (#17)
+
 ## Slow calls and timers
 
 - **Ask again after every `await`.** The student may have logged out, left the page, moved to another sum or run out of time meanwhile. Compare the login, the step or the question with what it was before the call. (#6 logout, #7 answer at 0:00)

@@ -181,7 +181,7 @@ A tab, the bell and the Competition card on Home stay hidden until their part is
 
 ### Getting the app (SD-16)
 
-- A public page on the Markitech website with the download button and the steps to allow the install. It needs no login.
+- A public page on the Markitech website, `/student-app`, with the download button and the steps to allow the install. It needs no login. The Student login message carries its link once `STUDENT_APP_DOWNLOAD_URL` is set on the server (#17).
 - The app repo is private, so its build files can't be the public download. The APK file goes in public file storage and the page links to the newest one.
 - Every release must be signed with the same key, or phones refuse the update. The key is made once and kept by Aathi, never in the repo.
 

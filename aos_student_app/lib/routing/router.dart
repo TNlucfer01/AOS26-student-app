@@ -78,8 +78,10 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => OwnedViewModel(
-        create: (c) =>
-            CompetitionsViewModel(competitionsRepository: c.read<CompetitionsRepository>()),
+        create: (c) => CompetitionsViewModel(
+          competitionsRepository: c.read<CompetitionsRepository>(),
+          testsRepository: c.read<TestsRepository>(),
+        ),
         builder: (vm) => CompetitionScreen(viewModel: vm, competitionId: id),
       ),
     );

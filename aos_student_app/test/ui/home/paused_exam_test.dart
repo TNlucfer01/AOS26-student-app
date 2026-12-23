@@ -10,7 +10,7 @@ import '../../../testing/models/fake_competitions.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
-const _only = "Your academy's login is paused. You can only sit today's exam.";
+const _only = "Your academy's login is paused. Today it opens only for your exam.";
 
 void main() {
   late FakeServices services;
@@ -44,7 +44,8 @@ void main() {
     await tester.tap(find.text('Competitions').last);
     await tester.pumpAndSettle();
     expect(find.text('State Open 2027'), findsOneWidget);
-    expect(find.text('Next Open'), findsNothing);
+    expect(find.text('Next Open'), findsOneWidget, reason: 'still there to see');
+    expect(find.text(_only), findsOneWidget);
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('messages'));
@@ -64,6 +65,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Exam handed in'), findsOneWidget);
     expect(paper.handedIn, isTrue);
+  });
+
+  testWidgets('the pause starts while the app is open: a list already loaded says why', (
+    tester,
+  ) async {
+    anu.loginPaused = false;
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    anu
+      ..loginPaused = true
+      ..examToday = 9;
+    await tapVisible(tester, const Key('messages'));
+    expect(find.text(_only), findsOneWidget);
+    expect(find.textContaining("That didn't load"), findsNothing);
   });
 
   testWidgets('on another day the login is shut', (tester) async {

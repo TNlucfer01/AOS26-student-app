@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/accent_card.dart';
 import '../../core/ui/app_card.dart';
@@ -30,7 +31,11 @@ class CompetitionScreen extends StatelessWidget {
     builder: (context, _) {
       final competition = viewModel.find(competitionId);
       final notNewest = viewModel.loaded && viewModel.failed
-          ? NotNewest('The exam times may have changed.', offline: viewModel.offline)
+          ? NotNewest(
+              'The exam times may have changed.',
+              offline: viewModel.offline,
+              shut: viewModel.load.shutReason,
+            )
           : null;
       return switch (competition?.state) {
         CompetitionState.coming ||
@@ -83,6 +88,7 @@ class CompetitionScreen extends StatelessWidget {
     null when !viewModel.loaded || viewModel.failed || viewModel.load.running => LoadView(
       loading: viewModel.load.running || !viewModel.failed,
       offline: viewModel.offline,
+      shut: viewModel.load.shutReason,
       onRetry: viewModel.load.execute,
     ),
     null => const EmptyState(

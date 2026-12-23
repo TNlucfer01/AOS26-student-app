@@ -6,18 +6,27 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/competitions/competitions_repository.dart';
+import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../utils/command.dart';
 
 class CompetitionsViewModel extends ChangeNotifier {
-  CompetitionsViewModel({required CompetitionsRepository competitionsRepository})
-    : _repository = competitionsRepository {
+  CompetitionsViewModel({
+    required CompetitionsRepository competitionsRepository,
+    required TestsRepository testsRepository,
+  }) : _repository = competitionsRepository,
+       _tests = testsRepository {
     load = Command0<void>(_repository.load)..execute();
     _repository.addListener(notifyListeners);
+    _tests.addListener(notifyListeners);
   }
 
   final CompetitionsRepository _repository;
+  final TestsRepository _tests;
+
+  /// Why the login can open so little now, or null. It comes with the tests.
+  String? get limited => _tests.tests?.limited;
 
   late final Command0<void> load;
 
@@ -56,6 +65,7 @@ class CompetitionsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _repository.removeListener(notifyListeners);
+    _tests.removeListener(notifyListeners);
     load.dispose();
     _opened.cancel();
     super.dispose();

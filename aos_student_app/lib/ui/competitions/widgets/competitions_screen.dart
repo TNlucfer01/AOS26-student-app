@@ -3,8 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/empty_state.dart';
+import '../../core/ui/limited_note.dart';
 import '../../core/ui/load_view.dart';
 import '../../core/ui/not_newest.dart';
 import '../../core/ui/section_title.dart';
@@ -33,8 +35,13 @@ class CompetitionsScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSizes.space4),
             children: [
+              if (viewModel.limited case final words?) LimitedNote(words),
               if (viewModel.failed)
-                NotNewest('The exam times may have changed.', offline: viewModel.offline),
+                NotNewest(
+                  'The exam times may have changed.',
+                  offline: viewModel.offline,
+                  shut: viewModel.load.shutReason,
+                ),
               if (comingUp.isEmpty && finished.isEmpty)
                 const EmptyState(
                   icon: Icons.emoji_events_outlined,

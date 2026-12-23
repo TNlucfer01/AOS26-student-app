@@ -9,7 +9,13 @@ import '../themes/app_theme.dart';
 import 'empty_state.dart';
 
 class LoadView extends StatelessWidget {
-  const LoadView({super.key, required this.loading, required this.offline, required this.onRetry});
+  const LoadView({
+    super.key,
+    required this.loading,
+    required this.offline,
+    required this.onRetry,
+    this.shut,
+  });
 
   final bool loading;
 
@@ -17,9 +23,15 @@ class LoadView extends StatelessWidget {
   final bool offline;
   final VoidCallback onRetry;
 
+  /// Why it is shut while the academy's login is paused, or null.
+  final String? shut;
+
   @override
   Widget build(BuildContext context) {
     if (loading) return const _Loading();
+    if (shut case final reason?) {
+      return EmptyState(icon: Icons.lock_outline, title: 'This page is shut now', body: reason);
+    }
     return offline
         ? EmptyState(
             icon: Icons.wifi_off_outlined,
@@ -45,14 +57,12 @@ class LoadPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(AppSizes.space4),
-    child: switch (load.shutReason) {
-      final reason? when !load.running => EmptyState(
-        icon: Icons.lock_outline,
-        title: "This page is shut now",
-        body: reason,
-      ),
-      _ => LoadView(loading: load.running, offline: load.offline, onRetry: load.execute),
-    },
+    child: LoadView(
+      loading: load.running,
+      offline: load.offline,
+      shut: load.shutReason,
+      onRetry: load.execute,
+    ),
   );
 }
 

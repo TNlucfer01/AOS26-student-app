@@ -182,12 +182,7 @@ class FakeApiClient extends ApiClient {
       if (!isList && request.url.pathSegments[3] != '$today') return _onlyRunningTest(student);
     }
     if (isList) {
-      return _json(200, {
-        'competitions': [
-          for (final c in student.competitions)
-            if (!student.loginPaused || c['id'] == today) c,
-        ],
-      });
+      return _json(200, {'competitions': student.competitions});
     }
     final paper = student.examPapers[int.parse(request.url.pathSegments[3])];
     if (paper == null) return _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.');
@@ -318,11 +313,10 @@ class FakeApiClient extends ApiClient {
   bool _insideTest(FakeStudent student) => student.papers.values.any((p) => p.starts > 0);
 
   String _limitedWords(FakeStudent student) {
-    final may = [
-      if (_insideTest(student)) 'finish the test you started',
-      if (student.examToday != null) "sit today's exam",
-    ].join(' and ');
-    return "Your academy's login is paused. You can only $may.";
+    const paused = "Your academy's login is paused.";
+    if (student.examToday == null) return '$paused You can only finish the test you started.';
+    final test = _insideTest(student) ? ' and the test you started' : '';
+    return '$paused Today it opens only for your exam$test.';
   }
 
   http.Response _onlyRunningTest(FakeStudent student) =>

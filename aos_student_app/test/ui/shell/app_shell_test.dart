@@ -10,10 +10,14 @@ import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 
 void main() {
-  testWidgets('for now only Home is built, so there is no tab bar', (tester) async {
+  testWidgets('for now Home and Tests are built', (tester) async {
     await pumpStudentApp(tester, FakeServices());
     await logInAsAnu(tester);
-    expect(find.byType(NavigationBar), findsNothing);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(
+      [for (final d in bar.destinations) (d as NavigationDestination).label],
+      ['Home', 'Tests'],
+    );
   });
 
   testWidgets('only the built tabs show, in order, and open', (tester) async {

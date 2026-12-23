@@ -1,0 +1,18 @@
+// AOS26: names of the screens opened on top of the tabs. A screen that shows
+// one thing has its id in the name, as in the Academy app.
+
+abstract final class Routes {
+  /// Take one test, from the rules to the marks, e.g. `/tests/9`.
+  static String takeTest(int id) => '/tests/$id';
+
+  static int? takeTestIdIn(String? name) => _matchId('/tests/:id', name);
+
+  /// An id as the server makes them: 1 or more, at most 10 digits, no leading
+  /// zero.
+  static const _id = '([1-9][0-9]{0,9})';
+
+  static int? _matchId(String template, String? name) {
+    final match = RegExp('^${template.replaceFirst(':id', _id)}\$').firstMatch(name ?? '');
+    return match == null ? null : int.parse(match.group(1)!);
+  }
+}

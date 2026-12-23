@@ -9,7 +9,10 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
+import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/test_marks.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import 'api_exception.dart';
@@ -28,6 +31,9 @@ class ApiClient {
   // The free Render server can take a while to wake up.
   static const _timeout = Duration(seconds: 60);
 
+  // In a test it is awake, and the outbox sends the answer again.
+  static const _answerTimeout = Duration(seconds: 15);
+
   /// POST /api/student/auth/login
   Future<Result<LoginResponse>> login({required String rollNumber, required String password}) =>
       _post('/auth/login', {
@@ -38,6 +44,35 @@ class ApiClient {
   /// GET /api/student/auth/me: the student for the current token.
   Future<Result<Student>> getMe() =>
       _get('/auth/me', (json) => Student.fromJson(json['student'] as Map<String, dynamic>));
+
+  /// GET /api/student/tests: Home and the Tests tab.
+  Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
+
+  /// POST /api/student/tests/:id/start. Again gives the same test back.
+  Future<Result<RunningTest>> startTest(int id) =>
+      _post('/tests/$id/start', const {}, RunningTest.fromJson);
+
+  /// PUT /api/student/tests/:id/answers/:questionId. No [answer] is a Skip.
+  Future<Result<void>> saveAnswer({
+    required int testId,
+    required int questionId,
+    required num? answer,
+    required int timeTakenMs,
+    required int secondsLeft,
+  }) => _put(
+    '/tests/$testId/answers/$questionId',
+    {'answer': answer, 'timeTakenMs': timeTakenMs, 'secondsLeft': secondsLeft},
+    // Only our server says ok. A Wi-Fi login page must not count as saved.
+    (json) => json['ok'] as bool,
+    timeout: _answerTimeout,
+  );
+
+  /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
+  Future<Result<TestMarks>> handIn(int id, {required int secondsLeft}) => _post(
+    '/tests/$id/hand-in',
+    {'secondsLeft': secondsLeft},
+    (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>),
+  );
 
   // ---------------------------------------------------------------------------
 
@@ -55,14 +90,26 @@ class ApiClient {
   Future<Result<T>> _post<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
       _send((headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)), parse);
 
+  Future<Result<T>> _put<T>(
+    String path,
+    Object body,
+    T Function(Map<String, dynamic>) parse, {
+    required Duration timeout,
+  }) => _send(
+    (headers) => _client.put(_uri(path), headers: headers, body: jsonEncode(body)),
+    parse,
+    timeout: timeout,
+  );
+
   Future<Result<T>> _send<T>(
     Future<http.Response> Function(Map<String, String> headers) request,
-    T Function(Map<String, dynamic>) parse,
-  ) async {
+    T Function(Map<String, dynamic>) parse, {
+    Duration timeout = _timeout,
+  }) async {
     final token = session.token;
     final http.Response res;
     try {
-      res = await request(_headers(token)).timeout(_timeout);
+      res = await request(_headers(token)).timeout(timeout);
     } on IOException {
       return const Result.failure(ApiException.offline());
     } on TimeoutException {
@@ -101,6 +148,10 @@ class ApiClient {
       code: error['code'] as String? ?? ApiErrorCodes.serverError,
       message: error['message'] as String? ?? defaultErrorMessage,
       field: error['field'] as String?,
+      retryAfter: switch (error['retryAfterSeconds']) {
+        final num seconds => Duration(seconds: seconds.ceil()),
+        _ => null,
+      },
     );
     // Only for the token that was refused: a late answer for the child who
     // logged out must not log out the one who has logged in since.

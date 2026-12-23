@@ -19,6 +19,12 @@ class Student {
   final String levelName;
   final String academyName;
 
+  /// The name in "Hi, Anu". A first name that is only an initial keeps the rest.
+  String get shortName {
+    final first = name.split(' ').first;
+    return first.replaceAll('.', '').length > 1 ? first : name;
+  }
+
   factory Student.fromJson(Map<String, dynamic> json) => Student(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,

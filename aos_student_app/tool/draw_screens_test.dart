@@ -1,0 +1,189 @@
+// AOS26: draws the app's screens as pictures, to compare with the design
+// (screen codes like L-1), and again on a small phone with very large letters.
+// It compares nothing itself, but fails when something doesn't fit, so
+// tool/check.ps1 runs it.
+//
+//   flutter test --update-goldens tool/draw_screens_test.dart
+//
+// The pictures go to build/screens/ and build/screens/small/. Add a screen here
+// when a ticket builds it.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../testing/actions.dart';
+import '../testing/app.dart';
+import '../testing/models/fake_tests.dart';
+
+/// Tests draw boxes for letters unless the real fonts are loaded.
+Future<void> _loadFonts() async {
+  Future<ByteData> read(String path) async => ByteData.sublistView(await File(path).readAsBytes());
+
+  final inter = FontLoader('Inter');
+  for (final weight in [400, 500, 600, 700]) {
+    inter.addFont(read('assets/fonts/Inter-$weight.ttf'));
+  }
+  await inter.load();
+
+  final flutter = Platform.environment['FLUTTER_ROOT'];
+  final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  await (FontLoader('MaterialIcons')..addFont(read(icons.path))).load();
+}
+
+void main() {
+  // The design's phone size.
+  _drawAll('build/screens', const Size(390, 844), letters: 1);
+  _drawAll('build/screens/small', const Size(320, 568), letters: 2);
+}
+
+void _drawAll(String folder, Size phone, {required double letters}) {
+  testWidgets('draw every screen in $folder', (tester) async {
+    await tester.runAsync(_loadFonts);
+    tester.view.physicalSize = phone;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = letters;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    Future<void> draw(String code) =>
+        expectLater(find.byType(MaterialApp), matchesGoldenFile('../$folder/$code.png'));
+
+    final services = FakeServices();
+    await pumpStudentApp(tester, services);
+    await draw('L-1');
+    await logIn(tester, 'AB10042', 'not it');
+    await draw('L-2');
+    for (var i = 0; i < 4; i++) {
+      await logIn(tester, 'AB10042', 'not it');
+    }
+    await draw('L-3');
+    final anu = services.api.students.first..wrongTries = 0;
+    final held = services.api.testsHeld = Completer<void>();
+    services.api.testsBroken = true;
+    await logInAsAnu(tester);
+    await draw('H-6');
+    held.complete();
+    await tester.pumpAndSettle();
+    await draw('H-7');
+    services.api.testsBroken = false;
+    await reopenStudentApp(tester, services);
+    await draw('H-4');
+    Future<void> openTab(String label) async {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await openTab('Tests');
+    await draw('T-2');
+    anu
+      ..toTake = [
+        fakeToTake(1, 'Weekly 15', endsIn: Duration.zero),
+        fakeToTake(2, 'Holiday practice', questions: 30, minutes: 8),
+      ]
+      ..finished = [
+        fakeFinished(3, 'Weekly 14'),
+        fakeFinished(4, 'Weekly 13', score: 44, day: '2026-12-11'),
+        fakeMissed(5, 'Monthly Nov'),
+      ];
+    await reopenStudentApp(tester, services);
+    await draw('H-1');
+    await openTab('Tests');
+    await draw('T-1');
+    Future<void> takeTest(FakePaper paper) async {
+      anu.papers[1] = paper;
+      await reopenStudentApp(tester, services);
+      await startTest(tester, 1);
+    }
+
+    await takeTest(
+      FakePaper('Weekly 15', [
+        (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+        (type: 'multiply', numbers: [34, 7], answer: 238),
+      ]),
+    );
+    await tester.tap(find.byKey(const Key('key-7')));
+    await settle(tester);
+    await draw('T-4');
+    await answerSum(tester, '2');
+    await draw('T-5');
+    await answerSum(tester, '238');
+    await draw('T-9');
+    await press(tester, 'hand-in');
+    await tester.pumpAndSettle();
+    await draw('T-11');
+    await takeTest(
+      FakePaper('Weekly 15', [
+        for (var i = 0; i < 13; i++) (type: 'add_sub', numbers: [18, 43, -9, 27], answer: 79),
+      ]),
+    );
+    await press(tester, 'skip');
+    await draw('S-2');
+    await press(tester, 'skipped');
+    await draw('S-3');
+    await press(tester, 'skipped-1');
+    await press(tester, 'key-5');
+    await draw('S-4');
+    await press(tester, 'key-backspace');
+    await press(tester, 'leave-skipped');
+    for (var i = 0; i < 11; i++) {
+      await press(tester, 'skip');
+    }
+    await press(tester, 'skipped');
+    await draw('S-7');
+    await press(tester, 'close-skipped');
+    await answerSum(tester, '79');
+    await draw('S-8');
+    await pressBack(tester);
+    await press(tester, 'stay');
+    await press(tester, 'skipped-12');
+    await pressBack(tester);
+    await draw('T-8');
+    await tester.tap(find.byKey(const Key('leave')));
+    await tester.pumpAndSettle();
+    anu.papers[1]!
+      ..skipped.remove(12)
+      ..secondsLeft = 380;
+    await reopenStudentApp(tester, services);
+    await draw('H-2');
+    await takeTest(
+      FakePaper('Weekly 15', [
+        (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+        (type: 'add_sub', numbers: [18, 43, -9, 27], answer: 79),
+      ]),
+    );
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await draw('T-7');
+    await answerSum(tester, '79');
+    await press(tester, 'hand-in');
+    await draw('T-7-handed-in');
+    await tester.tap(find.byKey(const Key('waiting-done')));
+    await tester.pumpAndSettle();
+    await draw('T-7-home');
+    services.api.offline = false;
+    services.unsent.text = null; // the next paper has the same id
+    final level8 = FakePaper('Weekly 15', [
+      (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
+    ], level: 8)..timeUp = true;
+    await takeTest(level8);
+    await draw('T-6');
+    await tester.pump(const Duration(seconds: 600));
+    await tester.pumpAndSettle();
+    await draw('T-10');
+    anu.papers.clear();
+    await reopenStudentApp(tester, services);
+    await tapVisible(tester, const Key('open-test-1'));
+    await draw('T-3');
+    services.api.offline = true;
+    await reopenStudentApp(tester, services);
+    await draw('H-5');
+    services.api.offline = false;
+    anu.archived = true;
+    await reopenStudentApp(tester, services);
+    await draw('L-4');
+  });
+}

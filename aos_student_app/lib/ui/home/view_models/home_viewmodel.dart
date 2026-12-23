@@ -1,23 +1,20 @@
-// AOS26: Home. For now it shows who is logged in; tests and results come with
-// ticket #6, and Log out moves to Profile with #14.
-
-import 'package:flutter/foundation.dart';
+// AOS26: Home (H-1, H-4 to H-7): the test to take, the last result and the
+// Level. Log out moves to Profile with ticket #14.
 
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
+import '../../tests/view_models/tests_viewmodel.dart';
 
-class HomeViewModel extends ChangeNotifier {
-  HomeViewModel({required AuthRepository authRepository})
-    : _auth = authRepository,
-      student = authRepository.student! {
-    logout = Command0<void>(_auth.logout);
+class HomeViewModel extends TestsViewModel {
+  HomeViewModel({required AuthRepository authRepository, required super.testsRepository})
+    : _atLogin = authRepository.student! {
+    logout = Command0<void>(authRepository.logout);
   }
 
-  final AuthRepository _auth;
+  final Student _atLogin;
 
-  /// Read once: this view model lives only while this student is logged in.
-  final Student student;
+  Student get student => tests?.student ?? _atLogin;
 
   late final Command0<void> logout;
 

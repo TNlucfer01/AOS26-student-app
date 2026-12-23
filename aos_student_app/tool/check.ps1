@@ -29,6 +29,7 @@ function Invoke-Check([scriptblock]$Command) {
 $widgets = '/lib/ui/(core/ui|.+/widgets)/'
 Assert-NoMatch $widgets 'api_exception\.dart' 'Widget files must not import api_exception.dart.'
 Assert-NoMatch $widgets 'data/repositories/' 'Widget files must not import data/repositories/.'
+Assert-NoMatch $widgets 'on(Pressed|Tap): (widget\.)?viewModel\.\w+,' 'A screen action is a Command: use viewModel.<action>.execute.'
 Assert-NoMatch '/lib/(domain|data)/' "import '.*\bui/" 'lib/domain and lib/data must not import from lib/ui.'
 Assert-NoMatch '/lib/ui/' 'Something went wrong\. Please try again\.' `
   'Use defaultErrorMessage from lib/utils/command.dart or command.errorMessage.'
@@ -37,8 +38,13 @@ if (-not (Select-String -Path 'android/app/src/main/AndroidManifest.xml' -Patter
 }
 
 # Not '.': after an app build, build/ has paths too long for Windows.
-Invoke-Check { dart format --output=none --set-exit-if-changed lib test testing }
+Invoke-Check { dart format --output=none --set-exit-if-changed lib test testing tool }
 Invoke-Check { flutter analyze }
-if (-not $SkipTests) { Invoke-Check { flutter test --reporter failures-only } }
+if (-not $SkipTests) {
+  Invoke-Check { flutter test --reporter failures-only }
+  # Draws every screen, also on a small phone with very large letters: fails
+  # when something doesn't fit.
+  Invoke-Check { flutter test --reporter failures-only --update-goldens tool/draw_screens_test.dart }
+}
 
 Write-Host 'All checks passed.' -ForegroundColor Green

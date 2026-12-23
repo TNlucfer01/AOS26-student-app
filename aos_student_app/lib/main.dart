@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import 'config/dependencies.dart';
 import 'config/environment.dart';
+import 'data/repositories/auth/auth_repository.dart';
+import 'routing/router.dart';
 import 'ui/core/themes/app_theme.dart';
 import 'ui/startup/widgets/auth_gate.dart';
 
@@ -24,18 +26,49 @@ void runStudentApp({required String apiBaseUrl}) {
   );
 }
 
-/// The app's root: the theme, and the first screen for the login state.
-class StudentApp extends StatelessWidget {
+/// The app's root: the theme, the first screen for the login state, and the
+/// screens opened by name.
+class StudentApp extends StatefulWidget {
   const StudentApp({super.key});
+
+  @override
+  State<StudentApp> createState() => _StudentAppState();
+}
+
+class _StudentAppState extends State<StudentApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AuthRepository _auth = context.read<AuthRepository>();
+
+  @override
+  void initState() {
+    super.initState();
+    _auth.addListener(_onAuthChanged);
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  /// On Log out or an ended login, close every screen opened on top, so the
+  /// login screen shows.
+  void _onAuthChanged() {
+    if (_auth.status != AuthStatus.loggedIn) {
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'Abacus Online',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
       home: const AuthGate(),
+      onGenerateRoute: onGenerateRoute,
     );
   }
 }

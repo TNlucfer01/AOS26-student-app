@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/tests/tests_repository.dart';
 import '../../auth/login/view_models/login_viewmodel.dart';
 import '../../auth/login/widgets/login_screen.dart';
 import '../../core/ui/owned_viewmodel.dart';
@@ -13,6 +14,8 @@ import '../../home/widgets/home_screen.dart';
 import '../../shell/view_models/shell_viewmodel.dart';
 import '../../shell/widgets/app_shell.dart';
 import '../../shell/widgets/app_tab.dart';
+import '../../tests/view_models/tests_viewmodel.dart';
+import '../../tests/widgets/tests_screen.dart';
 import '../view_models/offline_viewmodel.dart';
 import 'checking_screen.dart';
 import 'offline_screen.dart';
@@ -30,7 +33,8 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: context.read<AuthRepository>().recheck);
+    // Coming back to the app: load again. It also ends an Archived login.
+    _lifecycle = AppLifecycleListener(onResume: context.read<TestsRepository>().load);
   }
 
   @override
@@ -54,12 +58,21 @@ class _AuthGateState extends State<AuthGate> {
         providers: [
           ChangeNotifierProvider(create: (_) => ShellViewModel()),
           ChangeNotifierProvider(
-            create: (c) => HomeViewModel(authRepository: c.read<AuthRepository>()),
+            create: (c) => HomeViewModel(
+              authRepository: c.read<AuthRepository>(),
+              testsRepository: c.read<TestsRepository>(),
+            ),
+          ),
+          ChangeNotifierProvider(
+            create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
           ),
         ],
         builder: (context, _) => AppShell(
           viewModel: context.read<ShellViewModel>(),
-          screens: {AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>())},
+          screens: {
+            AppTab.home: HomeScreen(viewModel: context.read<HomeViewModel>()),
+            AppTab.tests: TestsScreen(viewModel: context.read<TestsViewModel>()),
+          },
         ),
       ),
       AuthStatus.offline => OwnedViewModel<OfflineViewModel>(

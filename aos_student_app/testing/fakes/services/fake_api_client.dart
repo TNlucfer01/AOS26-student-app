@@ -2,6 +2,7 @@
 // http.Client, so every test runs the real ApiClient, ApiSession and every
 // model's fromJson.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,7 @@ import 'package:aos_student_app/data/services/api/api_exception.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/fake_student.dart';
+import '../../models/fake_tests.dart';
 
 http.Response _json(int status, Map<String, dynamic> body) => http.Response(
   jsonEncode(body),
@@ -17,8 +19,13 @@ http.Response _json(int status, Map<String, dynamic> body) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-http.Response _jsonError(int status, String code, String message) => _json(status, {
-  'error': {'code': code, 'message': message, 'field': null},
+http.Response _jsonError(
+  int status,
+  String code,
+  String message, [
+  Map<String, dynamic> facts = const {},
+]) => _json(status, {
+  'error': {'code': code, 'message': message, 'field': null, ...facts},
 });
 
 class _DispatchClient extends http.BaseClient {
@@ -48,14 +55,27 @@ class FakeApiClient extends ApiClient {
 
   /// Set to make every call fail as if the phone had no internet.
   bool offline = false;
+
+  /// Set to make loading the tests fail with a server error.
+  bool testsBroken = false;
+
+  /// Set to make loading the tests wait until it completes.
+  Completer<void>? testsHeld;
+
+  /// Set to make saving an answer wait until it completes.
+  Completer<void>? answersHeld;
   int loginCalls = 0;
 
   Future<http.Response> _handle(http.Request request) async {
+    if (request.url.path == '/api/student/tests') await testsHeld?.future;
+    if (request.method == 'PUT') await answersHeld?.future;
     if (offline) throw const SocketException('No internet');
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':
         return _login(jsonDecode(request.body) as Map<String, dynamic>);
-      case 'GET /api/student/auth/me':
+      case 'GET /api/student/tests' when testsBroken:
+        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
+      case 'GET /api/student/auth/me' || 'GET /api/student/tests':
         final token = request.headers['Authorization'];
         final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
         if (student == null) {
@@ -65,24 +85,86 @@ class FakeApiClient extends ApiClient {
             'Your session has ended. Please log in again.',
           );
         }
-        return student.archived ? _archived() : _json(200, {'student': _student(student)});
+        if (student.archived) return _archived();
+        return _json(200, {
+          'student': _student(student),
+          if (request.url.path.endsWith('/tests')) ...{
+            'toTake': [
+              for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
+            ],
+            'finished': student.finished,
+          },
+        });
       default:
+        if (_paperIn(request) case (final id, final paper)?) return _takeTest(request, id, paper);
         return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
+    }
+  }
+
+  /// The logged-in student's paper that a /tests/:id/... call is about.
+  (int, FakePaper)? _paperIn(http.Request request) {
+    final id = int.tryParse(request.url.pathSegments.elementAtOrNull(3) ?? '');
+    final token = request.headers['Authorization'];
+    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+    final paper = student?.papers[id];
+    return paper == null ? null : (id!, paper);
+  }
+
+  http.Response _takeTest(http.Request request, int id, FakePaper paper) {
+    final handedIn = _jsonError(
+      409,
+      ApiErrorCodes.alreadyHandedIn,
+      'This test is already handed in.',
+    );
+    switch (request.url.pathSegments[4]) {
+      case 'start':
+        if (paper.handedIn) return handedIn;
+        paper.starts += 1;
+        return _json(200, paper.started(id));
+      case 'answers':
+        if (paper.handedIn) return handedIn;
+        final question = int.parse(request.url.pathSegments[5]);
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final answer = body['answer'] as num?;
+        final before = paper.answers[question];
+        if (before != null && before != answer) {
+          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+        }
+        paper.arrived.add((question, body['secondsLeft'] as int));
+        if (answer == null) {
+          paper.skipped.add(question);
+        } else {
+          paper.answers[question] = answer;
+        }
+        return _json(200, {'ok': true});
+      default:
+        paper.handedIn = true;
+        paper.handedInAt = (jsonDecode(request.body) as Map<String, dynamic>)['secondsLeft'] as int;
+        return _json(200, paper.marks(id));
     }
   }
 
   http.Response _login(Map<String, dynamic> body) {
     loginCalls += 1;
-    final student = students
-        .where((s) => s.rollNumber == body['rollNumber'] && s.password == body['password'])
-        .firstOrNull;
-    if (student == null) {
+    final student = students.where((s) => s.rollNumber == body['rollNumber']).firstOrNull;
+    final right = student?.password == body['password'];
+    if (student != null && !right && student.wrongTries < 5) student.wrongTries += 1;
+    if (student != null && student.wrongTries >= 5) {
+      return _jsonError(
+        423,
+        ApiErrorCodes.locked,
+        'Too many wrong tries. You can try again in 15 minutes.',
+        {'retryAfterSeconds': 900},
+      );
+    }
+    if (student == null || !right) {
       return _jsonError(
         401,
         ApiErrorCodes.wrongLogin,
         "That roll number and password don't match. Check them and try again.",
       );
     }
+    student.wrongTries = 0;
     if (student.archived) return _archived();
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }

@@ -1,5 +1,7 @@
-// AOS26: Log in (L-1, L-2, L-4). The server decides every answer; the view
+// AOS26: Log in (L-1 to L-4). The server decides every answer; the view
 // model only checks for empty fields first and keeps the last answer.
+
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
@@ -33,6 +35,17 @@ class LoginViewModel extends ChangeNotifier {
   /// Both boxes get a red edge (L-2).
   bool get wrongLogin => login.apiError?.code == ApiErrorCodes.wrongLogin;
 
+  /// 5 wrong passwords in a row: Log in is greyed out until the wait is over
+  /// or the family types something else (a brother or sister can log in).
+  bool get locked => login.apiError?.code == ApiErrorCodes.locked;
+  Timer? _unlock;
+
+  /// Shows Log in again: the wait is over, or something was typed. The server
+  /// still decides if the login is locked.
+  void clearLock() {
+    if (locked) login.clearResult();
+  }
+
   Future<Result<void>> _login(Credentials c) async {
     _endedMessage = null;
     final rollNumber = c.rollNumber.trim();
@@ -46,11 +59,17 @@ class LoginViewModel extends ChangeNotifier {
         ApiException.invalid(field: 'password', message: 'Enter your password.'),
       );
     }
-    return _auth.login(rollNumber: rollNumber, password: c.password);
+    final result = await _auth.login(rollNumber: rollNumber, password: c.password);
+    if (result case Failure(error: ApiException(:final retryAfter?))) {
+      _unlock?.cancel();
+      _unlock = Timer(retryAfter, clearLock);
+    }
+    return result;
   }
 
   @override
   void dispose() {
+    _unlock?.cancel();
     login.dispose();
     super.dispose();
   }

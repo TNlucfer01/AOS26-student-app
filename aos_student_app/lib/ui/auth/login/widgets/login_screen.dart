@@ -1,5 +1,5 @@
-// AOS26: Log in (L-1), with the red box for a login that doesn't match (L-2)
-// or that the academy archived (L-4). A family that lost the password asks
+// AOS26: Log in (L-1), with the red box for a login that doesn't match (L-2),
+// is locked (L-3) or that the academy archived (L-4). A family that lost the password asks
 // their academy: the app has no password screen (SD-7).
 
 import 'package:material_ui/material_ui.dart';
@@ -30,8 +30,11 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _logIn() =>
-      widget.viewModel.login.execute((rollNumber: _rollNumber.text, password: _password.text));
+  void _logIn() {
+    // The keyboard's Done key gets here too.
+    if (widget.viewModel.locked) return;
+    widget.viewModel.login.execute((rollNumber: _rollNumber.text, password: _password.text));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           key: const Key('login-roll-number'),
           controller: _rollNumber,
+          onChanged: (_) => viewModel.clearLock(),
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
@@ -97,6 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           key: const Key('login-password'),
           controller: _password,
+          onChanged: (_) => viewModel.clearLock(),
           obscureText: !_showPassword,
           autocorrect: false,
           enableSuggestions: false,
@@ -117,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: AppSizes.space5),
         FilledButton(
           key: const Key('login-submit'),
-          onPressed: viewModel.login.running ? null : _logIn,
+          onPressed: viewModel.login.running || viewModel.locked ? null : _logIn,
           child: BusyLabel(busy: viewModel.login.running, label: 'Log in'),
         ),
         const SizedBox(height: AppSizes.space6),

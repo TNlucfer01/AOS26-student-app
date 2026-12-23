@@ -1,4 +1,4 @@
-// AOS26: logging in and out (L-1, L-2, L-4, ticket #3), the whole app on the
+// AOS26: logging in and out (L-1 to L-4, tickets #3 and #5), the whole app on the
 // fake server (seam 2).
 
 import 'package:aos_student_app/ui/core/themes/app_theme.dart';
@@ -18,12 +18,12 @@ void main() {
   testWidgets('the right login opens Home, and the app opens on Home next time', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
+    expect(find.text('Hi, Anu'), findsOneWidget);
     expect(find.text('Level 2'), findsOneWidget);
     expect(find.text('Sri Abacus Academy'), findsOneWidget);
 
     await reopenStudentApp(tester, services);
-    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
+    expect(find.text('Hi, Anu'), findsOneWidget);
     expect(services.api.loginCalls, 1);
   });
 
@@ -40,6 +40,39 @@ void main() {
         expect(box.decoration!.focusedBorder!.borderSide.color, AppColors.textDanger);
       }
     }
+    expect(services.tokens.token, isNull);
+  });
+
+  testWidgets('5 wrong passwords grey out Log in until the wait is over', (tester) async {
+    bool canLogIn() =>
+        tester.widget<FilledButton>(find.byKey(const Key('login-submit'))).onPressed != null;
+    const words = 'Too many wrong tries. You can try again in 15 minutes.';
+
+    await pumpStudentApp(tester, services);
+    for (var i = 1; i <= 5; i++) {
+      expect(canLogIn(), isTrue);
+      await logIn(tester, 'AB10042', 'guess $i');
+    }
+    expect(find.text(words), findsOneWidget);
+    expect(canLogIn(), isFalse);
+
+    await tester.pump(const Duration(minutes: 15));
+    expect(find.text(words), findsNothing);
+    expect(canLogIn(), isTrue);
+
+    // Still locked on the server: the words come back. A brother can log in.
+    await logIn(tester, 'AB10042', 'anu password');
+    expect(find.text(words), findsOneWidget);
+    await logIn(tester, 'AB10043', 'ravi password');
+    expect(find.text('Hi, Ravi'), findsOneWidget);
+  });
+
+  testWidgets('a new login from the academy logs this phone out', (tester) async {
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    services.api.students.removeAt(0); // the old token no longer works
+    await reopenStudentApp(tester, services);
+    expect(find.text('Your session has ended. Please log in again.'), findsOneWidget);
     expect(services.tokens.token, isNull);
   });
 
@@ -100,22 +133,20 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     services.tokens.broken = true;
-    await tester.tap(find.byKey(const Key('logout')));
-    await tester.pumpAndSettle();
+    await logOut(tester);
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
-    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
+    expect(find.text('Hi, Anu'), findsOneWidget);
   });
 
   testWidgets('after Log out another student can log in on this phone', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    await tester.tap(find.byKey(const Key('logout')));
-    await tester.pumpAndSettle();
+    await logOut(tester);
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
     expect(services.tokens.token, isNull);
 
     await logIn(tester, 'AB10043', 'ravi password');
-    expect(find.text('Hi, Ravi Kumar'), findsOneWidget);
+    expect(find.text('Hi, Ravi'), findsOneWidget);
     expect(find.text('Level 5'), findsOneWidget);
   });
 
@@ -123,13 +154,14 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     services.api.offline = true;
+    services.lastLoaded.text = null; // nothing to show yet
     await reopenStudentApp(tester, services);
     expect(services.tokens.token, isNotNull);
 
     services.api.offline = false;
     await tester.tap(find.byKey(const Key('offline-retry')));
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
+    expect(find.text('Hi, Anu'), findsOneWidget);
   });
 
   testWidgets('login and Home fit a small phone with large text', (tester) async {
@@ -141,6 +173,6 @@ void main() {
     await pumpStudentApp(tester, services);
     await logIn(tester, 'AB10042', 'not it');
     await logInAsAnu(tester);
-    expect(find.text('Hi, Anu Kumar'), findsOneWidget);
+    expect(find.text('Hi, Anu'), findsOneWidget);
   });
 }

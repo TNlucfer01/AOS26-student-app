@@ -1,0 +1,67 @@
+// AOS26: the test's timer on a phone that slept (ticket #10).
+
+import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
+import 'package:aos_student_app/ui/take_test/view_models/take_test_viewmodel.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../testing/fakes/services/fake_api_client.dart';
+import '../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
+import '../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
+import '../../../testing/models/fake_tests.dart';
+
+void main() {
+  late FakeApiClient api;
+  late FakePaper paper;
+  late TakeTestViewModel viewModel;
+  late DateTime now;
+
+  setUp(() async {
+    api = FakeApiClient();
+    final anu = api.students.first;
+    api.session.token = 'token-${anu.id}';
+    anu.toTake = [fakeToTake(9, 'Weekly 15')];
+    const add = (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72);
+    paper = anu.papers[9] = FakePaper('Weekly 15', [add, add], secondsLeft: 300);
+    final repository = TestsRepository(
+      apiClient: api,
+      lastLoaded: FakeLastLoadedStorageService(),
+      unsentAnswers: FakeUnsentAnswersStorageService(),
+    );
+    addTearDown(repository.dispose);
+    await repository.load();
+    now = DateTime(2026, 12, 23, 17);
+    viewModel = TakeTestViewModel(testsRepository: repository, testId: 9, now: () => now);
+    addTearDown(viewModel.dispose);
+    await viewModel.start.execute();
+    api.offline = true;
+  });
+
+  Future<void> answer() async {
+    viewModel
+      ..press('7')
+      ..press('2');
+    await viewModel.save.execute();
+  }
+
+  test('time runs out while the phone sleeps offline: a new answer never counts', () async {
+    now = now.add(const Duration(minutes: 6));
+    await answer();
+    expect(viewModel.step, TakeTestStep.timeUp);
+    api.offline = false;
+    await viewModel.seeMarks.execute();
+    expect(paper.arrived, isEmpty);
+  });
+
+  test('a shorter sleep takes its time off the timer', () async {
+    now = now.add(const Duration(minutes: 2));
+    await answer();
+    expect(viewModel.secondsLeft, 180);
+    expect(viewModel.answeredCount, 1);
+  });
+
+  test('a clock set back gives no extra time', () async {
+    now = now.subtract(const Duration(hours: 1));
+    await answer();
+    expect(viewModel.secondsLeft, 300);
+  });
+}

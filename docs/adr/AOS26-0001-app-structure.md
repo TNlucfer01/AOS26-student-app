@@ -14,7 +14,7 @@ SD-3 puts the Student app in its own repo, and the spec asks for the Academy app
 aos_student_app/
   lib/
     config/          dependencies.dart (provider wiring), environment.dart (server address)
-    routing/         routes.dart, router.dart: comes with the first screen opened on top of the tabs
+    routing/         routes.dart, router.dart: the screens opened on top of the tabs
     domain/models/   app data types (Student, ...)
     data/
       services/      the outside world: api/ (HTTP client, errors, session), token storage
@@ -31,7 +31,7 @@ aos_student_app/
   tool/check.ps1     every check, the same file on the PC and on GitHub
 ```
 
-- Widgets talk only to their view model, view models only to repositories, repositories only to services. `auth_gate.dart` is the one widget that builds view models from repositories.
+- Widgets talk only to their view model, view models only to repositories, repositories only to services. `auth_gate.dart` (the first screen and the tabs) and `routing/router.dart` (screens on top) are the two places that build view models from repositories.
 - A call that can fail returns `Result<T>` and never throws to the screen. A screen action is a `Command` on its view model.
 - Screens use `AppColors`, `AppText` and `AppSizes`, never a raw colour or font size.
 - Widget tests build the whole app on `FakeApiClient`, which speaks JSON under the real `ApiClient` (seam 2).

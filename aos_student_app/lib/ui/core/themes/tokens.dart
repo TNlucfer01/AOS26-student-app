@@ -129,6 +129,55 @@ abstract final class AppText {
     color: AppColors.textPrimary,
   );
 
+  /// The biggest: a sum on one line, and the marks after a test (52/700).
+  static const huge = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 52,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// A row of an add and subtract sum (38/600). Every digit is as wide as the
+  /// others, so tens stay under tens.
+  static const sumColumn = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 38,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// The answer being typed (32/700).
+  static const answer = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// A key of the number pad (26/600).
+  static const key = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
+  /// Marks, like "46/50" (20/700).
+  static const stat = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The words in a pill (12/600).
+  static const caption = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
   static const title = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,

@@ -2,6 +2,8 @@
 // one thing has its id in the name, as in the Academy app.
 
 abstract final class Routes {
+  static const profile = '/profile';
+
   /// Take one test, from the rules to the marks, e.g. `/tests/9`.
   static String takeTest(int id) => '/tests/$id';
 

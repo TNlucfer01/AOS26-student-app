@@ -13,7 +13,12 @@ Future<void> logIn(WidgetTester tester, String rollNumber, String password) asyn
 /// Logs in as the first fake student (Anu Kumar, Level 2).
 Future<void> logInAsAnu(WidgetTester tester) => logIn(tester, 'AB10042', 'anu password');
 
-Future<void> logOut(WidgetTester tester) => tapVisible(tester, const Key('logout'));
+/// From Home, through Profile.
+Future<void> logOut(WidgetTester tester) async {
+  await tapVisible(tester, const Key('profile'));
+  await tapVisible(tester, const Key('logout'));
+  await tapVisible(tester, const Key('logout-yes'));
+}
 
 /// Scrolls to the button with [key] and taps it.
 Future<void> tapVisible(WidgetTester tester, Key key) async {

@@ -151,7 +151,7 @@ void main() {
     services.tokens.broken = true;
     await logOut(tester);
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
-    expect(find.text('Hi, Anu'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
 
   testWidgets('after Log out another student can log in on this phone', (tester) async {

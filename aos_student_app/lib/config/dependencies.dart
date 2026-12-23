@@ -11,6 +11,7 @@ import 'package:provider/single_child_widget.dart';
 import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
+import '../data/services/external_link_service.dart';
 import '../data/services/last_loaded_storage_service.dart';
 import '../data/services/phone_key_storage_service.dart';
 import '../data/services/token_storage_service.dart';
@@ -23,6 +24,7 @@ List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
   Provider<LastLoadedStorageService>(create: (_) => SecureLastLoadedStorageService()),
   Provider<PhoneKeyStorageService>(create: (_) => SecurePhoneKeyStorageService()),
   Provider<UnsentAnswersStorageService>(create: (_) => SecureUnsentAnswersStorageService()),
+  Provider<ExternalLinkService>(create: (_) => UrlLauncherLinkService()),
 ];
 
 /// Repositories, built from whichever services are provided above them.

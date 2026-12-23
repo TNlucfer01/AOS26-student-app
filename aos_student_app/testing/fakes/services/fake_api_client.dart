@@ -229,5 +229,7 @@ class FakeApiClient extends ApiClient {
     'level': s.level,
     'levelName': 'Level ${s.level}',
     'academyName': 'Sri Abacus Academy',
+    'academyPhone': '9876543210',
+    'academyWhatsapp': '9000012345',
   };
 }

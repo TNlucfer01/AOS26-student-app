@@ -25,6 +25,12 @@ abstract final class AppTheme {
     foregroundColor: AppColors.textBrandStrong,
   );
 
+  /// An outlined button in red: Log out.
+  static final dangerButton = OutlinedButton.styleFrom(
+    foregroundColor: AppColors.textDanger,
+    backgroundColor: AppColors.bgSurface,
+  );
+
   /// The only theme: light (D-45).
   static ThemeData light() {
     const scheme = ColorScheme(

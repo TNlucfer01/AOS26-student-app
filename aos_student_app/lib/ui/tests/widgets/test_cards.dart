@@ -9,27 +9,37 @@ import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
+import '../view_models/tests_viewmodel.dart';
+import 'running_test_card.dart';
+
+/// Opens [test]. Coming back loads again: it may be running now.
+Future<void> openTest(BuildContext context, TestsViewModel viewModel, TestToTake test) async {
+  await Navigator.pushNamed(context, Routes.takeTest(test.id));
+  if (context.mounted) await viewModel.load.execute();
+}
 
 class TestToTakeCard extends StatelessWidget {
-  const TestToTakeCard(this.test, {super.key, required this.offline, this.first = true});
+  const TestToTakeCard(this.test, {super.key, required this.viewModel, this.first = true});
 
   final TestToTake test;
 
-  /// A test can only start with internet (H-5).
-  final bool offline;
+  final TestsViewModel viewModel;
 
   /// The one to take first has the strong button.
   final bool first;
 
   @override
   Widget build(BuildContext context) {
+    if (test.running) return RunningTestCard(test, viewModel: viewModel);
+    // A test can only start with internet (H-5).
+    final offline = viewModel.offline;
     final endsAt = test.endsAt;
     final today = endsAt != null && isSameDay(endsAt, DateTime.now());
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TitleRow(
+          TitleRow(
             title: Text(test.name, style: AppText.heading),
             end: endsAt == null
                 ? null
@@ -56,9 +66,7 @@ class TestToTakeCard extends StatelessWidget {
                     backgroundColor: AppColors.bgBrandMuted,
                     foregroundColor: AppColors.textBrandStrong,
                   ),
-            onPressed: offline
-                ? null
-                : () => Navigator.pushNamed(context, Routes.takeTest(test.id)),
+            onPressed: offline ? null : () => openTest(context, viewModel, test),
             child: Text(offline ? "Start when you're online" : 'Start test'),
           ),
         ],
@@ -78,7 +86,7 @@ class FinishedTestRow extends StatelessWidget {
     final seconds = test.timeTakenSeconds;
     return Padding(
       padding: const EdgeInsets.all(AppSizes.space4),
-      child: _TitleRow(
+      child: TitleRow(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -110,8 +118,8 @@ class FinishedTestRow extends StatelessWidget {
 
 /// A title with something at its end, which moves under it when the letters
 /// are too big for one line.
-class _TitleRow extends StatelessWidget {
-  const _TitleRow({required this.title, this.end});
+class TitleRow extends StatelessWidget {
+  const TitleRow({super.key, required this.title, this.end});
 
   final Widget title;
   final Widget? end;

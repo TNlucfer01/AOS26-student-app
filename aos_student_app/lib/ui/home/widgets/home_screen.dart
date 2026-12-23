@@ -36,7 +36,7 @@ class HomeScreen extends StatelessWidget {
     final last = tests.lastResult;
     return [
       if (next != null)
-        TestToTakeCard(next, offline: viewModel.offline)
+        TestToTakeCard(next, viewModel: viewModel)
       else
         const EmptyState(
           icon: Icons.assignment_outlined,

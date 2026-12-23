@@ -3,7 +3,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../view_models/take_test_viewmodel.dart';
+import 'continue_page.dart';
 import 'last_page.dart';
+import 'leave_panel.dart';
 import 'marks_page.dart';
 import 'question_page.dart';
 import 'rules_page.dart';
@@ -48,13 +50,27 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
         viewModel.handIn,
         viewModel.seeMarks,
       ]),
-      builder: (context, _) => switch (viewModel.step) {
-        TakeTestStep.rules => RulesPage(viewModel: viewModel),
-        TakeTestStep.question => QuestionPage(viewModel: viewModel),
-        TakeTestStep.last => LastPage(viewModel: viewModel),
-        TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
-        TakeTestStep.marks => MarksPage(viewModel: viewModel),
-      },
+      builder: (context, _) => PopScope(
+        canPop: !viewModel.running,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) viewModel.back();
+        },
+        child: Stack(
+          children: [
+            _page(viewModel),
+            if (viewModel.askingToLeave) LeavePanel(viewModel: viewModel),
+          ],
+        ),
+      ),
     );
   }
+
+  Widget _page(TakeTestViewModel viewModel) => switch (viewModel.step) {
+    TakeTestStep.rules when viewModel.continuing => ContinuePage(viewModel: viewModel),
+    TakeTestStep.rules => RulesPage(viewModel: viewModel),
+    TakeTestStep.question => QuestionPage(viewModel: viewModel),
+    TakeTestStep.last => LastPage(viewModel: viewModel),
+    TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
+    TakeTestStep.marks => MarksPage(viewModel: viewModel),
+  };
 }

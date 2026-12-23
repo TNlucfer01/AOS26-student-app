@@ -56,3 +56,27 @@ Future<void> press(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
   await settle(tester);
 }
+
+/// Presses Continue test for test [id] on Home, which counts down, so
+/// pumpAndSettle can't be used.
+Future<void> continueTest(WidgetTester tester, int id) async {
+  await tester.tap(find.byKey(Key('continue-test-$id')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await settle(tester);
+}
+
+/// The phone's back button.
+Future<void> pressBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await settle(tester);
+}
+
+/// The phone's back button, then Leave.
+Future<void> leaveTest(WidgetTester tester) async {
+  await pressBack(tester);
+  await tester.tap(find.byKey(const Key('leave')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await settle(tester);
+}

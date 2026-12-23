@@ -1,17 +1,23 @@
-// AOS26: a clock and the time left, on every page while a test runs.
+// AOS26: a clock and the time left, wherever a running test shows.
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/dates.dart';
-import '../../core/themes/app_theme.dart';
+import '../themes/app_theme.dart';
 
 class TimeLeft extends StatelessWidget {
-  const TimeLeft(this.seconds, {super.key, this.words = ''});
+  const TimeLeft(
+    this.seconds, {
+    super.key,
+    this.words = '',
+    this.colour = AppColors.textBrandStrong,
+  });
 
   final int seconds;
 
   /// After the time, such as " left".
   final String words;
+  final Color colour;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -20,12 +26,12 @@ class TimeLeft extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.schedule, size: 20, color: AppColors.textBrandStrong),
+        Icon(Icons.schedule, size: 20, color: colour),
         const SizedBox(width: AppSizes.space2),
         Text(
           '${formatMinutesSeconds(seconds)}$words',
           style: AppText.heading.copyWith(
-            color: AppColors.textBrandStrong,
+            color: colour,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

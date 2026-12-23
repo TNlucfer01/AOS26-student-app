@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
+import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'page_with_button.dart';
 import 'skipped_sums.dart';
-import 'time_left.dart';
 
 class LastPage extends StatelessWidget {
   const LastPage({super.key, required this.viewModel});

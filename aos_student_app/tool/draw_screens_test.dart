@@ -127,6 +127,18 @@ void main() {
     await press(tester, 'close-skipped');
     await answerSum(tester, '79');
     await draw('S-8');
+    await pressBack(tester);
+    await press(tester, 'stay');
+    await press(tester, 'skipped-12');
+    await pressBack(tester);
+    await draw('T-8');
+    await tester.tap(find.byKey(const Key('leave')));
+    await tester.pumpAndSettle();
+    anu.papers[1]!
+      ..skipped.remove(12)
+      ..secondsLeft = 380;
+    await reopenStudentApp(tester, services);
+    await draw('H-2');
     final level8 = FakePaper('Weekly 15', [
       (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
     ], level: 8)..timeUp = true;

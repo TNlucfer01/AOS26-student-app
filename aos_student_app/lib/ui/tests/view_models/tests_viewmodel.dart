@@ -1,6 +1,8 @@
 // AOS26: the Tests tab (T-1, T-2). Home builds on it, because it shows the
 // same tests in the same states: loading, offline, failed or loaded.
 
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/tests/tests_repository.dart';
@@ -37,6 +39,12 @@ class TestsViewModel extends ChangeNotifier {
     ApiException(code: ApiErrorCodes.offline) => true,
     _ => false,
   };
+
+  /// The time left of a running test: what the server said, less the time since.
+  int secondsLeftOf(TestToTake test) {
+    final since = DateTime.now().difference(loadedAt ?? DateTime.now()).inSeconds;
+    return max(0, test.secondsLeft! - max(0, since));
+  }
 
   @override
   void dispose() {

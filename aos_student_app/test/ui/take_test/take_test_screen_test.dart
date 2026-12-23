@@ -129,8 +129,7 @@ void main() {
     await start(tester);
     await press(tester, 'skip');
     await press(tester, 'skipped');
-    await tester.binding.handlePopRoute();
-    await settle(tester);
+    await pressBack(tester);
     expect(find.text('Skipped sums'), findsNothing);
     expect(find.text('2 of 2'), findsOneWidget);
 
@@ -188,7 +187,7 @@ void main() {
     await press(tester, 'skip');
     await answerSum(tester, '238');
     await reopenStudentApp(tester, services);
-    await startTest(tester, 9);
+    await continueTest(tester, 9);
     expect(find.text('3 of 3'), findsOneWidget);
     expect(find.text('Skipped 1'), findsOneWidget);
   });
@@ -215,17 +214,55 @@ void main() {
     expect(find.text('12 of 13'), findsOneWidget);
   });
 
-  testWidgets('leaving and starting again goes on where it was', (tester) async {
+  testWidgets('leaving asks first, and Continue goes on where it was', (tester) async {
+    final paper = givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    await answerSum(tester, '72');
+    await press(tester, 'skip');
+
+    await pressBack(tester);
+    expect(find.text('Leave the test?'), findsOneWidget);
+    expect(find.textContaining('The timer keeps running.'), findsOneWidget);
+    await press(tester, 'stay');
+    expect(find.text('Leave the test?'), findsNothing);
+    expect(find.text('3 of 3'), findsOneWidget);
+
+    paper.secondsLeft = 432;
+    await leaveTest(tester);
+    expect(find.text('You stopped at question 3 of 3. Your answers are saved.'), findsOneWidget);
+    expect(find.text('7:12 left'), findsOneWidget);
+
+    paper.secondsLeft = 400;
+    await continueTest(tester, 9);
+    expect(find.text('How it works'), findsNothing);
+    expect(find.text('3 of 3'), findsOneWidget);
+    expect(find.text('Skipped 1'), findsOneWidget);
+    expect(find.text('6:40'), findsOneWidget); // the server's time
+  });
+
+  testWidgets('Continue without internet can be tried again', (tester) async {
+    givePaper([_add, _multiply]);
+    await start(tester);
+    await reopenStudentApp(tester, services);
+    services.api.offline = true;
+    await continueTest(tester, 9);
+    expect(find.text('1 of 2'), findsNothing);
+    services.api.offline = false;
+    await press(tester, 'continue');
+    expect(find.text('1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('Continue after the time ran out shows the marks', (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);
     await answerSum(tester, '72');
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-
-    paper.secondsLeft = 432;
-    await startTest(tester, 9);
-    expect(find.text('2 of 2'), findsOneWidget);
-    expect(find.text('7:12'), findsOneWidget);
+    await reopenStudentApp(tester, services);
+    paper
+      ..handedIn = true
+      ..timeUp = true;
+    anu.toTake = [];
+    await continueTest(tester, 9);
+    expect(find.text('1/2'), findsOneWidget);
   });
 
   testWidgets('back from another app: the time comes from the server again', (tester) async {

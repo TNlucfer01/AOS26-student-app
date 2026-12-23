@@ -34,7 +34,7 @@ class TestsScreen extends StatelessWidget {
         ),
       if (toTake.isNotEmpty) const SectionTitle('To take', first: true),
       for (final (i, test) in toTake.indexed) ...[
-        TestToTakeCard(test, offline: viewModel.offline, first: i == 0),
+        TestToTakeCard(test, viewModel: viewModel, first: i == 0),
         const SizedBox(height: AppSizes.space3),
       ],
       if (finished.isNotEmpty) ...[

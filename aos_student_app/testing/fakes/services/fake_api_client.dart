@@ -89,7 +89,9 @@ class FakeApiClient extends ApiClient {
         return _json(200, {
           'student': _student(student),
           if (request.url.path.endsWith('/tests')) ...{
-            'toTake': student.toTake,
+            'toTake': [
+              for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
+            ],
             'finished': student.finished,
           },
         });

@@ -6,11 +6,11 @@ import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/bead.dart';
 import '../../core/ui/busy_label.dart';
+import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'number_pad.dart';
 import 'skipped_sums.dart';
 import 'sum_view.dart';
-import 'time_left.dart';
 
 class QuestionPage extends StatelessWidget {
   const QuestionPage({super.key, required this.viewModel});
@@ -105,22 +105,15 @@ class QuestionPage extends StatelessWidget {
         ),
       ),
     );
-    // The phone's back button closes the panel first, not the test.
-    return PopScope(
-      canPop: !viewModel.showingSkipped,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) viewModel.showSkipped(false);
-      },
-      // The sum, the pad and the button must all fit without scrolling, so very
-      // large letters grow only a little here. The numbers are big already.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: Stack(
-          children: [
-            page,
-            if (viewModel.showingSkipped) SkippedPanel(viewModel: viewModel),
-          ],
-        ),
+    // The sum, the pad and the button must all fit without scrolling, so very
+    // large letters grow only a little here. The numbers are big already.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Stack(
+        children: [
+          page,
+          if (viewModel.showingSkipped) SkippedPanel(viewModel: viewModel),
+        ],
       ),
     );
   }

@@ -13,6 +13,8 @@ Map<String, dynamic> fakeToTake(
   'minutes': minutes,
   'endsAt': DateTime.now().toUtc().add(endsIn).toIso8601String(),
   'deadline': null,
+  'secondsLeft': null,
+  'nextQuestion': null,
 };
 
 Map<String, dynamic> fakeFinished(
@@ -61,6 +63,16 @@ class FakePaper {
   /// Handed in: by the student, or by the clock.
   bool handedIn = false;
   bool timeUp = false;
+
+  /// What the list of tests says once it was started.
+  Map<String, dynamic>? get running {
+    if (starts == 0) return null;
+    final next = [
+      for (var n = 1; n <= questions.length; n++)
+        if (!answers.containsKey(n) && !skipped.contains(n)) n,
+    ];
+    return {'secondsLeft': secondsLeft, 'nextQuestion': next.firstOrNull};
+  }
 
   Map<String, dynamic> started(int id) => {
     'test': {'id': id, 'name': name, 'level': level, 'secondsLeft': secondsLeft},

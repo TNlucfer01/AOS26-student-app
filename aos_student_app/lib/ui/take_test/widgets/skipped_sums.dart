@@ -4,14 +4,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
+import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'time_left.dart';
+import 'bottom_panel.dart';
 
 /// Where leaving a Skipped sum goes: a sum, or the last page.
 String backToWords(int? number) => number == null ? 'Go back' : 'Back to sum $number';
 
-/// Part of the page, not a separate sheet, so its timer runs on and it closes
-/// with the page when the time is up.
 class SkippedPanel extends StatelessWidget {
   const SkippedPanel({super.key, required this.viewModel});
 
@@ -20,53 +19,26 @@ class SkippedPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void close() => viewModel.showSkipped(false);
-    return BlockSemantics(
-      child: Stack(
+    return BottomPanel(
+      onClose: close,
+      title: Row(
         children: [
-          ModalBarrier(color: AppColors.bgNavy.withValues(alpha: 0.55), onDismiss: close),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Material(
-              color: AppColors.bgSurface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLarge)),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSizes.space4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(child: Text('Skipped sums', style: AppText.title)),
-                          TimeLeft(viewModel.secondsLeft),
-                        ],
-                      ),
-                      const SizedBox(height: AppSizes.space2),
-                      const Text('Press a number to answer it.', style: AppText.secondary),
-                      const SizedBox(height: AppSizes.space3),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: SkippedNumbers(
-                            viewModel.skippedNumbers,
-                            onOpen: viewModel.openSkipped,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSizes.space3),
-                      OutlinedButton(
-                        key: const Key('close-skipped'),
-                        onPressed: close,
-                        child: Text(backToWords(viewModel.questionNumber)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const Expanded(child: Text('Skipped sums', style: AppText.title)),
+          TimeLeft(viewModel.secondsLeft),
         ],
       ),
+      body: [
+        const Text('Press a number to answer it.', style: AppText.secondary),
+        const SizedBox(height: AppSizes.space3),
+        SkippedNumbers(viewModel.skippedNumbers, onOpen: viewModel.openSkipped),
+      ],
+      buttons: [
+        OutlinedButton(
+          key: const Key('close-skipped'),
+          onPressed: close,
+          child: Text(backToWords(viewModel.questionNumber)),
+        ),
+      ],
     );
   }
 }

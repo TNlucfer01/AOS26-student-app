@@ -28,6 +28,7 @@ class TakeTestViewModel extends ChangeNotifier {
       () async => _justMoved && _step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
     );
     seeMarks = Command0<void>(_seeMarks);
+    if (continuing) start.execute();
   }
 
   final TestsRepository _repository;
@@ -48,6 +49,9 @@ class TakeTestViewModel extends ChangeNotifier {
 
   TakeTestStep _step = TakeTestStep.rules;
   TakeTestStep get step => _step;
+
+  /// It was running already, so it opens without the rules.
+  bool get continuing => test?.running ?? false;
 
   /// A sum is open, or all are done and it is not handed in yet.
   bool get running => _step == TakeTestStep.question || _step == TakeTestStep.last;
@@ -187,6 +191,18 @@ class TakeTestViewModel extends ChangeNotifier {
     _index = index;
     _onQuestion.start();
   }
+
+  /// "Leave the test?" is open (T-8).
+  bool _askingToLeave = false;
+  bool get askingToLeave => _askingToLeave && running;
+
+  void askToLeave(bool ask) {
+    _askingToLeave = ask;
+    notifyListeners();
+  }
+
+  /// The phone's back button: closes the panel that is open, or asks to leave.
+  void back() => showingSkipped ? showSkipped(false) : askToLeave(!askingToLeave);
 
   /// Opens or closes the panel with the Skipped sums.
   void showSkipped(bool show) {

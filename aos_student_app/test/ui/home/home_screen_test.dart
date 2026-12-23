@@ -128,4 +128,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Level 3'), findsOneWidget);
   });
+
+  testWidgets('a running test ends on Home: the marks take its place', (tester) async {
+    anu.toTake = [
+      {...fakeToTake(1, 'Weekly 15'), 'secondsLeft': 0, 'nextQuestion': 18},
+    ];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.text('0:00 left'), findsOneWidget);
+    anu
+      ..toTake = []
+      ..finished = [fakeFinished(1, 'Weekly 15', score: 17)];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('0:00 left'), findsNothing);
+    expect(find.text('17/50'), findsOneWidget);
+  });
 }

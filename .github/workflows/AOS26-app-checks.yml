@@ -26,3 +26,24 @@ jobs:
       # Guardrails, format, analyze and widget tests, as on your PC.
       - run: ./tool/check.ps1
         shell: pwsh
+
+  # A test APK to download from the run's page (Artifacts). Signed with a
+  # throwaway debug key, so never give it to families: docs/AOS26-release.md.
+  test-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aos_student_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3 # the same as in checks
+          cache: true
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AOS26-student-test-apk
+          path: aos_student_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

@@ -7,9 +7,7 @@ Future<void> logIn(WidgetTester tester, String rollNumber, String password) asyn
   await tester.enterText(find.byKey(const Key('login-roll-number')), rollNumber);
   await tester.enterText(find.byKey(const Key('login-password')), password);
   await tester.pump(); // typing can bring a greyed-out Log in back
-  await tester.ensureVisible(find.byKey(const Key('login-submit')));
-  await tester.tap(find.byKey(const Key('login-submit')));
-  await tester.pumpAndSettle();
+  await tapVisible(tester, const Key('login-submit'));
 }
 
 /// Logs in as the first fake student (Anu Kumar, Level 2).
@@ -53,6 +51,8 @@ Future<void> settle(WidgetTester tester) async {
 /// Presses the button with [key] while a test runs, slower than a double tap.
 Future<void> press(WidgetTester tester, String key) async {
   await tester.pump(const Duration(milliseconds: 400));
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pump();
   await tester.tap(find.byKey(Key(key)));
   await settle(tester);
 }

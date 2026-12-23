@@ -31,5 +31,19 @@ class AppUpdateRepository extends ChangeNotifier {
   }
 
   /// False when no app on the phone can open it.
-  Future<bool> openDownloadPage() async => _links.open(downloadPage!);
+  Future<bool> open(Uri page) => _links.open(page);
+
+  bool _disposed = false;
+
+  /// The check may still be on its way when the app closes.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }

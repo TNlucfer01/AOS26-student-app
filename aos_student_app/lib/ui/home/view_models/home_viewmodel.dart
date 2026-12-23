@@ -1,6 +1,8 @@
 // AOS26: Home (H-1, H-4 to H-7): the test to take, the last result, the Level
 // and whether a new version of the app is ready.
 
+import 'dart:async';
+
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/services/api/api_exception.dart';
@@ -17,9 +19,7 @@ class HomeViewModel extends TestsViewModel {
   }) : _atLogin = authRepository.student!,
        _update = appUpdateRepository {
     download = Command0<void>(_download);
-    _update
-      ..addListener(notifyListeners)
-      ..check();
+    _update.addListener(notifyListeners);
   }
 
   final AppUpdateRepository _update;
@@ -27,20 +27,23 @@ class HomeViewModel extends TestsViewModel {
 
   Student get student => tests?.student ?? _atLogin;
 
-  bool get newVersionReady => _update.downloadPage != null;
+  @override
+  Future<Result<void>> loadPage() {
+    unawaited(_update.check());
+    return super.loadPage();
+  }
+
+  /// Not while a test runs: its timer goes on during a download.
+  bool get newVersionReady =>
+      _update.downloadPage != null && !(tests?.toTake.any((t) => t.running) ?? false);
 
   /// Opens the page to download the new version from.
   late final Command0<void> download;
 
   Future<Result<void>> _download() async {
-    if (await _update.openDownloadPage()) return const Result.ok(null);
-    return Result.failure(
-      ApiException(
-        status: 0,
-        code: 'CANT_OPEN',
-        message: "That didn't open. In your browser, go to ${_update.downloadPage}",
-      ),
-    );
+    final page = _update.downloadPage!;
+    if (await _update.open(page)) return const Result.ok(null);
+    return Result.failure(ApiException.cantOpenLink(instead: 'In your browser, go to $page'));
   }
 
   @override

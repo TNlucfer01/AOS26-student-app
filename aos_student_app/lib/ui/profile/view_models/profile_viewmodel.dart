@@ -56,11 +56,7 @@ class ProfileViewModel extends ChangeNotifier {
     whatsapp.clearResult();
     if (await _auth.openLink(link)) return const Result.ok(null);
     return Result.failure(
-      ApiException(
-        status: 0,
-        code: 'CANT_OPEN',
-        message: "That didn't open. The academy's number is ${formatPhone(number)}.",
-      ),
+      ApiException.cantOpenLink(instead: "The academy's number is ${formatPhone(number)}."),
     );
   }
 

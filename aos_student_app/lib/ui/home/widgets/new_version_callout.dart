@@ -26,7 +26,10 @@ class NewVersionCallout extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('A new version is ready', style: AppText.label),
+              Semantics(
+                liveRegion: true,
+                child: const Text('A new version is ready', style: AppText.label),
+              ),
               const SizedBox(height: AppSizes.space3),
               OutlinedButton(
                 key: const Key('download-new-version'),

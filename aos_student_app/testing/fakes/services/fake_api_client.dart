@@ -93,18 +93,11 @@ class FakeApiClient extends ApiClient {
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':
         return _login(jsonDecode(request.body) as Map<String, dynamic>);
-      case 'GET /api/student/app-version':
-        if (newestVersionBroken) {
-          return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-        }
-        return _json(200, {
-          'newest': newestVersion == null
-              ? null
-              : {'version': newestVersion, 'downloadUrl': 'https://fake.test/app'},
-        });
+      case 'GET /api/student/app-version' when newestVersionBroken:
+        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/tests' when testsBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-      case 'GET /api/student/auth/me' || 'GET /api/student/tests':
+      case 'GET /api/student/auth/me' || 'GET /api/student/tests' || 'GET /api/student/app-version':
         final token = request.headers['Authorization'];
         final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
         if (student == null) {
@@ -115,6 +108,14 @@ class FakeApiClient extends ApiClient {
           );
         }
         if (_stopped(student) case final refusal?) return refusal;
+        if (request.url.path.endsWith('/app-version')) {
+          if (student.loginPaused) return _onlyRunningTest();
+          return _json(200, {
+            'newest': newestVersion == null
+                ? null
+                : {'version': newestVersion, 'downloadUrl': 'https://fake.test/app'},
+          });
+        }
         return _json(200, {
           'student': _student(student),
           if (request.url.path.endsWith('/tests')) ...{
@@ -218,12 +219,14 @@ class FakeApiClient extends ApiClient {
     if (!student.loginPaused) return null;
     if (student.papers.values.every((p) => p.starts == 0)) return _paused();
     if (paper == null || paper.starts > 0) return null;
-    return _jsonError(
-      403,
-      'ONLY_RUNNING_TEST',
-      "Your academy's login is paused. You can only finish the test you started.",
-    );
+    return _onlyRunningTest();
   }
+
+  http.Response _onlyRunningTest() => _jsonError(
+    403,
+    'ONLY_RUNNING_TEST',
+    "Your academy's login is paused. You can only finish the test you started.",
+  );
 
   http.Response _paused() => _jsonError(
     403,

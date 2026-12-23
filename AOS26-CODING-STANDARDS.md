@@ -21,6 +21,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Server answers
 
 - **Only the server's own words mean saved.** Check a field in the reply, not only status 200: a Wi-Fi login page also answers 200. (#10)
+- **An installed app can't be corrected.** Families may keep a version for years. Where a person types a server setting the app reads, accept every sensible way to type it, and test those. (#15 newest version)
 
 ## Fakes
 

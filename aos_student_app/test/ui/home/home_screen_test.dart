@@ -178,7 +178,7 @@ void main() {
       expect(find.text(message), findsOneWidget);
     });
 
-    testWidgets('never during a test, only back on Home', (tester) async {
+    testWidgets('never while a test runs, also not on Home', (tester) async {
       anu
         ..toTake = [fakeToTake(1, 'Weekly 15')]
         ..papers[1] = FakePaper('Weekly 15', [
@@ -192,6 +192,11 @@ void main() {
       expect(find.byKey(const Key('sum')), findsOneWidget);
       expect(find.text(message), findsNothing);
       await leaveTest(tester);
+      expect(find.byKey(const Key('continue-test-1')), findsOneWidget);
+      expect(find.text(message), findsNothing);
+
+      anu.toTake = [];
+      await comeBack(tester);
       expect(find.text(message), findsOneWidget);
     });
 
@@ -203,6 +208,14 @@ void main() {
       expect(find.text('Weekly 15'), findsOneWidget);
       expect(find.text(message), findsNothing);
       expect(find.textContaining('went wrong'), findsNothing);
+
+      // Pulling down asks again.
+      services.api
+        ..newestVersionBroken = false
+        ..newestVersion = '99.0.0';
+      await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
     });
   });
 }

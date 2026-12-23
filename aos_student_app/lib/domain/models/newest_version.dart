@@ -20,17 +20,21 @@ class NewestVersion {
     return false;
   }
 
+  /// Also reads "v1.2.0", "1.2" and pubspec.yaml's "1.2.0+3": an installed app
+  /// can't be changed any more when someone types it differently.
   static List<int>? _numbers(String version) {
-    final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version.trim());
-    return match == null ? null : [for (var i = 1; i <= 3; i++) int.parse(match.group(i)!)];
+    final match = RegExp(r'^v?(\d+)\.(\d+)(?:\.(\d+))?(?:\+\d+)?$').firstMatch(version.trim());
+    return match == null ? null : [for (var i = 1; i <= 3; i++) int.parse(match.group(i) ?? '0')];
   }
 
-  /// Null when the server has nothing to tell.
+  /// Null when the server has nothing to tell. Throws when the answer isn't
+  /// our server's, such as a Wi-Fi login page.
   static NewestVersion? fromJson(Map<String, dynamic> json) => switch (json['newest']) {
     {'version': final String version, 'downloadUrl': final String url} => NewestVersion(
       version: version,
       downloadUrl: Uri.parse(url),
     ),
-    _ => null,
+    null when json.containsKey('newest') => null,
+    _ => throw const FormatException('No newest version in the answer'),
   };
 }

@@ -5,7 +5,7 @@
 
 abstract final class Environment {
   /// This app's version. Change it together with `version:` in pubspec.yaml
-  /// (environment_test.dart checks it).
+  /// (environment_test.dart checks it), and don't build with --build-name.
   static const appVersion = '0.1.0';
 
   /// Production: the shared server on Render (aos26-api).

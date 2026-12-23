@@ -13,10 +13,15 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Pages that wait for something
 
 - **A page that says "shows here later" asks again by itself.** Load again when the family comes back to the app, and on pulling down. (#12 right answers)
+- **"This may be old" comes from the repository.** A page's own Command doesn't know that another load worked or failed. (#18)
 
 ## Buttons that can't be undone
 
-- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. (#8)
+- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. A page opened on top counts too. (#8, #18 Start test)
+
+## One thing, two doors
+
+- **A second way to open something keeps every rule of the first.** Read the first button's code and list when it is off, what it says, and what it does on coming back. (#18: a message opened tests that Home keeps shut)
 
 ## Server answers
 

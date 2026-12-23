@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/message.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/callout.dart';
 import '../../core/ui/empty_state.dart';
@@ -29,7 +28,7 @@ class MessagesScreen extends StatelessWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              if (viewModel.load.failed) _NotNewest(offline: viewModel.load.offline),
+              if (viewModel.failed) _NotNewest(offline: viewModel.offline),
               if (messages.isEmpty)
                 const EmptyState(
                   icon: Icons.mail_outline,

@@ -2,6 +2,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/message.dart';
+import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/load_view.dart';
@@ -13,6 +15,15 @@ class MessageScreen extends StatelessWidget {
   const MessageScreen({super.key, required this.viewModel});
 
   final MessageViewModel viewModel;
+
+  Future<void> _open(BuildContext context, MessageLink link, Message message) async {
+    await Navigator.pushNamed(context, switch (link) {
+      MessageLink.openTest || MessageLink.continueTest => Routes.takeTest(message.testId!),
+      MessageLink.marks => Routes.marks(message.testId!),
+      MessageLink.level => Routes.profile,
+    });
+    if (context.mounted) await viewModel.reloadTests();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -30,8 +41,13 @@ class MessageScreen extends StatelessWidget {
         button: switch ((viewModel.link, viewModel.noLinkReason)) {
           (final link?, _) => FilledButton(
             key: const Key('message-open'),
-            onPressed: () => Navigator.pushNamed(context, link.route),
-            child: Text(link.label),
+            onPressed: () => _open(context, link, message),
+            child: Text(switch (link) {
+              MessageLink.openTest => 'Open test',
+              MessageLink.continueTest => 'Continue test',
+              MessageLink.marks => 'See marks',
+              MessageLink.level => 'See your Level',
+            }),
           ),
           (_, final reason?) => Text(reason, style: AppText.secondary, textAlign: TextAlign.center),
           _ => const SizedBox.shrink(),

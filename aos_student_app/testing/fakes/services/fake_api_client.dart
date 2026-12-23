@@ -148,6 +148,9 @@ class FakeApiClient extends ApiClient {
     if (student.loginPaused) return _onlyRunningTest();
     if (request.method == 'GET') return _json(200, {'messages': student.messages});
     final id = int.parse(request.url.pathSegments[3]);
+    if (student.messages.every((m) => m['id'] != id)) {
+      return _jsonError(404, 'NOT_FOUND', 'No such message.');
+    }
     student.messages = [
       for (final m in student.messages) m['id'] == id ? {...m, 'seen': true} : m,
     ];

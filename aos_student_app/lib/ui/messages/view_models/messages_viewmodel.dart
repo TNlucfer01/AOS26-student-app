@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/messages/messages_repository.dart';
+import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/message.dart';
 import '../../../utils/command.dart';
 
@@ -19,6 +20,15 @@ class MessagesViewModel extends ChangeNotifier {
 
   /// Newest first; null before the first load.
   List<Message>? get messages => _repository.messages;
+
+  /// The last load failed, so there may be newer ones.
+  bool get failed => _repository.problem != null;
+
+  /// It failed because the server can't be reached.
+  bool get offline => switch (_repository.problem) {
+    ApiException(code: ApiErrorCodes.offline) => true,
+    _ => false,
+  };
 
   bool isNew(Message message) => _repository.isNew(message);
 

@@ -18,7 +18,8 @@ class MessagesRepository extends ChangeNotifier {
   final ApiClient _api;
   final ApiSession _session;
 
-  List<Message> _messages = const [];
+  List<Message>? _messages;
+  Exception? _problem;
 
   /// Opened on this phone, whether the server knows it yet or not.
   final Set<int> _opened = {};
@@ -28,7 +29,11 @@ class MessagesRepository extends ChangeNotifier {
   String? _owner;
 
   /// Newest first; null before the first load.
-  List<Message>? get messages => _owner != null && _owner == _session.token ? _messages : null;
+  List<Message>? get messages => _mine ? _messages : null;
+  bool get _mine => _owner != null && _owner == _session.token;
+
+  /// Why the last load failed, or null if it worked.
+  Exception? get problem => _mine ? _problem : null;
 
   Message? find(int id) => messages?.where((m) => m.id == id).firstOrNull;
 
@@ -36,17 +41,38 @@ class MessagesRepository extends ChangeNotifier {
 
   int get newCount => messages?.where(isNew).length ?? 0;
 
-  Future<Result<void>> load() async {
+  Future<Result<void>>? _loading;
+  String? _loadingFor;
+
+  /// Asks the server. Home and Messages may both ask at once: one call
+  /// answers both, so an older answer never replaces a newer one.
+  Future<Result<void>> load() {
     final token = _session.token;
-    if (token == null) return const Result.ok(null);
+    if (token == null) return Future.value(const Result.ok(null));
+    final running = _loading;
+    if (running != null && _loadingFor == token) return running;
+    _loadingFor = token;
+    late final Future<Result<void>> mine;
+    mine = _load(token).whenComplete(() {
+      if (identical(_loading, mine)) _loading = null;
+    });
+    return _loading = mine;
+  }
+
+  Future<Result<void>> _load(String token) async {
+    if (_owner != token) {
+      _owner = token;
+      _messages = null;
+      _problem = null;
+      _opened.clear();
+    }
     final result = await _api.getMessages();
     // The child logged out while we waited: drop the answer.
     if (_session.token != token) return const Result.ok(null);
     switch (result) {
       case Ok(:final value):
-        if (_owner != token) _opened.clear();
-        _owner = token;
         _messages = value;
+        _problem = null;
         notifyListeners();
         // Opened without internet: the academy hears it now.
         for (final m in value) {
@@ -54,6 +80,8 @@ class MessagesRepository extends ChangeNotifier {
         }
         return const Result.ok(null);
       case Failure(:final error):
+        _problem = error;
+        notifyListeners();
         return Result.failure(error);
     }
   }

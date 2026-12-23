@@ -106,6 +106,69 @@ void main() {
     expect(find.byKey(const Key('every-question')), findsOneWidget);
   });
 
+  testWidgets('a double tap on Open test does not start the test', (tester) async {
+    final paper = FakePaper('Weekly 15', [
+      (type: 'add_sub', numbers: [1, 2], answer: 3),
+    ]);
+    anu
+      ..toTake = [fakeToTake(7, 'Weekly 15')]
+      ..papers = {7: paper}
+      ..messages = [fakeMessage(1, 'Weekly 15 is ready', testId: 7)];
+    await openMessages(tester);
+    await tapVisible(tester, const Key('message-1'));
+    await tester.tap(find.byKey(const Key('message-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300)); // the new page is there
+    await tester.tap(find.byKey(const Key('start-test')));
+    await settle(tester);
+    expect(paper.starts, 0);
+    await press(tester, 'start-test');
+    expect(paper.starts, 1);
+    await leaveTest(tester);
+  });
+
+  testWidgets('a test handed in without internet, or no internet: no button', (tester) async {
+    anu
+      ..toTake = [fakeToTake(7, 'Weekly 15')]
+      ..papers = {
+        7: FakePaper('Weekly 15', [
+          (type: 'add_sub', numbers: [1, 2], answer: 3),
+        ]),
+      }
+      ..messages = [fakeMessage(1, 'Weekly 15 is ready', testId: 7)];
+    await openMessages(tester);
+    await tapVisible(tester, const Key('message-1'));
+    services.api.offline = true;
+    await reopenStudentApp(tester, services);
+    services.api.offline = false;
+    await tapVisible(tester, const Key('messages'));
+    services.api.offline = true;
+    await tapVisible(tester, const Key('message-1'));
+    expect(
+      find.text("You're offline. You can open the test when the internet is back."),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('message-open')), findsNothing);
+
+    services.api
+      ..offline = false
+      ..savesOffline = true;
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, const Key('message-1'));
+    await tapVisible(tester, const Key('message-open'));
+    await press(tester, 'start-test');
+    await answerSum(tester, '3');
+    await press(tester, 'hand-in');
+    await tester.tap(find.byKey(const Key('waiting-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('message-open')), findsNothing);
+    expect(
+      find.text('Handed in. Your answers are sent when the internet is back.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a promotion opens the Level', (tester) async {
     anu.messages = [fakeMessage(1, 'Moved up to Level 2', kind: 'level')];
     await openMessages(tester);
@@ -158,6 +221,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
     expect(find.textContaining("You're offline"), findsOneWidget);
+
+    // Back in the app with internet: it loaded again, so the note goes.
+    services.api.offline = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining("You're offline"), findsNothing);
   });
 
   testWidgets('opened without internet: Seen reaches the academy later', (tester) async {

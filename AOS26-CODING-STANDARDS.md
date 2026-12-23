@@ -28,6 +28,8 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 - **Read every sentence again when a page gets a second use.** What a test promises (saved, 10 minutes, marks now) can be false for an exam. (#24)
 - **Show what is shut, with the reason.** Something that disappears looks deleted, and another page may then say it is gone. (#25)
 - **A guard refuses what it doesn't recognise.** It names what may pass and stops the rest: an id can be written in many ways (`5`, `%35`, `0x5`). (#25)
+- **A server test makes its own data known.** On GitHub all test files share one database, so another file's questions, Competitions and academies are there too. Look for your own rows. (#26)
+- **A new automatic message joins `listToRetry` on the server,** or one that fails is never sent. (#26)
 
 ## Server answers
 

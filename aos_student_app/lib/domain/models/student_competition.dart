@@ -35,12 +35,22 @@ class ExamResult {
   final int timeTakenSeconds;
   final int rankInLevel;
 
-  factory ExamResult.fromJson(Map<String, dynamic> json) => ExamResult(
-    score: (json['score'] as num).toInt(),
-    outOf: (json['outOf'] as num).toInt(),
-    timeTakenSeconds: (json['timeTakenSeconds'] as num).toInt(),
-    rankInLevel: (json['rankInLevel'] as num).toInt(),
-  );
+  /// Null when anything is missing, so one odd result can't break the list.
+  static ExamResult? fromJson(Object? json) => switch (json) {
+    {
+      'score': final int score,
+      'outOf': final int outOf,
+      'timeTakenSeconds': final int timeTakenSeconds,
+      'rankInLevel': final int rankInLevel,
+    } =>
+      ExamResult(
+        score: score,
+        outOf: outOf,
+        timeTakenSeconds: timeTakenSeconds,
+        rankInLevel: rankInLevel,
+      ),
+    _ => null,
+  };
 }
 
 class StudentCompetition {
@@ -103,9 +113,6 @@ class StudentCompetition {
     questionCount: (json['questionCount'] as num).toInt(),
     minutes: (json['minutes'] as num).toInt(),
     levelName: json['levelName'] as String,
-    result: switch (json['result']) {
-      final Map<String, dynamic> result => ExamResult.fromJson(result),
-      _ => null,
-    },
+    result: ExamResult.fromJson(json['result']),
   );
 }

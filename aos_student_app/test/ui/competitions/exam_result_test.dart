@@ -60,6 +60,31 @@ void main() {
     expect(find.text('94/100 · rank 3 in Level 2'), findsOneWidget);
   });
 
+  testWidgets('opened without internet: it says the results may be out', (tester) async {
+    anu.competitions = [fakeCompetition(4, 'District Speed Cup', state: 'handed_in')];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tapVisible(tester, const Key('messages'));
+    services.api.offline = true;
+    await tapVisible(tester, const Key('message-7'));
+    await tapVisible(tester, const Key('message-open'));
+    expect(find.textContaining('The results may be out.'), findsOneWidget);
+  });
+
+  testWidgets('a result with something missing does not break the list', (tester) async {
+    anu.competitions = [
+      fakeCompetition(4, 'District Speed Cup', state: 'results_out')..['result'] = {'score': 94},
+      fakeCompetition(5, 'State Open'),
+    ];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tester.tap(find.text('Competitions'));
+    await tester.pumpAndSettle();
+    expect(find.text('State Open'), findsOneWidget);
+    await tapVisible(tester, const Key('competition-4'));
+    expect(find.text('Handed in'), findsOneWidget);
+  });
+
   testWidgets('an Absent student sees Absent, with no marks', (tester) async {
     anu.competitions = [fakeCompetition(4, 'District Speed Cup', state: 'absent')];
     await pumpStudentApp(tester, services);

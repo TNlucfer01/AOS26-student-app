@@ -28,7 +28,9 @@ Put new code where `docs/adr/AOS26-0001-app-structure.md` says, with tests in th
 
 ## Checks
 
-From `aos_student_app/`: `.\tool\check.ps1` (`-SkipTests` for a quick run). GitHub runs the same file. `git config core.hooksPath .githooks`, once per clone, also runs it before every push.
+From `aos_student_app/`: `.\tool\check.ps1` (`-SkipTests` for a quick run). GitHub runs the same file. `git config core.hooksPath .githooks`, once per clone, also runs it before every push (`git config core.hooksPath` says whether it is on).
+
+Work is finished when its pull request is green on GitHub: `gh pr checks <n> --watch`. A run that fails within seconds never started; `gh run view <id>` says why.
 
 To compare a screen with the design, draw it: `flutter test --update-goldens tool/draw_screens_test.dart`, then look in `build/screens/` (`small/` is a small phone with very large letters). The check runs it too: add each new screen there.
 

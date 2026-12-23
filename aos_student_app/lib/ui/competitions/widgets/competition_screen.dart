@@ -34,7 +34,9 @@ class CompetitionScreen extends StatelessWidget {
       final competition = viewModel.find(competitionId);
       final notNewest = viewModel.loaded && viewModel.failed
           ? NotNewest(
-              'The exam times may have changed.',
+              competition?.state == CompetitionState.handedIn
+                  ? 'The results may be out.'
+                  : 'The exam times may have changed.',
               offline: viewModel.offline,
               shut: viewModel.load.shutReason,
             )
@@ -47,7 +49,7 @@ class CompetitionScreen extends StatelessWidget {
           justOpened: () => viewModel.justOpened,
           onRefresh: viewModel.load.execute,
         ),
-        CompetitionState.resultsOut => ExamResultPage(
+        CompetitionState.resultsOut when competition?.result != null => ExamResultPage(
           competition!,
           onRefresh: viewModel.load.execute,
         ),
@@ -100,7 +102,7 @@ class CompetitionScreen extends StatelessWidget {
     _ => const EmptyState(
       icon: Icons.emoji_events_outlined,
       title: 'Handed in',
-      body: 'Marks and rank show here when Markitech releases the results.',
+      body: "Marks and rank show here when Markitech releases the results. You'll get a message.",
     ),
   };
 }

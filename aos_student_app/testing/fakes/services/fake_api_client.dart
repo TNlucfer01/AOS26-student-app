@@ -56,6 +56,12 @@ class FakeApiClient extends ApiClient {
   /// Set to make every call fail as if the phone had no internet.
   bool offline = false;
 
+  /// The newest version of the app set on the server; none by default.
+  String? newestVersion;
+
+  /// Set to make asking for the newest version fail with a server error.
+  bool newestVersionBroken = false;
+
   /// Set to make loading the tests fail with a server error.
   bool testsBroken = false;
 
@@ -87,6 +93,15 @@ class FakeApiClient extends ApiClient {
     switch ('${request.method} ${request.url.path}') {
       case 'POST /api/student/auth/login':
         return _login(jsonDecode(request.body) as Map<String, dynamic>);
+      case 'GET /api/student/app-version':
+        if (newestVersionBroken) {
+          return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
+        }
+        return _json(200, {
+          'newest': newestVersion == null
+              ? null
+              : {'version': newestVersion, 'downloadUrl': 'https://fake.test/app'},
+        });
       case 'GET /api/student/tests' when testsBroken:
         return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
       case 'GET /api/student/auth/me' || 'GET /api/student/tests':

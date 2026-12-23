@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/newest_version.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
@@ -45,6 +46,9 @@ class ApiClient {
   /// GET /api/student/auth/me: the student for the current token.
   Future<Result<Student>> getMe() =>
       _get('/auth/me', (json) => Student.fromJson(json['student'] as Map<String, dynamic>));
+
+  /// GET /api/student/app-version: the newest version of this app, if any.
+  Future<Result<NewestVersion?>> getNewestVersion() => _get('/app-version', NewestVersion.fromJson);
 
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);

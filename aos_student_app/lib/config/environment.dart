@@ -4,6 +4,10 @@
 //   flutter run --dart-define=AOS26_API_URL=http://10.0.2.2:4000
 
 abstract final class Environment {
+  /// This app's version. Change it together with `version:` in pubspec.yaml
+  /// (environment_test.dart checks it).
+  static const appVersion = '0.1.0';
+
   /// Production: the shared server on Render (aos26-api).
   static const productionApiUrl = String.fromEnvironment(
     'AOS26_API_URL',

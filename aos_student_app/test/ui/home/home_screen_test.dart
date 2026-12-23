@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:aos_student_app/config/environment.dart';
 import 'package:aos_student_app/ui/home/widgets/level_rod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,5 +144,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('0:00 left'), findsNothing);
     expect(find.text('17/50'), findsOneWidget);
+  });
+
+  group('a new version', () {
+    const message = 'A new version is ready';
+
+    Future<void> comeBack(WidgetTester tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    testWidgets('an older app says so, and opens the download page', (tester) async {
+      services.api.newestVersion = '99.0.0';
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      expect(find.text(message), findsOneWidget);
+      await tapVisible(tester, const Key('download-new-version'));
+      expect(services.links.opened, ['https://fake.test/app']);
+
+      services.links.opens = false;
+      await tapVisible(tester, const Key('download-new-version'));
+      expect(find.textContaining('go to https://fake.test/app'), findsOneWidget);
+    });
+
+    testWidgets('the newest app says nothing, until a release comes out', (tester) async {
+      services.api.newestVersion = Environment.appVersion;
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      expect(find.text(message), findsNothing);
+      services.api.newestVersion = '99.0.0';
+      await comeBack(tester);
+      expect(find.text(message), findsOneWidget);
+    });
+
+    testWidgets('never during a test, only back on Home', (tester) async {
+      anu
+        ..toTake = [fakeToTake(1, 'Weekly 15')]
+        ..papers[1] = FakePaper('Weekly 15', [
+          (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+        ]);
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      await startTest(tester, 1);
+      services.api.newestVersion = '99.0.0';
+      await comeBack(tester);
+      expect(find.byKey(const Key('sum')), findsOneWidget);
+      expect(find.text(message), findsNothing);
+      await leaveTest(tester);
+      expect(find.text(message), findsOneWidget);
+    });
+
+    testWidgets('when the check fails, the app works as usual', (tester) async {
+      giveTests();
+      services.api.newestVersionBroken = true;
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      expect(find.text('Weekly 15'), findsOneWidget);
+      expect(find.text(message), findsNothing);
+      expect(find.textContaining('went wrong'), findsNothing);
+    });
   });
 }

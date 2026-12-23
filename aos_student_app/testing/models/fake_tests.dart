@@ -118,7 +118,7 @@ class FakePaper {
         'outOf': questions.length,
         'wrong': answers.length - score,
         'skipped': questions.length - answers.length,
-        'accuracyPercent': 100 * score / questions.length,
+        'accuracyPercent': questions.isEmpty ? 0 : 100 * score / questions.length,
         'timeTakenSeconds': 528,
       },
     };

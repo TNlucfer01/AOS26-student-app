@@ -3,6 +3,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../utils/command.dart';
+import '../command_api_error.dart';
 import '../themes/app_theme.dart';
 import 'empty_state.dart';
 
@@ -32,6 +34,19 @@ class LoadView extends StatelessWidget {
             onRetry: onRetry,
           );
   }
+}
+
+/// The same for a whole page opened on top of the tabs, from its [load].
+class LoadPage extends StatelessWidget {
+  const LoadPage({super.key, required this.load});
+
+  final Command0<void> load;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(AppSizes.space4),
+    child: LoadView(loading: load.running, offline: load.offline, onRetry: load.execute),
+  );
 }
 
 /// Grey shapes where the cards will be.

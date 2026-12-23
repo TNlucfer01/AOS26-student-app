@@ -5,16 +5,36 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/test_review.dart';
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/load_view.dart';
 import '../../core/ui/pill.dart';
 import '../view_models/every_question_viewmodel.dart';
 
-class EveryQuestionScreen extends StatelessWidget {
+class EveryQuestionScreen extends StatefulWidget {
   const EveryQuestionScreen({super.key, required this.viewModel});
 
   final EveryQuestionViewModel viewModel;
+
+  @override
+  State<EveryQuestionScreen> createState() => _EveryQuestionScreenState();
+}
+
+class _EveryQuestionScreenState extends State<EveryQuestionScreen> {
+  late final AppLifecycleListener _lifecycle;
+  EveryQuestionViewModel get viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    // Coming back to the app: the right answers may be there now.
+    _lifecycle = AppLifecycleListener(onResume: viewModel.load.execute);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -22,22 +42,19 @@ class EveryQuestionScreen extends StatelessWidget {
     builder: (context, _) => Scaffold(
       appBar: AppBar(title: Text(viewModel.name)),
       body: switch (viewModel.review) {
-        final review? => ListView(
-          children: [
-            if (!review.answersOpen) _AnswersLater(review.answersExpectedAt),
-            _Chips(viewModel: viewModel),
-            if (viewModel.questions.isEmpty) _Nothing(viewModel.only),
-            for (final question in viewModel.questions) _QuestionRow(question),
-          ],
-        ),
-        null => SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSizes.space4),
-          child: LoadView(
-            loading: viewModel.load.running,
-            offline: viewModel.load.offline,
-            onRetry: viewModel.load.execute,
+        final review? => RefreshIndicator(
+          onRefresh: viewModel.load.execute,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              if (!review.answersOpen) _AnswersLater(review.answersExpectedAt),
+              _Chips(viewModel: viewModel),
+              if (viewModel.questions.isEmpty) _Nothing(viewModel),
+              for (final question in viewModel.questions) _QuestionRow(question),
+            ],
           ),
         ),
+        null => LoadPage(load: viewModel.load),
       },
     ),
   );
@@ -103,15 +120,17 @@ class _Chips extends StatelessWidget {
 }
 
 class _Nothing extends StatelessWidget {
-  const _Nothing(this.only);
+  const _Nothing(this.viewModel);
 
-  final QuestionResult? only;
+  final EveryQuestionViewModel viewModel;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(AppSizes.space6),
     child: Text(
-      only == QuestionResult.wrong
+      viewModel.count(null) == 0
+          ? 'The questions of this test were not kept.' // sent before the server kept them
+          : viewModel.only == QuestionResult.wrong
           ? 'Nothing wrong. Every sum you answered is right.'
           : 'Nothing skipped. You answered every sum.',
       style: AppText.secondary,

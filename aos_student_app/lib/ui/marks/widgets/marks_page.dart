@@ -8,7 +8,7 @@ import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
-import '../../take_test/widgets/page_with_button.dart';
+import '../../core/ui/page_with_button.dart';
 
 class MarksPage extends StatelessWidget {
   const MarksPage({super.key, required this.testId, required this.marks, required this.headline});

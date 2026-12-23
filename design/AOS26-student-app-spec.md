@@ -224,7 +224,7 @@ A tab, the bell and the Competition card on Home stay hidden until their part is
 
 ### To decide before the tickets
 
-1. **Android's developer check.** Google says it will ask for a verified developer for all apps on Android phones worldwide in 2027, including apps installed outside the Play Store. Apps that aren't registered will need extra steps to install. India has no date yet on Google's page. Markitech would need to register, or many families may find the install hard.
+1. **Android's developer check.** Google says it will ask for a verified developer for all apps on Android phones worldwide in 2027, including apps installed outside the Play Store. Apps that aren't registered will need extra steps to install. India has no date yet on Google's page. Markitech would need to register, or many families may find the install hard. Decided: not for now (SD-21).
 2. **Updates.** Without the Play Store phones don't update by themselves. Suggested: the app asks the server for the newest version and shows "A new version is ready" with the download link. This wasn't discussed in the grill, so it isn't in the stories.
 
 ### Needed from Aathi

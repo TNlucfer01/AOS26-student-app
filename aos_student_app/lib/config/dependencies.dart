@@ -50,7 +50,12 @@ List<SingleChildWidget> repositories() => [
     create: (context) => MessagesRepository(apiClient: context.read<ApiClient>()),
   ),
   ChangeNotifierProvider<CompetitionsRepository>(
-    create: (context) => CompetitionsRepository(apiClient: context.read<ApiClient>()),
+    create: (context) => CompetitionsRepository(
+      apiClient: context.read<ApiClient>(),
+      unsentAnswers: context.read<UnsentAnswersStorageService>(),
+      phoneKey: context.read<PhoneKeyStorageService>(),
+      auth: context.read<AuthRepository>(),
+    ),
   ),
   ChangeNotifierProvider<TestsRepository>(
     create: (context) => TestsRepository(

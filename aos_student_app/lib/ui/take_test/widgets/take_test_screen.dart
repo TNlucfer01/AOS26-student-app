@@ -1,10 +1,11 @@
-// AOS26: one test from the rules to the marks. Each step is its own page file.
+// AOS26: one test or exam from the rules to the marks. Each step is its own page file.
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../marks/widgets/marks_page.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'continue_page.dart';
+import 'exam_handed_in_page.dart';
 import 'last_page.dart';
 import 'leave_panel.dart';
 import 'other_phone_page.dart';
@@ -73,8 +74,9 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     TakeTestStep.question => QuestionPage(viewModel: viewModel),
     TakeTestStep.last => LastPage(viewModel: viewModel),
     TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
-    TakeTestStep.waiting => const WaitingPage(),
+    TakeTestStep.waiting => WaitingPage(viewModel: viewModel),
     TakeTestStep.otherPhone => OtherPhonePage(viewModel: viewModel),
+    TakeTestStep.marks when viewModel.isExam => ExamHandedInPage(title: viewModel.title),
     TakeTestStep.marks => MarksPage(
       testId: viewModel.testId,
       marks: viewModel.marks!,

@@ -62,7 +62,7 @@ class LastPage extends StatelessWidget {
           const SizedBox(height: AppSizes.space4),
         ],
         if (viewModel.noInternet) ...[
-          const NoInternetNote(),
+          NoInternetNote(isExam: viewModel.isExam),
           const SizedBox(height: AppSizes.space4),
         ],
         const Text(

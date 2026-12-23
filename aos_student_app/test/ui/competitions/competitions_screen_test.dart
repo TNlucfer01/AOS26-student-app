@@ -96,7 +96,7 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();
     expect(find.textContaining('Opens 20 Jan'), findsNothing);
-    expect(find.text('Your slot is open until 11:00 AM.'), findsOneWidget);
+    expect(find.text('Your slot is open'), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.text('Open now'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
     );
     expect(find.text('No tests right now'), findsNothing);
     await tapVisible(tester, const Key('go-to-exam'));
-    expect(find.text('Good to know'), findsOneWidget);
+    expect(find.text('How it works'), findsOneWidget);
     expect(find.textContaining('Start by'), findsOneWidget);
 
     // Too late for the full time, and a second exam opened.
@@ -117,10 +117,10 @@ void main() {
       fakeCompetition(1, 'State Open 2099', day: '2099-01-20', state: 'open', fullTime: false),
       fakeCompetition(2, 'City Cup', day: '2099-01-20', state: 'open'),
     ];
-    await tester.fling(find.text('Good to know'), const Offset(0, 400), 1000);
+    await tester.fling(find.text('How it works'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(find.textContaining('Start by'), findsNothing);
-    expect(find.text('The exam stops at 11:00 AM.'), findsOneWidget);
+    expect(find.text('Your slot is open until 11:00 AM. Then the exam stops.'), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('go-to-exam')), findsNWidgets(2));

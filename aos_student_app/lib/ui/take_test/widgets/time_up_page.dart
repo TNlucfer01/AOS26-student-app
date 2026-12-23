@@ -14,18 +14,27 @@ class TimeUpPage extends StatelessWidget {
 
   final TakeTestViewModel viewModel;
 
+  /// An exam has no marks to wait for, so the student can go.
+  bool get _canGo => viewModel.isExam && viewModel.handInWaits;
+
   @override
   Widget build(BuildContext context) => PageWithButton(
     centered: true,
     error: viewModel.seeMarks.errorMessage,
     button: FilledButton(
       key: const Key('see-marks'),
-      onPressed: viewModel.seeMarks.running || viewModel.handingIn
+      onPressed: _canGo
+          ? () => Navigator.pop(context)
+          : viewModel.seeMarks.running || viewModel.handingIn
           ? null
           : viewModel.seeMarks.execute,
       child: BusyLabel(
         busy: viewModel.seeMarks.running || viewModel.handingIn,
-        label: 'See my marks',
+        label: _canGo
+            ? 'Done'
+            : viewModel.isExam
+            ? 'Continue'
+            : 'See my marks',
       ),
     ),
     children: [
@@ -41,10 +50,12 @@ class TimeUpPage extends StatelessWidget {
       ),
       const SizedBox(height: AppSizes.space3),
       Text(
-        viewModel.marks != null
-            ? 'Your answers were handed in for you.'
-            : viewModel.handingIn
+        viewModel.handingIn
             ? 'Handing in your answers.'
+            : viewModel.isExam
+            ? 'Every answer that reached us in time counts.'
+            : viewModel.handedIn
+            ? 'Your answers were handed in for you.'
             : viewModel.handInWaits
             ? 'Your answers will be sent when the internet is back. $sendInTimeWords'
             : 'Every answer you saved counts. Press See my marks to try again.',

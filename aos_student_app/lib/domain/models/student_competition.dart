@@ -30,6 +30,7 @@ class StudentCompetition {
     required this.closesAt,
     required this.startBy,
     required this.fullTime,
+    required this.started,
     required this.secondsToChange,
     required this.questionCount,
     required this.minutes,
@@ -51,6 +52,9 @@ class StudentCompetition {
   /// By the server's clock: [startBy] is still to come.
   final bool fullTime;
 
+  /// The student is inside the exam, which still runs.
+  final bool started;
+
   /// By the server's clock when this was loaded: when [state]
   /// or [fullTime] changes by itself. Null when neither does.
   final int? secondsToChange;
@@ -68,6 +72,7 @@ class StudentCompetition {
     closesAt: DateTime.parse(json['closesAt'] as String),
     startBy: DateTime.parse(json['startBy'] as String),
     fullTime: json['fullTime'] as bool,
+    started: json['started'] as bool,
     secondsToChange: (json['secondsToChange'] as num?)?.toInt(),
     questionCount: (json['questionCount'] as num).toInt(),
     minutes: (json['minutes'] as num).toInt(),

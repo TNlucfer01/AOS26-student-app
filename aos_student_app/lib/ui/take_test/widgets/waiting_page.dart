@@ -5,13 +5,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/page_with_button.dart';
+import '../view_models/take_test_viewmodel.dart';
 
-/// How long the answers still count.
+/// How long the answers of a test still count (SD-6).
 const sendInTimeWords =
     'Get back online within 10 minutes after the time ends, so your answers count.';
 
+/// An exam is ranked, so late answers never count.
+const sendExamInTimeWords = 'Get back online before the time ends, so your answers count.';
+
 class WaitingPage extends StatelessWidget {
-  const WaitingPage({super.key});
+  const WaitingPage({super.key, required this.viewModel});
+
+  final TakeTestViewModel viewModel;
 
   @override
   Widget build(BuildContext context) => PageWithButton(
@@ -38,7 +44,7 @@ class WaitingPage extends StatelessWidget {
       ),
       const SizedBox(height: AppSizes.space3),
       Text(
-        sendInTimeWords,
+        viewModel.isExam ? sendExamInTimeWords : sendInTimeWords,
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

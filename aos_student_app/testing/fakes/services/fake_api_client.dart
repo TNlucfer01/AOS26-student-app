@@ -140,7 +140,7 @@ class FakeApiClient extends ApiClient {
         });
       default:
         if (request.url.path.startsWith('/api/student/messages')) return _messages(request);
-        if (request.url.path == '/api/student/competitions') return _competitions(request);
+        if (request.url.path.startsWith('/api/student/competitions')) return _competitions(request);
         if (_paperIn(request) case (final id, final paper, final student)?) {
           if (_stopped(student, paper) case final refusal?) return refusal;
           return request.method == 'GET'
@@ -175,7 +175,45 @@ class FakeApiClient extends ApiClient {
     if (student == null) return _expired();
     if (_stopped(student) case final refusal?) return refusal;
     if (student.loginPaused) return _onlyRunningTest();
-    return _json(200, {'competitions': student.competitions});
+    if (request.method == 'GET') return _json(200, {'competitions': student.competitions});
+    final paper = student.examPapers[int.parse(request.url.pathSegments[3])];
+    if (paper == null) return _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.');
+    return _sitExam(request, paper);
+  }
+
+  /// No late answers: an exam that is handed in takes none, whatever the phone
+  /// says about the time.
+  http.Response _sitExam(http.Request request, FakePaper paper) {
+    final over = _jsonError(409, ApiErrorCodes.examSubmitted, 'Your exam is already submitted.');
+    final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This exam moved to another phone.');
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final holds = paper.phoneKey == body['phoneKey'];
+    switch (request.url.pathSegments[4]) {
+      case 'start':
+        if (paper.handedIn) return over;
+        if (body['takeOver'] == false && !holds) return moved;
+        paper.phoneKey = body['phoneKey'] as String;
+        paper.starts += 1;
+        return _json(200, paper.started(0));
+      case 'answer':
+        if (!holds) return moved;
+        if (paper.handedIn) return over;
+        final question = body['paperId'] as int;
+        final before = paper.answers[question];
+        if (before != null && before != body['answerGiven']) {
+          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+        }
+        if (body['answerGiven'] case final num answer) {
+          paper.answers[question] = answer;
+        } else {
+          paper.skipped.add(question);
+        }
+        return _json(200, {'ok': true});
+      default:
+        if (!paper.handedIn && !holds) return moved;
+        paper.handedIn = true;
+        return _json(200, {'ok': true, 'timeUp': paper.timeUp});
+    }
   }
 
   /// The logged-in student, and their paper that a /tests/:id/... call is about.

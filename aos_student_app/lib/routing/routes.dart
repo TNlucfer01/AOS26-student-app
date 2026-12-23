@@ -16,6 +16,11 @@ abstract final class Routes {
   /// One Competition: the exam times, e.g. `/competitions/7`.
   static String competition(int id) => '/competitions/$id';
 
+  /// Sit its exam, e.g. `/competitions/7/exam`.
+  static String sitExam(int id) => '/competitions/$id/exam';
+
+  static int? sitExamIdIn(String? name) => _matchId('/competitions/:id/exam', name);
+
   static int? competitionIdIn(String? name) => _matchId('/competitions/:id', name);
 
   /// Take one test, from the rules to the marks, e.g. `/tests/9`.

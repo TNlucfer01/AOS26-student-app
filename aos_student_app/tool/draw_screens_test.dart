@@ -94,7 +94,41 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await reopenStudentApp(tester, services);
     await draw('H-3');
     await tapVisible(tester, const Key('go-to-exam'));
-    await draw('C-2-open');
+    await draw('C-3');
+    final exam = anu.examPapers[1] = FakePaper('State Open 2027', [
+      for (var i = 0; i < 4; i++) (type: 'divide', numbers: [96, 8], answer: 12),
+    ], secondsLeft: 50);
+    await press(tester, 'start-exam');
+    await tester.pump(const Duration(milliseconds: 500));
+    await press(tester, 'skip');
+    await press(tester, 'skip');
+    await press(tester, 'key-1');
+    await press(tester, 'key-2');
+    await draw('C-4');
+    await press(tester, 'skipped');
+    await draw('S-9');
+    await press(tester, 'close-skipped');
+    services.api.offline = true;
+    await press(tester, 'save-next');
+    await draw('C-4-offline');
+    await pressBack(tester);
+    await draw('C-4-leave');
+    await press(tester, 'stay');
+    services.api.offline = false;
+    await answerSum(tester, '12');
+    await draw('S-10');
+    await tester.pump(const Duration(seconds: 50));
+    await tester.pumpAndSettle();
+    await draw('C-4-time-up');
+    await press(tester, 'see-marks');
+    await draw('C-5');
+    exam.handedIn = false;
+    anu.competitions = [
+      fakeCompetition(1, 'State Open 2027', state: 'open', daysAhead: 0, started: true),
+    ];
+    await reopenStudentApp(tester, services);
+    await tapVisible(tester, const Key('go-to-exam'));
+    await draw('C-3-running');
     anu.competitions = [
       fakeCompetition(1, 'State Open 2027'),
       fakeCompetition(2, 'Winter Sprint', state: 'handed_in', daysAhead: -5),
@@ -284,7 +318,7 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await tester.pumpAndSettle();
     await draw('T-7-home');
     services.api.offline = false;
-    services.unsent.text = null; // the next paper has the same id
+    services.unsent.texts.clear(); // the next paper has the same id
     await takeTest(
       FakePaper('Weekly 15', [
         (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),

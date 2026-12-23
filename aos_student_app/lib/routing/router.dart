@@ -84,6 +84,18 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       ),
     );
   }
+  if (Routes.sitExamIdIn(settings.name) case final id?) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => TakeTestViewModel.exam(
+          competitionsRepository: c.read<CompetitionsRepository>(),
+          competitionId: id,
+        ),
+        builder: (vm) => TakeTestScreen(viewModel: vm),
+      ),
+    );
+  }
   if (Routes.takeTestIdIn(settings.name) case final id?) {
     return MaterialPageRoute<void>(
       settings: settings,

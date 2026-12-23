@@ -7,6 +7,7 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'no_internet_note.dart';
 import 'page_with_button.dart';
 import 'skipped_sums.dart';
 
@@ -58,6 +59,10 @@ class LastPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSizes.space3),
           SkippedNumbers(skipped, onOpen: viewModel.openSkipped),
+          const SizedBox(height: AppSizes.space4),
+        ],
+        if (viewModel.noInternet) ...[
+          const NoInternetNote(),
           const SizedBox(height: AppSizes.space4),
         ],
         const Text(

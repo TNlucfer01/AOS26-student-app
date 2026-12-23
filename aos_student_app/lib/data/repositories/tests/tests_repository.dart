@@ -8,20 +8,35 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
+import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
+import '../../services/api/api_exception.dart';
 import '../../services/api/api_session.dart';
 import '../../services/last_loaded_storage_service.dart';
+import '../../services/unsent_answers_storage_service.dart';
+import 'answer_outbox.dart';
 
 class TestsRepository extends ChangeNotifier {
-  TestsRepository({required ApiClient apiClient, required LastLoadedStorageService lastLoaded})
-    : _api = apiClient,
-      _storage = lastLoaded,
-      _session = apiClient.session;
+  TestsRepository({
+    required ApiClient apiClient,
+    required LastLoadedStorageService lastLoaded,
+    required UnsentAnswersStorageService unsentAnswers,
+  }) : _api = apiClient,
+       _storage = lastLoaded,
+       _session = apiClient.session {
+    _outbox = AnswerOutbox(
+      apiClient: apiClient,
+      storage: unsentAnswers,
+      studentId: () => _studentId,
+      onChanged: _onOutboxChanged,
+    );
+  }
 
   final ApiClient _api;
   final LastLoadedStorageService _storage;
   final ApiSession _session;
+  late final AnswerOutbox _outbox;
 
   LastLoaded? _last;
   Exception? _problem;
@@ -71,6 +86,9 @@ class TestsRepository extends ChangeNotifier {
     }
     _refreshing = true;
     notifyListeners();
+    // First, so the list counts them.
+    final sentBefore = _studentId != null;
+    await _outbox.send();
     final result = await _api.getTests();
     // The child logged out while we waited: drop the answer.
     if (_session.token != token) return const Result.ok(null);
@@ -81,6 +99,8 @@ class TestsRepository extends ChangeNotifier {
         _last = last;
         _problem = null;
         notifyListeners();
+        // Just logged in: only now do we know whose answers to send.
+        if (!sentBefore) unawaited(_outbox.send());
         await _storage.write(token, last);
         return const Result.ok(null);
       case Failure(:final error):
@@ -97,31 +117,83 @@ class TestsRepository extends ChangeNotifier {
     await load();
   }
 
-  /// Starts a test, or opens it again with the answers so far. Home then says
-  /// Continue, also when the app is opened again without internet.
-  Future<Result<RunningTest>> start(int testId) async {
-    final result = await _api.startTest(testId);
-    if (result is Ok) unawaited(reload());
-    return result;
+  /// The logged-in student's id, or null until the first load.
+  int? get _studentId => tests?.student.id;
+
+  void _onOutboxChanged() {
+    if (!_disposed) notifyListeners();
   }
 
-  /// Saves one answer. No [answer] is a Skip.
-  Future<Result<void>> saveAnswer({
+  /// Answers wait on this phone because there is no internet.
+  bool get noInternetForAnswers => _outbox.stuck;
+
+  bool hasUnsent(int testId) => _outbox.of(testId).isNotEmpty;
+
+  /// Hand in was pressed without internet and is still waiting.
+  bool handInWaits(int testId) => _outbox.of(testId).any((s) => s.isHandIn);
+
+  /// The server refused an answer: the test was handed in elsewhere.
+  bool wasHandedInElsewhere(int testId) => _outbox.refused.contains(testId);
+
+  /// Starts a test, or opens it again with the answers so far, those waiting
+  /// on this phone too. Home then says Continue, also when the app is opened
+  /// again without internet.
+  Future<Result<RunningTest>> start(int testId) async {
+    if (hasUnsent(testId)) await _outbox.send();
+    final result = await _api.startTest(testId);
+    if (result is! Ok<RunningTest>) return result;
+    unawaited(reload());
+    return Result.ok(result.value.withUnsent(_outbox.of(testId)));
+  }
+
+  /// Keeps one answer on the phone and sends it. No [answer] is a Skip. The
+  /// student never waits for the internet.
+  Future<void> saveAnswer({
     required int testId,
     required int questionId,
     required num? answer,
     required int timeTakenMs,
-  }) => _api.saveAnswer(
-    testId: testId,
-    questionId: questionId,
-    answer: answer,
-    timeTakenMs: timeTakenMs,
-  );
+    required int secondsLeft,
+  }) async {
+    await _outbox.add(
+      UnsentAnswer(
+        studentId: _studentId!,
+        testId: testId,
+        questionId: questionId,
+        answer: answer,
+        timeTakenMs: timeTakenMs,
+        secondsLeft: secondsLeft,
+      ),
+    );
+    unawaited(_outbox.send());
+  }
 
-  /// Hands a test in and gives its marks. Home and Tests then load again.
-  Future<Result<TestMarks>> handIn(int testId) async {
-    final result = await _api.handIn(testId);
-    if (result is Ok) unawaited(reload());
-    return result;
+  /// Hands a test in, after its answers, and gives its marks. Home and Tests
+  /// then load again. Without internet the hand-in waits on the phone, and
+  /// this gives null: ask again when [hasUnsent] is false.
+  Future<Result<TestMarks?>> handIn(int testId) async {
+    await _outbox.send();
+    if (!hasUnsent(testId)) {
+      final result = await _api.handIn(testId);
+      if (result is Ok) unawaited(reload());
+      if (result is! Failure<TestMarks> || !_isOffline(result.error)) return result;
+    }
+    if (_studentId case final id? when !handInWaits(testId)) {
+      await _outbox.add(UnsentAnswer.handIn(studentId: id, testId: testId));
+      unawaited(_outbox.send());
+    }
+    return const Result.ok(null);
+  }
+
+  static bool _isOffline(Exception error) =>
+      error is ApiException && error.code == ApiErrorCodes.offline;
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _outbox.close();
+    super.dispose();
   }
 }

@@ -13,12 +13,14 @@ import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
 import '../data/services/last_loaded_storage_service.dart';
 import '../data/services/token_storage_service.dart';
+import '../data/services/unsent_answers_storage_service.dart';
 
 /// Services for a real phone, talking to the server at [apiBaseUrl].
 List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
   Provider<ApiClient>(create: (_) => ApiClient(baseUrl: apiBaseUrl)),
   Provider<TokenStorageService>(create: (_) => SecureTokenStorageService()),
   Provider<LastLoadedStorageService>(create: (_) => SecureLastLoadedStorageService()),
+  Provider<UnsentAnswersStorageService>(create: (_) => SecureUnsentAnswersStorageService()),
 ];
 
 /// Repositories, built from whichever services are provided above them.
@@ -34,6 +36,7 @@ List<SingleChildWidget> repositories() => [
     create: (context) => TestsRepository(
       apiClient: context.read<ApiClient>(),
       lastLoaded: context.read<LastLoadedStorageService>(),
+      unsentAnswers: context.read<UnsentAnswersStorageService>(),
     ),
   ),
 ];

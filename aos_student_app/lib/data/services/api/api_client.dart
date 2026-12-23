@@ -31,6 +31,9 @@ class ApiClient {
   // The free Render server can take a while to wake up.
   static const _timeout = Duration(seconds: 60);
 
+  // In a test it is awake, and the outbox sends the answer again.
+  static const _answerTimeout = Duration(seconds: 15);
+
   /// POST /api/student/auth/login
   Future<Result<LoginResponse>> login({required String rollNumber, required String password}) =>
       _post('/auth/login', {
@@ -55,10 +58,14 @@ class ApiClient {
     required int questionId,
     required num? answer,
     required int timeTakenMs,
-  }) => _put('/tests/$testId/answers/$questionId', {
-    'answer': answer,
-    'timeTakenMs': timeTakenMs,
-  }, (_) {});
+    required int secondsLeft,
+  }) => _put(
+    '/tests/$testId/answers/$questionId',
+    {'answer': answer, 'timeTakenMs': timeTakenMs, 'secondsLeft': secondsLeft},
+    // Only our server says ok. A Wi-Fi login page must not count as saved.
+    (json) => json['ok'] as bool,
+    timeout: _answerTimeout,
+  );
 
   /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
   Future<Result<TestMarks>> handIn(int id) => _post(
@@ -83,17 +90,26 @@ class ApiClient {
   Future<Result<T>> _post<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
       _send((headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)), parse);
 
-  Future<Result<T>> _put<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
-      _send((headers) => _client.put(_uri(path), headers: headers, body: jsonEncode(body)), parse);
+  Future<Result<T>> _put<T>(
+    String path,
+    Object body,
+    T Function(Map<String, dynamic>) parse, {
+    required Duration timeout,
+  }) => _send(
+    (headers) => _client.put(_uri(path), headers: headers, body: jsonEncode(body)),
+    parse,
+    timeout: timeout,
+  );
 
   Future<Result<T>> _send<T>(
     Future<http.Response> Function(Map<String, String> headers) request,
-    T Function(Map<String, dynamic>) parse,
-  ) async {
+    T Function(Map<String, dynamic>) parse, {
+    Duration timeout = _timeout,
+  }) async {
     final token = session.token;
     final http.Response res;
     try {
-      res = await request(_headers(token)).timeout(_timeout);
+      res = await request(_headers(token)).timeout(timeout);
     } on IOException {
       return const Result.failure(ApiException.offline());
     } on TimeoutException {

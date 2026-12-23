@@ -58,6 +58,10 @@ class FakePaper {
   int secondsLeft;
   final Map<int, num> answers = {};
   final Set<int> skipped = {};
+
+  /// Every answer and Skip in the order it arrived, with the time left when
+  /// it was given.
+  final List<(int question, int secondsLeft)> arrived = [];
   int starts = 0;
 
   /// Handed in: by the student, or by the clock.

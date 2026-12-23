@@ -139,6 +139,23 @@ void main() {
       ..secondsLeft = 380;
     await reopenStudentApp(tester, services);
     await draw('H-2');
+    await takeTest(
+      FakePaper('Weekly 15', [
+        (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72),
+        (type: 'add_sub', numbers: [18, 43, -9, 27], answer: 79),
+      ]),
+    );
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await draw('T-7');
+    await answerSum(tester, '79');
+    await press(tester, 'hand-in');
+    await draw('T-7-handed-in');
+    await tester.tap(find.byKey(const Key('waiting-done')));
+    await tester.pumpAndSettle();
+    await draw('T-7-home');
+    services.api.offline = false;
+    services.unsent.text = null; // the next paper has the same id
     final level8 = FakePaper('Weekly 15', [
       (type: 'add_sub', numbers: [45.5, -12.25, 38, 27, -19, 64, -33, 21], answer: 131.25),
     ], level: 8)..timeUp = true;

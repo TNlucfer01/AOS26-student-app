@@ -1,6 +1,8 @@
 // AOS26: a test the student is inside: the time left and the questions. The
 // server never sends the right answers with it.
 
+import 'unsent_answer.dart';
+
 class RunningTest {
   const RunningTest({required this.level, required this.secondsLeft, required this.questions});
 
@@ -9,6 +11,22 @@ class RunningTest {
   /// By the server's clock, when it answered.
   final int secondsLeft;
   final List<Question> questions;
+
+  /// With what the student did that the server doesn't know yet.
+  RunningTest withUnsent(List<UnsentAnswer> unsent) => RunningTest(
+    level: level,
+    secondsLeft: secondsLeft,
+    questions: [
+      for (final q in questions)
+        Question(
+          id: q.id,
+          type: q.type,
+          numbers: q.numbers,
+          answered: q.answered || unsent.any((u) => u.questionId == q.id && u.answer != null),
+          skipped: q.skipped || unsent.any((u) => u.questionId == q.id && u.answer == null),
+        ),
+    ],
+  );
 
   factory RunningTest.fromJson(Map<String, dynamic> json) {
     final test = json['test'] as Map<String, dynamic>;

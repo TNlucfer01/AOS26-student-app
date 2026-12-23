@@ -2,12 +2,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/bead.dart';
 import '../../core/ui/busy_label.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'no_internet_note.dart';
 import 'number_pad.dart';
 import 'skipped_sums.dart';
 import 'sum_view.dart';
@@ -79,6 +79,10 @@ class QuestionPage extends StatelessWidget {
                   ),
                 ),
               ],
+              if (viewModel.noInternet) ...[
+                const SizedBox(height: AppSizes.space2),
+                NoInternetNote(short: short),
+              ],
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(
@@ -87,10 +91,6 @@ class QuestionPage extends StatelessWidget {
                   child: Center(child: SumView(viewModel.question)),
                 ),
               ),
-              if (viewModel.save.errorMessage case final message?) ...[
-                Semantics(liveRegion: true, child: Text(message, style: AppText.error)),
-                const SizedBox(height: AppSizes.space2),
-              ],
               _AnswerBox(typed, height: short ? 48 : 64),
               const SizedBox(height: AppSizes.space3),
               NumberPad(

@@ -15,7 +15,7 @@ import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import 'typed_answer.dart';
 
-enum TakeTestStep { rules, question, last, timeUp, marks }
+enum TakeTestStep { rules, question, last, timeUp, waiting, marks }
 
 class TakeTestViewModel extends ChangeNotifier {
   TakeTestViewModel({required TestsRepository testsRepository, required this.testId})
@@ -28,6 +28,7 @@ class TakeTestViewModel extends ChangeNotifier {
       () async => _justMoved && _step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
     );
     seeMarks = Command0<void>(_seeMarks);
+    _repository.addListener(_onRepository);
     if (continuing) start.execute();
   }
 
@@ -111,6 +112,27 @@ class TakeTestViewModel extends ChangeNotifier {
 
   TestMarks? _marks;
   TestMarks? get marks => _marks;
+
+  /// Answers can't be sent right now; they are safe on this phone (T-7).
+  bool get noInternet => _repository.noInternetForAnswers;
+
+  /// Handed in, but it waits on this phone for the internet.
+  bool get handInWaits => _marks == null && _repository.handInWaits(testId);
+
+  void _onRepository() {
+    // Handed in on another phone, or by the server: show the marks.
+    final ended = running && _repository.wasHandedInElsewhere(testId);
+    // The hand-in that waited has arrived.
+    final sent = _waited && !_repository.hasUnsent(testId);
+    if ((ended || sent) && !handIn.running) {
+      _waited = false;
+      unawaited(handIn.execute());
+    }
+    notifyListeners();
+  }
+
+  /// The last hand-in is waiting on the phone.
+  bool _waited = false;
 
   /// A number key, or the point.
   void press(String key) => _type(_typed.press(key));
@@ -253,27 +275,19 @@ class TakeTestViewModel extends ChangeNotifier {
     final id = question.id;
     final answer = _typed.value;
     if (answer == null && _justMoved) return const Result.ok(null);
-    final result = await _repository.saveAnswer(
+    await _repository.saveAnswer(
       testId: testId,
       questionId: id,
       answer: answer,
       timeTakenMs: _timeOnQuestion,
+      secondsLeft: _secondsLeft,
     );
     if (_disposed) return const Result.ok(null);
     if (_step == TakeTestStep.timeUp) unawaited(handIn.execute());
     if (_step != TakeTestStep.question) return const Result.ok(null);
-    if (result case Failure(:final error)) {
-      if (_isHandedIn(error)) return _handIn();
-      // Answered on another phone: that answer stays (SD-8).
-      if (!_hasCode(error, ApiErrorCodes.alreadyAnswered)) {
-        // The family came back to the app meanwhile, and it opened another sum.
-        return question.id == id ? Result.failure(error) : const Result.ok(null);
-      }
-    }
-    // A Skip refused above was for a sum answered on another phone.
-    if (answer == null && result is Ok) {
+    if (answer == null) {
       _everSkipped.add(id);
-      // The server has this time now, and adds the next visit to it.
+      // This time is kept with the Skip, and the next visit is added to it.
       _onQuestion.reset();
       _spentMs.remove(id);
     } else {
@@ -290,6 +304,12 @@ class TakeTestViewModel extends ChangeNotifier {
     switch (result) {
       case Ok(:final value):
         _timer?.cancel();
+        if (value == null) {
+          _waited = true;
+          if (_step != TakeTestStep.timeUp) _step = TakeTestStep.waiting;
+          notifyListeners();
+          return const Result.ok(null);
+        }
         _marks = value;
         if (value.timeUp && running) _step = TakeTestStep.timeUp;
         if (_step != TakeTestStep.timeUp) _step = TakeTestStep.marks;
@@ -304,7 +324,7 @@ class TakeTestViewModel extends ChangeNotifier {
     if (_marks == null) {
       if (await _handIn() case Failure(:final error)) return Result.failure(error);
     }
-    if (_disposed) return const Result.ok(null);
+    if (_disposed || _marks == null) return const Result.ok(null);
     _step = TakeTestStep.marks;
     notifyListeners();
     return const Result.ok(null);
@@ -318,6 +338,7 @@ class TakeTestViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _repository.removeListener(_onRepository);
     _timer?.cancel();
     _moved?.cancel();
     start.dispose();

@@ -10,6 +10,7 @@ import 'marks_page.dart';
 import 'question_page.dart';
 import 'rules_page.dart';
 import 'time_up_page.dart';
+import 'waiting_page.dart';
 
 class TakeTestScreen extends StatefulWidget {
   const TakeTestScreen({super.key, required this.viewModel});
@@ -71,6 +72,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     TakeTestStep.question => QuestionPage(viewModel: viewModel),
     TakeTestStep.last => LastPage(viewModel: viewModel),
     TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
+    TakeTestStep.waiting => const WaitingPage(),
     TakeTestStep.marks => MarksPage(viewModel: viewModel),
   };
 }

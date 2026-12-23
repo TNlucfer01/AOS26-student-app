@@ -42,6 +42,12 @@ class TestsViewModel extends ChangeNotifier {
     _ => false,
   };
 
+  /// The phone has answers of [test] that the server doesn't have yet.
+  bool hasUnsent(TestToTake test) => _repository.hasUnsent(test.id);
+
+  /// The student handed [test] in without internet.
+  bool handInWaits(TestToTake test) => _repository.handInWaits(test.id);
+
   /// The time left of a running test: what the server said, less the time since.
   int secondsLeftOf(TestToTake test) {
     final since = DateTime.now().difference(loadedAt ?? DateTime.now()).inSeconds;

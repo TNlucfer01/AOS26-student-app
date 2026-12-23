@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
+import '../../core/ui/pill.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'test_cards.dart';
@@ -54,6 +55,7 @@ class _RunningTestCardState extends State<RunningTestCard> {
     final test = widget.test;
     final secondsLeft = widget.viewModel.secondsLeftOf(test);
     final offline = widget.viewModel.offline;
+    final handedIn = widget.viewModel.handInWaits(test);
     return AppCard(
       color: AppColors.bgWarningSubtle,
       child: Column(
@@ -61,27 +63,33 @@ class _RunningTestCardState extends State<RunningTestCard> {
         children: [
           TitleRow(
             title: Text(test.name, style: AppText.title),
-            end: TimeLeft(secondsLeft, words: ' left', colour: AppColors.textWarningStrong),
+            end: handedIn
+                ? const Pill('Handed in')
+                : TimeLeft(secondsLeft, words: ' left', colour: AppColors.textWarningStrong),
           ),
           const SizedBox(height: AppSizes.space2),
           Text(switch (test.nextQuestion) {
+            _ when handedIn || widget.viewModel.hasUnsent(test) =>
+              'Your answers are saved on this phone. They will be sent when the internet is back.',
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
             null => 'You went through all ${test.questionCount} questions. Your answers are saved.',
             final next =>
               'You stopped at question $next of ${test.questionCount}. Your answers are saved.',
           }, style: AppText.body),
-          const SizedBox(height: AppSizes.space4),
-          FilledButton(
-            key: Key('continue-test-${test.id}'),
-            onPressed: offline ? null : () => openTest(context, widget.viewModel, test),
-            child: Text(
-              offline
-                  ? "Continue when you're online"
-                  : secondsLeft == 0
-                  ? 'See my marks'
-                  : 'Continue test',
+          if (!handedIn) ...[
+            const SizedBox(height: AppSizes.space4),
+            FilledButton(
+              key: Key('continue-test-${test.id}'),
+              onPressed: offline ? null : () => openTest(context, widget.viewModel, test),
+              child: Text(
+                offline
+                    ? "Continue when you're online"
+                    : secondsLeft == 0
+                    ? 'See my marks'
+                    : 'Continue test',
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

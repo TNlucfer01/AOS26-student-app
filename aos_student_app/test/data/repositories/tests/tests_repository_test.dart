@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
+import '../../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
 import '../../../../testing/fakes/services/fake_token_storage_service.dart';
 import '../../../../testing/models/fake_tests.dart';
 
@@ -34,7 +35,11 @@ void main() {
     api = FakeApiClient();
     api.students.first.toTake = [fakeToTake(1, 'Weekly 15')];
     storage = FakeLastLoadedStorageService();
-    repository = TestsRepository(apiClient: api, lastLoaded: storage);
+    repository = TestsRepository(
+      apiClient: api,
+      lastLoaded: storage,
+      unsentAnswers: FakeUnsentAnswersStorageService(),
+    );
     api.session.token = 'token-1';
   });
 
@@ -53,7 +58,11 @@ void main() {
   test('an answer that lands during Log out does not save the copy again', () async {
     final held = api.testsHeld = Completer<void>();
     final slow = _SlowToClear(held);
-    repository = TestsRepository(apiClient: api, lastLoaded: slow);
+    repository = TestsRepository(
+      apiClient: api,
+      lastLoaded: slow,
+      unsentAnswers: FakeUnsentAnswersStorageService(),
+    );
     final auth = AuthRepository(
       apiClient: api,
       tokenStorage: FakeTokenStorageService(),

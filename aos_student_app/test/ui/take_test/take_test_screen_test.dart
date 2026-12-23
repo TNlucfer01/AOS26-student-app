@@ -334,7 +334,10 @@ void main() {
     services.api.offline = true;
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Every answer you saved counts.'), findsOneWidget);
+    expect(
+      find.textContaining('Your answers will be sent when the internet is back.'),
+      findsOneWidget,
+    );
     services.api.offline = false;
     paper.timeUp = true;
     await tester.tap(find.byKey(const Key('see-marks')));
@@ -353,19 +356,108 @@ void main() {
     expect(find.text("Time's up"), findsOneWidget);
   });
 
-  testWidgets('no internet: the answer stays on the screen and can be sent again', (tester) async {
+  testWidgets('no internet: keep answering, and all is sent in order later', (tester) async {
+    final paper = givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    services.api.offline = true;
+    await tester.pump(const Duration(seconds: 10));
+    await answerSum(tester, '72');
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(find.textContaining('No internet. Keep going'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await press(tester, 'skip');
+    await answerSum(tester, '12');
+    expect(find.text('2 answered · 1 skipped'), findsOneWidget);
+    expect(paper.arrived, isEmpty);
+
+    services.api.offline = false;
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+    expect([for (final (question, _) in paper.arrived) question], [1, 2, 3]);
+    expect(paper.arrived.first.$2, 590); // when it was given, not when it arrived
+    expect(paper.answers, {1: 72, 3: 12});
+    expect(find.textContaining('No internet'), findsNothing);
+  });
+
+  testWidgets('unsent answers survive closing the app', (tester) async {
+    final paper = givePaper([_add, _multiply, _divide]);
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await press(tester, 'skip');
+    await reopenStudentApp(tester, services);
+    expect(find.textContaining('Your answers are saved on this phone.'), findsOneWidget);
+    expect(paper.arrived, isEmpty);
+
+    services.api.offline = false;
+    await reopenStudentApp(tester, services);
+    expect(paper.answers, {1: 72});
+    expect(paper.skipped, {2});
+    await continueTest(tester, 9);
+    expect(find.text('3 of 3'), findsOneWidget);
+  });
+
+  testWidgets("another child's login never sends them", (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);
     services.api.offline = true;
     await answerSum(tester, '72');
-    expect(find.text('1 of 2'), findsOneWidget);
-    expect(find.textContaining("Can't reach Abacus Online"), findsOneWidget);
+    await leaveTest(tester);
+    await logOut(tester);
+    services.api.offline = false;
+    final other = services.api.students[1];
+    await logIn(tester, other.rollNumber, other.password);
+    await tester.pump(const Duration(seconds: 11));
+    expect(paper.arrived, isEmpty);
+
+    await logOut(tester);
+    await logInAsAnu(tester);
+    expect(paper.answers, {1: 72});
+  });
+
+  testWidgets('handing in without internet: sent later, then the marks', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await answerSum(tester, '238');
+    await press(tester, 'hand-in');
+    expect(find.text('Your answers will be sent when the internet is back'), findsOneWidget);
+    expect(paper.handedIn, isFalse);
 
     services.api.offline = false;
-    await tester.tap(find.byKey(const Key('save-next')));
-    await settle(tester);
+    anu.toTake = [];
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(paper.answers, {1: 72, 2: 238}); // before the hand-in
+    expect(find.text('2/2'), findsOneWidget);
+  });
+
+  testWidgets('a hand-in that waits shows on Home, without Continue', (tester) async {
+    final paper = givePaper([_add]);
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await press(tester, 'hand-in');
+    await tester.tap(find.byKey(const Key('waiting-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.byKey(const Key('continue-test-9')), findsNothing);
+
+    services.api.offline = false;
+    await reopenStudentApp(tester, services);
     expect(paper.answers, {1: 72});
-    expect(find.text('2 of 2'), findsOneWidget);
+    expect(paper.handedIn, isTrue);
+  });
+
+  testWidgets('handed in on another phone: the marks show', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    paper.handedIn = true;
+    anu.toTake = [];
+    await answerSum(tester, '72');
+    await tester.pumpAndSettle();
+    expect(find.text('0/2'), findsOneWidget);
   });
 
   testWidgets('answered on another phone: that answer stays', (tester) async {
@@ -391,6 +483,21 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('sum'))).height, greaterThan(8 * 16));
     await answerSum(tester, '131.25');
     expect(paper.answers, {1: 131.25});
+  });
+
+  testWidgets('no internet on a small phone: the longest sum still fits', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    givePaper([_add, _longest], level: 8);
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    expect(find.text('No internet. Keep going.'), findsOneWidget);
+    // Eight rows, still big enough to read.
+    expect(tester.getSize(find.byKey(const Key('sum'))).height, greaterThan(8 * 14));
   });
 
   testWidgets('an ended login closes the test', (tester) async {

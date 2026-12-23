@@ -7,6 +7,7 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'page_with_button.dart';
+import 'waiting_page.dart';
 
 class TimeUpPage extends StatelessWidget {
   const TimeUpPage({super.key, required this.viewModel});
@@ -44,7 +45,7 @@ class TimeUpPage extends StatelessWidget {
             ? 'Your answers were handed in for you.'
             : viewModel.handingIn
             ? 'Handing in your answers.'
-            : 'Every answer you saved counts. Your marks show once you are online.',
+            : 'Your answers will be sent when the internet is back. $sendInTimeWords',
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

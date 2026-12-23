@@ -46,7 +46,6 @@ class RulesPage extends StatelessWidget {
         const SizedBox(height: AppSizes.space6),
         const Text('How it works', style: AppText.heading),
         const SizedBox(height: AppSizes.space4),
-        // "If the internet stops" joins with ticket #10.
         const _Rule(
           Icons.assignment_outlined,
           'One sum at a time. Type the answer, then press Save & next.',
@@ -56,6 +55,11 @@ class RulesPage extends StatelessWidget {
           'Too hard? Press Skip. Press Skipped at the top to come back to it.',
         ),
         const _Rule(Icons.schedule, 'The timer keeps running, even if you close the app.'),
+        const _Rule(
+          Icons.wifi_off_outlined,
+          'If the internet stops, keep going. Get back online within 10 minutes after the time '
+          'ends, so your answers count.',
+        ),
         const _Rule(Icons.check, 'You see your marks as soon as you hand in.'),
       ],
     );

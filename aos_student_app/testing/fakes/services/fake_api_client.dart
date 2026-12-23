@@ -124,7 +124,8 @@ class FakeApiClient extends ApiClient {
       case 'answers':
         if (paper.handedIn) return handedIn;
         final question = int.parse(request.url.pathSegments[5]);
-        final answer = (jsonDecode(request.body) as Map<String, dynamic>)['answer'] as num?;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final answer = body['answer'] as num?;
         final before = paper.answers[question];
         if (before != null && before != answer) {
           return _jsonError(
@@ -133,6 +134,7 @@ class FakeApiClient extends ApiClient {
             'You have already answered this one.',
           );
         }
+        paper.arrived.add((question, body['secondsLeft'] as int));
         if (answer == null) {
           paper.skipped.add(question);
         } else {

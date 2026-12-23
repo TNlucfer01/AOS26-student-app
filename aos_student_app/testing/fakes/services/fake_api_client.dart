@@ -110,7 +110,8 @@ class FakeApiClient extends ApiClient {
           },
         });
       default:
-        if (_paperIn(request) case (final id, final paper)?) {
+        if (_paperIn(request) case (final id, final paper, final student)?) {
+          if (_stopped(student, paper) case final refusal?) return refusal;
           return request.method == 'GET'
               ? _json(200, paper.review(id))
               : _takeTest(request, id, paper);
@@ -119,13 +120,13 @@ class FakeApiClient extends ApiClient {
     }
   }
 
-  /// The logged-in student's paper that a /tests/:id/... call is about.
-  (int, FakePaper)? _paperIn(http.Request request) {
+  /// The logged-in student, and their paper that a /tests/:id/... call is about.
+  (int, FakePaper, FakeStudent)? _paperIn(http.Request request) {
     final id = int.tryParse(request.url.pathSegments.elementAtOrNull(3) ?? '');
     final token = request.headers['Authorization'];
     final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
     final paper = student?.papers[id];
-    return paper == null ? null : (id!, paper);
+    return paper == null ? null : (id!, paper, student!);
   }
 
   http.Response _takeTest(http.Request request, int id, FakePaper paper) {
@@ -135,19 +136,11 @@ class FakeApiClient extends ApiClient {
       'This test is already handed in.',
     );
     final body = jsonDecode(request.body) as Map<String, dynamic>;
-    final paused = students.any((s) => s.loginPaused && s.papers[id] == paper);
     final holds = paper.phoneKey == body['phoneKey'];
     final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This test moved to another phone.');
     switch (request.url.pathSegments[4]) {
       case 'start':
         if (paper.handedIn) return handedIn;
-        if (paused && paper.starts == 0) {
-          return _jsonError(
-            403,
-            'ONLY_RUNNING_TEST',
-            "Your academy's login is paused. You can only finish the test you started.",
-          );
-        }
         if (body['takeOver'] == false && !holds) return moved;
         paper.phoneKey = body['phoneKey'] as String;
         paper.starts += 1;
@@ -202,12 +195,19 @@ class FakeApiClient extends ApiClient {
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }
 
-  /// What the server's student access check refuses. A student inside a test
-  /// may go on until some minutes after the hand-in.
-  http.Response? _stopped(FakeStudent student) {
+  /// What the server's student access check refuses, for a call about [paper]
+  /// or none. Here a started test stays open for good; take it out of the
+  /// student's papers when its time is over.
+  http.Response? _stopped(FakeStudent student, [FakePaper? paper]) {
     if (student.archived) return _archived();
-    final inside = student.papers.values.any((p) => p.starts > 0);
-    return student.loginPaused && !inside ? _paused() : null;
+    if (!student.loginPaused) return null;
+    if (student.papers.values.every((p) => p.starts == 0)) return _paused();
+    if (paper == null || paper.starts > 0) return null;
+    return _jsonError(
+      403,
+      'ONLY_RUNNING_TEST',
+      "Your academy's login is paused. You can only finish the test you started.",
+    );
   }
 
   http.Response _paused() => _jsonError(

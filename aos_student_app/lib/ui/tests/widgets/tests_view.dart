@@ -1,4 +1,4 @@
-// AOS26: the scrolling page Home and the Tests tab share. It shows [builder]'s
+// AOS26: the scrolling page Home, Tests and Progress share. It shows [builder]'s
 // page once tests are loaded, and before that the loading, offline or failed
 // look. Pull down to load again.
 

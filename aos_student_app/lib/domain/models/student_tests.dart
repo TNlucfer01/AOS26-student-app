@@ -85,6 +85,7 @@ class FinishedTest {
     required this.score,
     required this.outOf,
     required this.timeTakenSeconds,
+    required this.levelName,
   });
 
   final int id;
@@ -99,6 +100,18 @@ class FinishedTest {
   final int? outOf;
   final int? timeTakenSeconds;
 
+  /// The Level of its paper, which can be lower than the Level now.
+  final String? levelName;
+
+  /// Accuracy: right answers in every hundred, such as 91.7. Null without marks.
+  double? get accuracy => switch ((score, outOf)) {
+    (final score?, final outOf?) when outOf > 0 => 100 * score / outOf,
+    _ => null,
+  };
+
+  /// Rounded down, to show: 99.6 must not read as all right.
+  int? get accuracyPercent => accuracy?.floor();
+
   factory FinishedTest.fromJson(Map<String, dynamic> json) => FinishedTest(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,
@@ -107,6 +120,7 @@ class FinishedTest {
     score: (json['score'] as num?)?.toInt(),
     outOf: (json['outOf'] as num?)?.toInt(),
     timeTakenSeconds: (json['timeTakenSeconds'] as num?)?.toInt(),
+    levelName: json['levelName'] as String?,
   );
 }
 

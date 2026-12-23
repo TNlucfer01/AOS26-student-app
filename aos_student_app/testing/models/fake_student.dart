@@ -29,6 +29,9 @@ class FakeStudent {
   /// The academy's login is paused. A test that was started can be finished.
   bool loginPaused = false;
 
+  /// The Competition they have a paid exam in today, which a pause leaves open.
+  int? examToday;
+
   /// Wrong passwords in a row; 5 lock the login until the test sets it back.
   int wrongTries = 0;
 

@@ -74,6 +74,7 @@ abstract final class ApiErrorCodes {
   static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
   static const loginPaused = 'LOGIN_PAUSED';
+  static const onlyRunningTest = 'ONLY_RUNNING_TEST';
   static const alreadyHandedIn = 'ALREADY_HANDED_IN';
   static const examSubmitted = 'SUBMITTED';
   static const timeUp = 'TIME_UP';

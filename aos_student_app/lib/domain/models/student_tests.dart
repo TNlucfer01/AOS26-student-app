@@ -10,6 +10,7 @@ class StudentTests {
     required this.toTake,
     required this.finished,
     required this.levels,
+    required this.limited,
     required this.json,
   });
 
@@ -25,6 +26,10 @@ class StudentTests {
   /// The Level history, newest first. The first one is the Level now.
   final List<HeldLevel> levels;
 
+  /// Why the login can open so little now (the academy's login is paused), in
+  /// the server's words; null when it can open everything.
+  final String? limited;
+
   /// The server's own answer, kept on the phone for when it is offline.
   final Map<String, dynamic> json;
 
@@ -37,6 +42,7 @@ class StudentTests {
       for (final t in json['finished'] as List) FinishedTest.fromJson(t as Map<String, dynamic>),
     ],
     levels: [for (final l in json['levels'] as List) HeldLevel.fromJson(l as Map<String, dynamic>)],
+    limited: json['limited'] as String?,
     json: json,
   );
 

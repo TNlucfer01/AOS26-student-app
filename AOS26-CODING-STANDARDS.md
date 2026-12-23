@@ -26,6 +26,8 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 - **A second way to open something keeps every rule of the first.** Read the first button's code and list when it is off, what it says, and what it does on coming back. Draw the screen from each door. (#18: a message opened tests that Home keeps shut; #22)
 - **Read every sentence again when a page gets a second use.** What a test promises (saved, 10 minutes, marks now) can be false for an exam. (#24)
+- **Show what is shut, with the reason.** Something that disappears looks deleted, and another page may then say it is gone. (#25)
+- **A guard refuses what it doesn't recognise.** It names what may pass and stops the rest: an id can be written in many ways (`5`, `%35`, `0x5`). (#25)
 
 ## Server answers
 

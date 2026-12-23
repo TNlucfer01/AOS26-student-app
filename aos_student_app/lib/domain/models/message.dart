@@ -4,6 +4,7 @@ enum MessageKind {
   test,
   reminder,
   competition,
+  result,
   level,
 
   /// One a newer server sends and this app doesn't know: still shown.

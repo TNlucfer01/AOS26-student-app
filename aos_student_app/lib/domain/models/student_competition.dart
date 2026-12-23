@@ -21,6 +21,28 @@ enum CompetitionState {
   final String wire;
 }
 
+/// What the student got, once the results are out.
+class ExamResult {
+  const ExamResult({
+    required this.score,
+    required this.outOf,
+    required this.timeTakenSeconds,
+    required this.rankInLevel,
+  });
+
+  final int score;
+  final int outOf;
+  final int timeTakenSeconds;
+  final int rankInLevel;
+
+  factory ExamResult.fromJson(Map<String, dynamic> json) => ExamResult(
+    score: (json['score'] as num).toInt(),
+    outOf: (json['outOf'] as num).toInt(),
+    timeTakenSeconds: (json['timeTakenSeconds'] as num).toInt(),
+    rankInLevel: (json['rankInLevel'] as num).toInt(),
+  );
+}
+
 class StudentCompetition {
   const StudentCompetition({
     required this.id,
@@ -35,6 +57,7 @@ class StudentCompetition {
     required this.questionCount,
     required this.minutes,
     required this.levelName,
+    required this.result,
   });
 
   /// The Competition's id.
@@ -64,6 +87,9 @@ class StudentCompetition {
   /// The Level of their paper.
   final String levelName;
 
+  /// Only with [CompetitionState.resultsOut]; null before.
+  final ExamResult? result;
+
   factory StudentCompetition.fromJson(Map<String, dynamic> json) => StudentCompetition(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,
@@ -77,5 +103,9 @@ class StudentCompetition {
     questionCount: (json['questionCount'] as num).toInt(),
     minutes: (json['minutes'] as num).toInt(),
     levelName: json['levelName'] as String,
+    result: switch (json['result']) {
+      final Map<String, dynamic> result => ExamResult.fromJson(result),
+      _ => null,
+    },
   );
 }

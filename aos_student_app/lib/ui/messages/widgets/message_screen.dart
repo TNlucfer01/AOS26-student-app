@@ -21,7 +21,7 @@ class MessageScreen extends StatelessWidget {
       MessageLink.openTest || MessageLink.continueTest => Routes.takeTest(message.testId!),
       MessageLink.marks => Routes.marks(message.testId!),
       MessageLink.level => Routes.levels,
-      MessageLink.competition => Routes.competition(message.competitionId!),
+      MessageLink.competition || MessageLink.result => Routes.competition(message.competitionId!),
     });
     if (context.mounted) await viewModel.reloadTests();
   }
@@ -49,6 +49,7 @@ class MessageScreen extends StatelessWidget {
               MessageLink.marks => 'See marks',
               MessageLink.level => 'See your Level',
               MessageLink.competition => 'See the exam',
+              MessageLink.result => 'See your result',
             }),
           ),
           (_, final reason?) => Text(reason, style: AppText.secondary, textAlign: TextAlign.center),

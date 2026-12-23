@@ -153,6 +153,11 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     await draw('C-2');
     await pressBack(tester);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('competition-3')), 200);
+    await tapVisible(tester, const Key('competition-3'));
+    await draw('C-6');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('competition-4')), 200);
     await tapVisible(tester, const Key('competition-4'));
     await draw('C-7');
@@ -172,6 +177,15 @@ void _drawAll(String folder, Size phone, {required double letters}) {
       ),
       fakeMessage(2, 'Reminder: Weekly 15 for Anu', kind: 'reminder', testId: 1),
       fakeMessage(3, 'State Open 2027', kind: 'competition', sentAt: day, seen: true),
+      fakeMessage(
+        5,
+        'District Speed Cup results are out',
+        kind: 'result',
+        text: "Hello,\n\nThe results of District Speed Cup are out. See Anu's result in the Student app.\n\nMarkitech",
+        sentAt: day,
+        seen: true,
+        competitionId: 3,
+      ),
       fakeMessage(4, 'Moved up to Level 2', kind: 'level', sentAt: day, seen: true),
     ];
     anu

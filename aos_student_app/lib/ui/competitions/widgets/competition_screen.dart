@@ -1,5 +1,5 @@
-// AOS26: one Competition: the exam times and rules (C-2), Start exam (C-3), or
-// that the Slot was missed (C-7).
+// AOS26: one Competition: the exam times and rules (C-2), Start exam (C-3), the
+// result (C-6), or that the Slot was missed (C-7).
 
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +17,8 @@ import '../../core/ui/page_with_button.dart';
 import '../../core/ui/rule_row.dart';
 import '../../core/ui/section_title.dart';
 import '../view_models/competitions_viewmodel.dart';
+import 'exam_result_page.dart';
+import 'fact_row.dart';
 import 'open_words.dart';
 
 class CompetitionScreen extends StatelessWidget {
@@ -43,6 +45,10 @@ class CompetitionScreen extends StatelessWidget {
           competition!,
           notNewest: notNewest,
           justOpened: () => viewModel.justOpened,
+          onRefresh: viewModel.load.execute,
+        ),
+        CompetitionState.resultsOut => ExamResultPage(
+          competition!,
           onRefresh: viewModel.load.execute,
         ),
         final state => Scaffold(
@@ -78,11 +84,6 @@ class CompetitionScreen extends StatelessWidget {
           'Your slot was ${formatDayMonth(competition!.opensAt)}, '
           "${formatSlot(competition.opensAt, competition.closesAt)}. You're marked Absent, so there are no "
           'marks or rank.',
-    ),
-    CompetitionState.resultsOut => const EmptyState(
-      icon: Icons.emoji_events_outlined,
-      title: 'The results are out',
-      body: 'Ask your academy for your marks and rank.',
     ),
     // Only the newest list can say that it is gone.
     null when !viewModel.loaded || viewModel.failed || viewModel.load.running => LoadView(
@@ -147,11 +148,11 @@ class _BeforeTheExam extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSizes.space4),
           child: Column(
             children: [
-              _Fact(Icons.calendar_today_outlined, formatLongDay(opensAt), 'Exam day'),
+              FactRow(Icons.calendar_today_outlined, formatLongDay(opensAt), 'Exam day'),
               const Divider(height: 1),
-              _Fact(Icons.schedule, formatSlot(opensAt, closesAt), 'Your slot'),
+              FactRow(Icons.schedule, formatSlot(opensAt, closesAt), 'Your slot'),
               const Divider(height: 1),
-              _Fact(
+              FactRow(
                 Icons.assignment_outlined,
                 '${competition.questionCount} questions · $minutes minutes',
                 'Your paper, for ${competition.levelName}',
@@ -203,36 +204,5 @@ class _SlotOpen extends StatelessWidget {
       const SizedBox(height: AppSizes.space2),
       Text(openWords(competition), style: AppText.body, textAlign: TextAlign.center),
     ],
-  );
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact(this.icon, this.fact, this.what);
-
-  final IconData icon;
-  final String fact;
-  final String what;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSizes.space3),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.textBrand),
-          const SizedBox(width: AppSizes.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(fact, style: AppText.label),
-                const SizedBox(height: AppSizes.space1),
-                Text(what, style: AppText.secondary),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
   );
 }

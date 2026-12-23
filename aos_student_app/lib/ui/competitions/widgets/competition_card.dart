@@ -36,7 +36,8 @@ class CompetitionCard extends StatelessWidget {
                   Text(switch (state) {
                     CompetitionState.coming ||
                     CompetitionState.open => 'Your slot: ${formatSlot(opensAt, closesAt)}',
-                    CompetitionState.handedIn || CompetitionState.resultsOut => 'Handed in',
+                    CompetitionState.handedIn => 'Handed in',
+                    CompetitionState.resultsOut => _result(competition),
                     CompetitionState.absent => 'You missed the slot',
                   }, style: AppText.secondary),
                   const SizedBox(height: AppSizes.space2),
@@ -61,6 +62,11 @@ class CompetitionCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _result(StudentCompetition competition) {
+    final ExamResult(:score, :outOf, :rankInLevel) = competition.result!;
+    return '$score/$outOf · rank $rankInLevel in ${competition.levelName}';
   }
 
   static String _inDays(DateTime opensAt) => switch (daysUntil(opensAt, DateTime.now())) {

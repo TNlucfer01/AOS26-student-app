@@ -26,7 +26,7 @@ class AnswerOutbox {
   }
 
   final ApiClient _api;
-  final PaperKind _kind;
+  final SittingKind _kind;
   final Future<Result<void>> Function(UnsentAnswer step, String phoneKey) _sendOne;
   final UnsentAnswersStorageService _storage;
   final PhoneKeyStorageService _phoneKey;
@@ -48,22 +48,38 @@ class AnswerOutbox {
   bool get stuck => _stuck;
   bool _stuck = false;
 
-  /// Tests the server said were handed in already when an answer arrived.
-  final Set<int> refused = {};
+  /// Brothers and sisters can sit the same exam, so whose it is counts too.
+  (int?, int) _mine(int testId) => (_studentId(), testId);
 
-  /// Tests that moved to another phone (SD-11), and whether answers were lost.
-  final Map<int, bool> moved = {};
+  final Set<(int?, int)> _refused = {};
+  final Map<(int?, int), bool> _moved = {};
+
+  /// The server said it was handed in already when an answer arrived.
+  bool wasRefused(int testId) => _refused.contains(_mine(testId));
+
+  /// It moved to another phone (SD-11).
+  bool hasMoved(int testId) => _moved.containsKey(_mine(testId));
+
+  /// It moved while answers were still on this phone.
+  bool lostAnswers(int testId) => _moved[_mine(testId)] ?? false;
+
+  /// It is on this phone again.
+  void movedBack(int testId) => _moved.remove(_mine(testId));
 
   /// The server refuses all of this test's steps from now on. They go at once,
   /// so none is sent after the test moves back.
   Future<void> dropMoved(int testId) async {
-    final lost = _steps.any((s) => s.testId == testId && s.answer != null);
-    moved[testId] = lost || (moved[testId] ?? false);
-    _steps.removeWhere((s) => s.testId == testId);
+    final steps = of(testId);
+    _moved[_mine(testId)] = lostAnswers(testId) || steps.any((s) => s.answer != null);
+    _steps.removeWhere(steps.contains);
     await _storage.write(_kind, _steps);
   }
 
-  List<UnsentAnswer> of(int testId) => [..._steps.where((s) => s.testId == testId)];
+  /// Those of the student who is logged in.
+  List<UnsentAnswer> of(int testId) {
+    final student = _studentId();
+    return [..._steps.where((s) => s.studentId == student && s.testId == testId)];
+  }
 
   /// Keeps [step] on the phone. It is sent by the next [send].
   Future<void> add(UnsentAnswer step) async {
@@ -100,7 +116,7 @@ class AnswerOutbox {
           return;
         }
         if (result case Failure(error: ApiException(isHandedIn: true))) {
-          refused.add(step.testId);
+          _refused.add(_mine(step.testId));
         }
         if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
           await dropMoved(step.testId);
@@ -111,6 +127,9 @@ class AnswerOutbox {
       }
     } finally {
       _sending = null;
+      // A brother or sister logged in meanwhile: now theirs.
+      final now = _api.session.token;
+      if (!_closed && now != null && now != token) unawaited(send());
     }
   }
 

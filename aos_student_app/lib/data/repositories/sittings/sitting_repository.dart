@@ -26,9 +26,16 @@ abstract class SittingRepository extends ChangeNotifier {
     _outbox = AnswerOutbox(
       apiClient: apiClient,
       kind: kind,
-      sendOne: (step, phoneKey) => step.isHandIn
-          ? sendHandIn(step.testId, phoneKey: phoneKey, secondsLeft: step.secondsLeft)
-          : sendAnswer(step, phoneKey),
+      sendOne: (step, phoneKey) async {
+        if (!step.isHandIn) return sendAnswer(step, phoneKey);
+        final result = await sendHandIn(
+          step.testId,
+          phoneKey: phoneKey,
+          secondsLeft: step.secondsLeft,
+        );
+        if (result is Ok) unawaited(reload());
+        return result;
+      },
       storage: unsentAnswers,
       phoneKey: _phoneKey,
       studentId: () => studentId,
@@ -39,7 +46,7 @@ abstract class SittingRepository extends ChangeNotifier {
   final PhoneKeyStorageService _phoneKey;
   late final AnswerOutbox _outbox;
 
-  PaperKind get kind;
+  SittingKind get kind;
 
   /// The logged-in student, or null when it isn't known.
   int? get studentId;
@@ -68,14 +75,14 @@ abstract class SittingRepository extends ChangeNotifier {
   bool handInWaits(int testId) => _outbox.of(testId).any((s) => s.isHandIn);
 
   /// The server refused an answer: the test was handed in elsewhere.
-  bool wasHandedInElsewhere(int testId) => _outbox.refused.contains(testId);
+  bool wasHandedInElsewhere(int testId) => _outbox.wasRefused(testId);
 
   /// The test was opened on another phone, which holds it now (SD-11). Until
   /// it is opened here again.
-  bool onOtherPhone(int testId) => _outbox.moved.containsKey(testId);
+  bool onOtherPhone(int testId) => _outbox.hasMoved(testId);
 
   /// It moved while this phone still had answers of it: those are lost.
-  bool lostAnswers(int testId) => _outbox.moved[testId] ?? false;
+  bool lostAnswers(int testId) => _outbox.lostAnswers(testId);
 
   static const _moved = ApiException(
     status: 409,
@@ -101,7 +108,7 @@ abstract class SittingRepository extends ChangeNotifier {
       return result;
     }
     if (takesOver) {
-      _outbox.moved.remove(testId);
+      _outbox.movedBack(testId);
       _timesOpened[testId] = (_timesOpened[testId] ?? 0) + 1;
     }
     unawaited(reload());
@@ -165,6 +172,7 @@ abstract class SittingRepository extends ChangeNotifier {
       await _outbox.add(
         UnsentAnswer.handIn(studentId: id, testId: testId, secondsLeft: secondsLeft),
       );
+      notifyListeners(); // it can't be opened again
       unawaited(_outbox.send());
     }
     return const Result.ok(null);

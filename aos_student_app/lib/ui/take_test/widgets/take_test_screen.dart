@@ -76,7 +76,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
     TakeTestStep.waiting => WaitingPage(viewModel: viewModel),
     TakeTestStep.otherPhone => OtherPhonePage(viewModel: viewModel),
-    TakeTestStep.marks when viewModel.isExam => const ExamHandedInPage(),
+    TakeTestStep.marks when viewModel.isExam => ExamHandedInPage(title: viewModel.title),
     TakeTestStep.marks => MarksPage(
       testId: viewModel.testId,
       marks: viewModel.marks!,

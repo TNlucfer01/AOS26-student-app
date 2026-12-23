@@ -5,11 +5,11 @@ import 'package:aos_student_app/data/services/unsent_answers_storage_service.dar
 import 'package:aos_student_app/domain/models/running_test.dart';
 
 class FakeUnsentAnswersStorageService extends UnsentAnswersStorageService {
-  final Map<PaperKind, String?> texts = {};
+  final Map<SittingKind, String?> texts = {};
 
   @override
-  Future<String?> readText(PaperKind kind) async => texts[kind];
+  Future<String?> readText(SittingKind kind) async => texts[kind];
 
   @override
-  Future<void> writeText(PaperKind kind, String text) async => texts[kind] = text;
+  Future<void> writeText(SittingKind kind, String text) async => texts[kind] = text;
 }

@@ -6,10 +6,14 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/page_with_button.dart';
 
 class ExamHandedInPage extends StatelessWidget {
-  const ExamHandedInPage({super.key});
+  const ExamHandedInPage({super.key, required this.title});
+
+  /// The Competition's name.
+  final String title;
 
   @override
   Widget build(BuildContext context) => PageWithButton(
+    title: title,
     centered: true,
     button: FilledButton(
       key: const Key('exam-done'),

@@ -149,11 +149,8 @@ class ApiClient {
 
   /// POST /api/student/competitions/:id/submit. True when the time ran out, so
   /// it was handed in for the student.
-  Future<Result<bool>> handInExam(int id, {required String phoneKey}) => _post(
-    '/competitions/$id/submit',
-    {'phoneKey': phoneKey},
-    (json) => json['status'] as String == 'auto_submitted',
-  );
+  Future<Result<bool>> handInExam(int id, {required String phoneKey}) =>
+      _post('/competitions/$id/submit', {'phoneKey': phoneKey}, (json) => json['timeUp'] as bool);
 
   // ---------------------------------------------------------------------------
 

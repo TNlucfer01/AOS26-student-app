@@ -97,7 +97,7 @@ class CompetitionsRepository extends SittingRepository {
   }
 
   @override
-  PaperKind get kind => PaperKind.exam;
+  SittingKind get kind => SittingKind.exam;
 
   @override
   int? get studentId => _auth.student?.id;

@@ -69,7 +69,7 @@ class TakeTestViewModel extends ChangeNotifier {
   final SittingRepository _repository;
 
   /// Ranked: late answers don't count, and marks come later.
-  bool get isExam => _repository.kind == PaperKind.exam;
+  bool get isExam => _repository.kind == SittingKind.exam;
 
   final String? _examName;
   String get title => test?.name ?? _examName ?? (isExam ? 'Exam' : 'Test');
@@ -405,7 +405,8 @@ class TakeTestViewModel extends ChangeNotifier {
     }
     switch (result) {
       case Ok(:final value):
-        _timer?.cancel();
+        // An exam that waits can still come too late: the timer tells.
+        if (value != null || !isExam) _timer?.cancel();
         if (value == null) {
           _waited = true;
           if (_step != TakeTestStep.timeUp) _step = TakeTestStep.waiting;
@@ -413,7 +414,7 @@ class TakeTestViewModel extends ChangeNotifier {
           return const Result.ok(null);
         }
         _handedIn = value;
-        if (value.timeUp && running) _step = TakeTestStep.timeUp;
+        if (value.timeUp && (running || _step == TakeTestStep.waiting)) _step = TakeTestStep.timeUp;
         if (_step != TakeTestStep.timeUp) _step = TakeTestStep.marks;
         notifyListeners();
         return const Result.ok(null);

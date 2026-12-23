@@ -14,7 +14,7 @@ import '../../domain/models/unsent_answer.dart';
 /// If the phone can't save them, they are still in memory and get sent, so no
 /// method here fails.
 abstract class UnsentAnswersStorageService {
-  Future<List<UnsentAnswer>> read(PaperKind kind) async {
+  Future<List<UnsentAnswer>> read(SittingKind kind) async {
     try {
       return [
         for (final a in jsonDecode(await readText(kind) ?? '[]') as List)
@@ -26,7 +26,7 @@ abstract class UnsentAnswersStorageService {
     }
   }
 
-  Future<void> write(PaperKind kind, List<UnsentAnswer> answers) async {
+  Future<void> write(SittingKind kind, List<UnsentAnswer> answers) async {
     try {
       await writeText(kind, jsonEncode(answers));
     } on Exception catch (error) {
@@ -34,22 +34,22 @@ abstract class UnsentAnswersStorageService {
     }
   }
 
-  Future<String?> readText(PaperKind kind);
-  Future<void> writeText(PaperKind kind, String text);
+  Future<String?> readText(SittingKind kind);
+  Future<void> writeText(SittingKind kind, String text);
 }
 
 /// The real store, next to the login token.
 class SecureUnsentAnswersStorageService extends UnsentAnswersStorageService {
-  static String _key(PaperKind kind) => switch (kind) {
-    PaperKind.test => 'aos26_student_unsent_answers',
-    PaperKind.exam => 'aos26_student_unsent_exam_answers',
+  static String _key(SittingKind kind) => switch (kind) {
+    SittingKind.test => 'aos26_student_unsent_answers',
+    SittingKind.exam => 'aos26_student_unsent_exam_answers',
   };
   final _storage = const FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
 
   @override
-  Future<String?> readText(PaperKind kind) => _storage.read(key: _key(kind));
+  Future<String?> readText(SittingKind kind) => _storage.read(key: _key(kind));
 
   @override
-  Future<void> writeText(PaperKind kind, String text) =>
+  Future<void> writeText(SittingKind kind, String text) =>
       _storage.write(key: _key(kind), value: text);
 }

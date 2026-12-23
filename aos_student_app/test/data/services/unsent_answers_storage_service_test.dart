@@ -28,16 +28,16 @@ void main() {
       ),
       const UnsentAnswer.handIn(studentId: 1, testId: 9, secondsLeft: 70),
     ];
-    await storage.write(PaperKind.test, kept);
-    final read = await storage.read(PaperKind.test);
+    await storage.write(SittingKind.test, kept);
+    final read = await storage.read(SittingKind.test);
     expect([for (final a in read) a.toJson()], [for (final a in kept) a.toJson()]);
     expect([for (final a in read) a.isHandIn], [false, false, true]);
     // An exam can have the same id as a test.
-    expect(await storage.read(PaperKind.exam), isEmpty);
+    expect(await storage.read(SittingKind.exam), isEmpty);
   });
 
   test('text it cannot read is no answers, not a crash', () async {
-    final storage = FakeUnsentAnswersStorageService()..texts[PaperKind.test] = 'not json';
-    expect(await storage.read(PaperKind.test), isEmpty);
+    final storage = FakeUnsentAnswersStorageService()..texts[SittingKind.test] = 'not json';
+    expect(await storage.read(SittingKind.test), isEmpty);
   });
 }

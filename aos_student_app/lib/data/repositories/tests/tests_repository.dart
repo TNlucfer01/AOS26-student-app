@@ -107,7 +107,7 @@ class TestsRepository extends SittingRepository {
   int? get studentId => tests?.student.id;
 
   @override
-  PaperKind get kind => PaperKind.test;
+  SittingKind get kind => SittingKind.test;
 
   @override
   Future<Result<RunningTest>> sendStart(

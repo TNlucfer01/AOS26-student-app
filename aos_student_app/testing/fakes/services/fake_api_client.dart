@@ -196,9 +196,13 @@ class FakeApiClient extends ApiClient {
         paper.starts += 1;
         return _json(200, paper.started(0));
       case 'answer':
-        if (paper.handedIn) return over;
         if (!holds) return moved;
+        if (paper.handedIn) return over;
         final question = body['paperId'] as int;
+        final before = paper.answers[question];
+        if (before != null && before != body['answerGiven']) {
+          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+        }
         if (body['answerGiven'] case final num answer) {
           paper.answers[question] = answer;
         } else {
@@ -208,7 +212,7 @@ class FakeApiClient extends ApiClient {
       default:
         if (!paper.handedIn && !holds) return moved;
         paper.handedIn = true;
-        return _json(200, {'ok': true, 'status': paper.timeUp ? 'auto_submitted' : 'submitted'});
+        return _json(200, {'ok': true, 'timeUp': paper.timeUp});
     }
   }
 

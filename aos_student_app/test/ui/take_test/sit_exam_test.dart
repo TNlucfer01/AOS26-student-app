@@ -30,13 +30,29 @@ void main() {
     await tapVisible(tester, const Key('go-to-exam'));
   }
 
-  Future<void> startExam(WidgetTester tester) async {
-    await openExamPage(tester);
+  Future<void> pressStart(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('start-exam')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
   }
+
+  Future<void> startExam(WidgetTester tester) async {
+    await openExamPage(tester);
+    await pressStart(tester);
+  }
+
+  testWidgets('a double tap on the page before does not start the ranked timer', (tester) async {
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tester.tap(find.byKey(const Key('go-to-exam')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('start-exam')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(paper.starts, 0);
+  });
 
   testWidgets('the page before it says how it works; then sums, Skip and hand in', (tester) async {
     await openExamPage(tester);
@@ -46,10 +62,7 @@ void main() {
       findsOneWidget,
     );
     expect(paper.starts, 0);
-    await tester.tap(find.byKey(const Key('start-exam')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await settle(tester);
+    await pressStart(tester);
 
     expect(find.text('1 of 3'), findsOneWidget);
     await answerSum(tester, '72');
@@ -85,10 +98,7 @@ void main() {
     await tester.fling(find.text('How it works'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(find.text('Continue exam'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('start-exam')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await settle(tester);
+    await pressStart(tester);
     expect(find.text('2 of 3'), findsOneWidget);
   });
 
@@ -134,6 +144,60 @@ void main() {
     await settle(tester);
     expect(find.text('Exam handed in'), findsOneWidget);
     expect(paper.handedIn, isTrue);
+  });
+
+  testWidgets(
+    'left while the hand-in waits: Home and its page say so; too late counts as time up',
+    (tester) async {
+      await startExam(tester);
+      services.api.offline = true;
+      for (var i = 0; i < 3; i++) {
+        await answerSum(tester, '72');
+      }
+      await press(tester, 'hand-in');
+      await tester.pump(const Duration(seconds: 301));
+      await settle(tester);
+      expect(find.text("Time's up"), findsOneWidget);
+      await press(tester, 'see-marks');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('start-exam')), findsNothing);
+      expect(find.textContaining('Your exam waits on this phone'), findsOneWidget);
+      await pressBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('go-to-exam')), findsNothing);
+      paper
+        ..handedIn = true
+        ..timeUp = true;
+      anu.competitions = [fakeCompetition(9, 'State Open 2027', state: 'handed_in')];
+      services.api.offline = false;
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Competitions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for results'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a brother in the same Competition, on the same phone', (tester) async {
+    final ravi = services.api.students.last
+      ..competitions = [fakeCompetition(9, 'State Open 2027', state: 'open')];
+    final ravis = ravi.examPapers[9] = FakePaper('State Open 2027', [_add, _add]);
+    await startExam(tester);
+    // Anu's answer comes too late, and one more waits when Anu logs out.
+    paper.handedIn = true;
+    await answerSum(tester, '72');
+    await tester.pumpAndSettle();
+    await tapVisible(tester, const Key('exam-done'));
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await logOut(tester);
+    await logIn(tester, ravi.rollNumber, ravi.password);
+    await tapVisible(tester, const Key('go-to-exam'));
+    await pressStart(tester);
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(ravis.handedIn, isFalse);
+    await answerSum(tester, '72');
+    expect(ravis.answers, {1: 72});
   });
 
   testWidgets('the exam moved to another phone', (tester) async {

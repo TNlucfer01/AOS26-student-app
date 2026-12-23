@@ -8,6 +8,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 - **Ask again after every `await`.** The student may have logged out, left the page, moved to another sum or run out of time meanwhile. Compare the login, the step or the question with what it was before the call. (#6 logout, #7 answer at 0:00)
 - **A retry belongs to whoever is logged in now.** Look up the student when the retry runs, not when it was set. Brothers and sisters share a phone. (#10)
+- **Brothers and sisters can share a number too.** A Competition's id is the same for both, a test's isn't. What the phone remembers is kept by student and id. (#24)
 - **A phone's timer stops while it sleeps.** Work out time left from the server's seconds and the clock time that passed, and check it again just before saving. (#10)
 - **The server's clock decides what is open, late or over.** The server sends the answer and the seconds until it changes; the app shows it and asks again then. (#23 Start by)
 
@@ -24,6 +25,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## One thing, two doors
 
 - **A second way to open something keeps every rule of the first.** Read the first button's code and list when it is off, what it says, and what it does on coming back. Draw the screen from each door. (#18: a message opened tests that Home keeps shut; #22)
+- **Read every sentence again when a page gets a second use.** What a test promises (saved, 10 minutes, marks now) can be false for an exam. (#24)
 
 ## Server answers
 

@@ -45,9 +45,11 @@ class HomeViewModel extends TestsViewModel {
     return super.loadPage();
   }
 
-  /// The exams whose Slot is open now.
+  /// The exams to sit now.
   List<StudentCompetition> get openExams =>
-      _competitions.competitions?.where((e) => e.state == CompetitionState.open).toList() ??
+      _competitions.competitions
+          ?.where((c) => c.state == CompetitionState.open && !_competitions.handInWaits(c.id))
+          .toList() ??
       const [];
 
   /// Not while a test runs or an exam is open: the time goes on during a

@@ -33,9 +33,11 @@ class CompetitionScreen extends StatelessWidget {
           ? NotNewest('The exam times may have changed.', offline: viewModel.offline)
           : null;
       return switch (competition?.state) {
-        CompetitionState.coming || CompetitionState.open => _BeforeTheExam(
+        CompetitionState.coming ||
+        CompetitionState.open when !viewModel.handInWaits(competitionId) => _BeforeTheExam(
           competition!,
           notNewest: notNewest,
+          justOpened: () => viewModel.justOpened,
           onRefresh: viewModel.load.execute,
         ),
         final state => Scaffold(
@@ -59,6 +61,11 @@ class CompetitionScreen extends StatelessWidget {
   );
 
   Widget _news(CompetitionState? state, StudentCompetition? competition) => switch (state) {
+    CompetitionState.open => const EmptyState(
+      icon: Icons.wifi_off_outlined,
+      title: 'Your exam waits on this phone',
+      body: 'It is sent when the internet is back. Only answers that reach us before the time ends count.',
+    ),
     CompetitionState.absent => EmptyState(
       icon: Icons.calendar_today_outlined,
       title: 'You missed this exam',
@@ -92,13 +99,19 @@ class CompetitionScreen extends StatelessWidget {
 }
 
 class _BeforeTheExam extends StatelessWidget {
-  const _BeforeTheExam(this.competition, {required this.notNewest, required this.onRefresh});
+  const _BeforeTheExam(
+    this.competition, {
+    required this.notNewest,
+    required this.onRefresh,
+    required this.justOpened,
+  });
 
   final StudentCompetition competition;
 
   /// Says that the times may be old, or null.
   final Widget? notNewest;
   final Future<void> Function() onRefresh;
+  final bool Function() justOpened;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +124,10 @@ class _BeforeTheExam extends StatelessWidget {
           ? FilledButton(
               key: const Key('start-exam'),
               style: AppTheme.accentButton,
-              onPressed: () => Navigator.pushNamed(context, Routes.sitExam(competition.id)),
+              onPressed: () {
+                if (justOpened()) return;
+                Navigator.pushNamed(context, Routes.sitExam(competition.id));
+              },
               child: Text(competition.started ? 'Continue exam' : 'Start exam'),
             )
           : FilledButton(

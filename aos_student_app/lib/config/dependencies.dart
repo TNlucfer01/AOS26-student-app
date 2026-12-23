@@ -1,0 +1,29 @@
+// AOS26: which services and repositories the app is built from (dependency
+// injection with package:provider, as in the Academy app).
+//
+// Services talk to the outside world (the server, the phone's secure
+// storage). Repositories hold the app's data and are what view models use.
+// Tests swap the services for the fakes in testing/fakes.
+
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+
+import '../data/repositories/auth/auth_repository.dart';
+import '../data/services/api/api_client.dart';
+import '../data/services/token_storage_service.dart';
+
+/// Services for a real phone, talking to the server at [apiBaseUrl].
+List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
+  Provider<ApiClient>(create: (_) => ApiClient(baseUrl: apiBaseUrl)),
+  Provider<TokenStorageService>(create: (_) => SecureTokenStorageService()),
+];
+
+/// Repositories, built from whichever services are provided above them.
+List<SingleChildWidget> repositories() => [
+  ChangeNotifierProvider<AuthRepository>(
+    create: (context) => AuthRepository(
+      apiClient: context.read<ApiClient>(),
+      tokenStorage: context.read<TokenStorageService>(),
+    )..start(),
+  ),
+];

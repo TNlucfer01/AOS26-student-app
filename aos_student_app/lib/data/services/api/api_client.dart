@@ -1,0 +1,112 @@
+// AOS26: the HTTP client for the shared server (TNlucfer01/AOS26,
+// /api/student). Every method returns a Result: the decoded answer, or an
+// ApiException in the server's error format. Widget tests swap the transport
+// under it with testing/fakes/services/fake_api_client.dart (seam 2).
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import '../../../domain/models/student.dart';
+import '../../../utils/command.dart';
+import '../../../utils/result.dart';
+import 'api_exception.dart';
+import 'api_session.dart';
+import 'model/login_response.dart';
+
+class ApiClient {
+  ApiClient({required this.baseUrl, ApiSession? session, http.Client? client})
+    : session = session ?? ApiSession(),
+      _client = client ?? http.Client();
+
+  final String baseUrl;
+  final ApiSession session;
+  final http.Client _client;
+
+  // The free Render server can take a while to wake up.
+  static const _timeout = Duration(seconds: 60);
+
+  /// POST /api/student/auth/login
+  Future<Result<LoginResponse>> login({required String rollNumber, required String password}) =>
+      _post('/auth/login', {
+        'rollNumber': rollNumber,
+        'password': password,
+      }, LoginResponse.fromJson);
+
+  /// GET /api/student/auth/me: the student for the current token.
+  Future<Result<Student>> getMe() =>
+      _get('/auth/me', (json) => Student.fromJson(json['student'] as Map<String, dynamic>));
+
+  // ---------------------------------------------------------------------------
+
+  Uri _uri(String path) => Uri.parse('$baseUrl/api/student$path');
+
+  Map<String, String> _headers(String? token) => {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
+
+  Future<Result<T>> _get<T>(String path, T Function(Map<String, dynamic>) parse) =>
+      _send((headers) => _client.get(_uri(path), headers: headers), parse);
+
+  Future<Result<T>> _post<T>(String path, Object body, T Function(Map<String, dynamic>) parse) =>
+      _send((headers) => _client.post(_uri(path), headers: headers, body: jsonEncode(body)), parse);
+
+  Future<Result<T>> _send<T>(
+    Future<http.Response> Function(Map<String, String> headers) request,
+    T Function(Map<String, dynamic>) parse,
+  ) async {
+    final token = session.token;
+    final http.Response res;
+    try {
+      res = await request(_headers(token)).timeout(_timeout);
+    } on IOException {
+      return const Result.failure(ApiException.offline());
+    } on TimeoutException {
+      return const Result.failure(ApiException.offline());
+    } on http.ClientException {
+      return const Result.failure(ApiException.offline());
+    }
+
+    // Not our JSON (a hotel Wi-Fi login page, a proxy error) reads as empty.
+    Map<String, dynamic> body;
+    try {
+      body = jsonDecode(res.body) as Map<String, dynamic>;
+    } on Object {
+      body = const {};
+    }
+
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      try {
+        return Result.ok(parse(body));
+      } on Object {
+        return Result.failure(
+          ApiException(
+            status: res.statusCode,
+            code: ApiErrorCodes.badAnswer,
+            message: 'Abacus Online sent an answer the app could not read.',
+          ),
+        );
+      }
+    }
+
+    final error = body['error'] is Map<String, dynamic>
+        ? body['error'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final exception = ApiException(
+      status: res.statusCode,
+      code: error['code'] as String? ?? ApiErrorCodes.serverError,
+      message: error['message'] as String? ?? defaultErrorMessage,
+      field: error['field'] as String?,
+    );
+    // Only for the token that was refused: a late answer for the child who
+    // logged out must not log out the one who has logged in since.
+    if (exception.endsLogin && token != null && token == session.token) {
+      session.notifyEnded(exception);
+    }
+    return Result.failure(exception);
+  }
+}

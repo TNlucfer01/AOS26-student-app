@@ -93,6 +93,17 @@ void _drawAll(String folder, Size phone, {required double letters}) {
     ];
     await reopenStudentApp(tester, services);
     await draw('H-3');
+    anu
+      ..loginPaused = true
+      ..examToday = 1;
+    await reopenStudentApp(tester, services);
+    await draw('H-3-paused');
+    await tapVisible(tester, const Key('messages'));
+    await draw('M-1-paused');
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    anu.loginPaused = false;
+    await reopenStudentApp(tester, services);
     await tapVisible(tester, const Key('go-to-exam'));
     await draw('C-3');
     final exam = anu.examPapers[1] = FakePaper('State Open 2027', [

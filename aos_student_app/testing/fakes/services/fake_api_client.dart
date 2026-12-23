@@ -121,7 +121,7 @@ class FakeApiClient extends ApiClient {
         if (student == null) return _expired();
         if (_stopped(student) case final refusal?) return refusal;
         if (request.url.path.endsWith('/app-version')) {
-          if (student.loginPaused) return _onlyRunningTest();
+          if (student.loginPaused) return _onlyRunningTest(student);
           return _json(200, {
             'newest': newestVersion == null
                 ? null
@@ -136,6 +136,7 @@ class FakeApiClient extends ApiClient {
             ],
             'finished': student.finished,
             'levels': student.levels,
+            'limited': student.loginPaused ? _limitedWords(student) : null,
           },
         });
       default:
@@ -156,7 +157,7 @@ class FakeApiClient extends ApiClient {
     final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
     if (student == null) return _expired();
     if (_stopped(student) case final refusal?) return refusal;
-    if (student.loginPaused) return _onlyRunningTest();
+    if (student.loginPaused) return _onlyRunningTest(student);
     if (request.method == 'GET') return _json(200, {'messages': student.messages});
     final id = int.parse(request.url.pathSegments[3]);
     if (student.messages.every((m) => m['id'] != id)) {
@@ -174,8 +175,20 @@ class FakeApiClient extends ApiClient {
     final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
     if (student == null) return _expired();
     if (_stopped(student) case final refusal?) return refusal;
-    if (student.loginPaused) return _onlyRunningTest();
-    if (request.method == 'GET') return _json(200, {'competitions': student.competitions});
+    final today = student.examToday;
+    final isList = request.method == 'GET';
+    if (student.loginPaused) {
+      if (today == null) return _onlyRunningTest(student);
+      if (!isList && request.url.pathSegments[3] != '$today') return _onlyRunningTest(student);
+    }
+    if (isList) {
+      return _json(200, {
+        'competitions': [
+          for (final c in student.competitions)
+            if (!student.loginPaused || c['id'] == today) c,
+        ],
+      });
+    }
     final paper = student.examPapers[int.parse(request.url.pathSegments[3])];
     if (paper == null) return _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.');
     return _sitExam(request, paper);
@@ -287,7 +300,7 @@ class FakeApiClient extends ApiClient {
     }
     student.wrongTries = 0;
     if (student.archived) return _archived();
-    if (student.loginPaused) return _paused();
+    if (student.loginPaused && student.examToday == null) return _paused();
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }
 
@@ -297,16 +310,23 @@ class FakeApiClient extends ApiClient {
   http.Response? _stopped(FakeStudent student, [FakePaper? paper]) {
     if (student.archived) return _archived();
     if (!student.loginPaused) return null;
-    if (student.papers.values.every((p) => p.starts == 0)) return _paused();
+    if (!_insideTest(student) && student.examToday == null) return _paused();
     if (paper == null || paper.starts > 0) return null;
-    return _onlyRunningTest();
+    return _onlyRunningTest(student);
   }
 
-  http.Response _onlyRunningTest() => _jsonError(
-    403,
-    'ONLY_RUNNING_TEST',
-    "Your academy's login is paused. You can only finish the test you started.",
-  );
+  bool _insideTest(FakeStudent student) => student.papers.values.any((p) => p.starts > 0);
+
+  String _limitedWords(FakeStudent student) {
+    final may = [
+      if (_insideTest(student)) 'finish the test you started',
+      if (student.examToday != null) "sit today's exam",
+    ].join(' and ');
+    return "Your academy's login is paused. You can only $may.";
+  }
+
+  http.Response _onlyRunningTest(FakeStudent student) =>
+      _jsonError(403, ApiErrorCodes.onlyRunningTest, _limitedWords(student));
 
   http.Response _expired() =>
       _jsonError(401, ApiErrorCodes.sessionExpired, 'Your session has ended. Please log in again.');

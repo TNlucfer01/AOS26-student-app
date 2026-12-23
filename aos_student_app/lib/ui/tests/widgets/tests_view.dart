@@ -54,6 +54,7 @@ class TestsView extends StatelessWidget {
   List<Widget> _content(StudentTests? tests) {
     if (tests != null) {
       return [
+        if (tests.limited case final words?) _limited(words),
         if (viewModel.mayBeOld) _old(),
         for (final name in viewModel.lostAnswersIn) _lost(name),
         ...builder(tests),
@@ -67,6 +68,12 @@ class TestsView extends StatelessWidget {
       ),
     ];
   }
+
+  /// The academy's login is paused (SD-10).
+  Widget _limited(String words) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSizes.space4),
+    child: Callout(icon: Icons.lock_outline, child: Text(words)),
+  );
 
   /// The test went on on another phone (SD-11).
   Widget _lost(String name) => Padding(

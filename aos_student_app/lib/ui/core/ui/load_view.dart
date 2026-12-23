@@ -45,7 +45,14 @@ class LoadPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(AppSizes.space4),
-    child: LoadView(loading: load.running, offline: load.offline, onRetry: load.execute),
+    child: switch (load.shutReason) {
+      final reason? when !load.running => EmptyState(
+        icon: Icons.lock_outline,
+        title: "This page is shut now",
+        body: reason,
+      ),
+      _ => LoadView(loading: load.running, offline: load.offline, onRetry: load.execute),
+    },
   );
 }
 

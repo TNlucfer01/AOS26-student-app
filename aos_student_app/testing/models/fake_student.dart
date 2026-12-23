@@ -19,6 +19,9 @@ class FakeStudent {
   final int level;
   bool archived;
 
+  /// The academy's login is paused. A test that was started can be finished.
+  bool loginPaused = false;
+
   /// Wrong passwords in a row; 5 lock the login until the test sets it back.
   int wrongTries = 0;
 

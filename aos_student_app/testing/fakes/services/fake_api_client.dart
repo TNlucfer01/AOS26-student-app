@@ -99,7 +99,7 @@ class FakeApiClient extends ApiClient {
             'Your session has ended. Please log in again.',
           );
         }
-        if (student.archived) return _archived();
+        if (_stopped(student) case final refusal?) return refusal;
         return _json(200, {
           'student': _student(student),
           if (request.url.path.endsWith('/tests')) ...{
@@ -135,11 +135,19 @@ class FakeApiClient extends ApiClient {
       'This test is already handed in.',
     );
     final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final paused = students.any((s) => s.loginPaused && s.papers[id] == paper);
     final holds = paper.phoneKey == body['phoneKey'];
     final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This test moved to another phone.');
     switch (request.url.pathSegments[4]) {
       case 'start':
         if (paper.handedIn) return handedIn;
+        if (paused && paper.starts == 0) {
+          return _jsonError(
+            403,
+            'ONLY_RUNNING_TEST',
+            "Your academy's login is paused. You can only finish the test you started.",
+          );
+        }
         if (body['takeOver'] == false && !holds) return moved;
         paper.phoneKey = body['phoneKey'] as String;
         paper.starts += 1;
@@ -190,8 +198,23 @@ class FakeApiClient extends ApiClient {
     }
     student.wrongTries = 0;
     if (student.archived) return _archived();
+    if (student.loginPaused) return _paused();
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }
+
+  /// What the server's student access check refuses. A student inside a test
+  /// may go on until some minutes after the hand-in.
+  http.Response? _stopped(FakeStudent student) {
+    if (student.archived) return _archived();
+    final inside = student.papers.values.any((p) => p.starts > 0);
+    return student.loginPaused && !inside ? _paused() : null;
+  }
+
+  http.Response _paused() => _jsonError(
+    403,
+    ApiErrorCodes.loginPaused,
+    "Your academy's login is paused. Please contact your academy.",
+  );
 
   http.Response _archived() => _jsonError(
     403,

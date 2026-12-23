@@ -9,6 +9,7 @@ import '../../../../testing/actions.dart';
 import '../../../../testing/app.dart';
 
 const _archivedWords = 'Your academy has archived this login. Please contact your academy.';
+const _pausedWords = "Your academy's login is paused. Please contact your academy.";
 
 void main() {
   late FakeServices services;
@@ -117,6 +118,21 @@ void main() {
 
     await logIn(tester, 'AB10042', '');
     expect(find.text(_archivedWords), findsNothing);
+  });
+
+  testWidgets('Login paused is told at login and on a logged-in phone', (tester) async {
+    final anu = services.api.students.first..loginPaused = true;
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.text(_pausedWords), findsOneWidget);
+
+    anu.loginPaused = false;
+    await logInAsAnu(tester);
+    expect(find.text('Hi, Anu'), findsOneWidget);
+    anu.loginPaused = true;
+    await reopenStudentApp(tester, services);
+    expect(find.text(_pausedWords), findsOneWidget);
+    expect(services.tokens.token, isNull);
   });
 
   testWidgets('an app left open is told when the family comes back to it', (tester) async {

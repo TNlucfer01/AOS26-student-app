@@ -1,0 +1,145 @@
+// AOS26: who is logged in, for the whole app, from the server and the phone's
+// secure storage.
+//
+// The token has no end date: the student stays logged in until Log out. The
+// server ends it when the academy archives the student, and then the app shows
+// the login page with the server's words.
+
+import 'package:flutter/foundation.dart';
+
+import '../../../domain/models/student.dart';
+import '../../../utils/result.dart';
+import '../../services/api/api_client.dart';
+import '../../services/api/api_exception.dart';
+import '../../services/api/api_session.dart';
+import '../../services/token_storage_service.dart';
+
+enum AuthStatus {
+  /// Reading the saved token and asking the server.
+  checking,
+
+  /// No token, or it no longer works: show the login page.
+  loggedOut,
+
+  /// Logged in: show the tabs.
+  loggedIn,
+
+  /// A token is saved but the server can't be asked: show Try again.
+  offline,
+}
+
+class AuthRepository extends ChangeNotifier {
+  AuthRepository({required ApiClient apiClient, required TokenStorageService tokenStorage})
+    : _api = apiClient,
+      _tokens = tokenStorage,
+      _session = apiClient.session {
+    _session.addEndedListener(_handleSessionEnded);
+  }
+
+  final ApiClient _api;
+  final TokenStorageService _tokens;
+  final ApiSession _session;
+
+  AuthStatus _status = AuthStatus.checking;
+  AuthStatus get status => _status;
+
+  Student? _student;
+
+  /// The student who is logged in, or null.
+  Student? get student => _student;
+
+  ApiException? _endedReason;
+
+  /// Why the server ended the last login, or null after a normal Log out.
+  ApiException? get endedReason => _endedReason;
+
+  /// Reads the saved token and asks the server who it is. Call once when the
+  /// app opens, and from Try again.
+  Future<void> start() async {
+    _set(AuthStatus.checking);
+    String? saved;
+    try {
+      saved = await _tokens.read();
+    } on Exception {
+      // The phone can't read it: show the login page, not a spinner for ever.
+    }
+    if (saved == null) return _set(AuthStatus.loggedOut);
+    _session.token = saved;
+    switch (await _api.getMe()) {
+      case Ok(:final value):
+        _student = value;
+        _set(AuthStatus.loggedIn);
+      case Failure(:final error):
+        if (error is ApiException && error.endsLogin) {
+          await _forget(error);
+        } else {
+          // Keep the token: only the server may end the login.
+          _set(AuthStatus.offline);
+        }
+    }
+  }
+
+  /// Fails with an ApiException the login page shows.
+  Future<Result<void>> login({required String rollNumber, required String password}) async {
+    switch (await _api.login(rollNumber: rollNumber, password: password)) {
+      case Ok(:final value):
+        await _tokens.write(value.token);
+        _session.token = value.token;
+        _student = value.student;
+        _endedReason = null;
+        _set(AuthStatus.loggedIn);
+        return const Result.ok(null);
+      case Failure(:final error):
+        return Result.failure(error);
+    }
+  }
+
+  /// Asks the server again when the family comes back to the app. A refusal
+  /// ends the login through the session; any other failure changes nothing.
+  Future<void> recheck() async {
+    if (_status == AuthStatus.loggedIn) await _api.getMe();
+  }
+
+  /// Forgets the login on this phone. Other phones stay logged in. Throws, and
+  /// stays logged in, if the phone can't forget the token: the next child
+  /// must not find this login still open.
+  Future<Result<void>> logout() async {
+    await _tokens.clear();
+    _end();
+    return const Result.ok(null);
+  }
+
+  /// The server refused the token while the app was in use. start() handles
+  /// its own refusal.
+  void _handleSessionEnded(ApiException reason) {
+    if (_status == AuthStatus.loggedIn) _forget(reason);
+  }
+
+  Future<void> _forget(ApiException reason) async {
+    _session.token = null;
+    try {
+      await _tokens.clear();
+    } on Exception {
+      // The server refuses this token anyway.
+    }
+    _end(reason);
+  }
+
+  void _end([ApiException? reason]) {
+    _session.token = null;
+    _student = null;
+    _endedReason = reason;
+    _set(AuthStatus.loggedOut);
+  }
+
+  void _set(AuthStatus next) {
+    _status = next;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _session.removeEndedListener(_handleSessionEnded);
+    super.dispose();
+  }
+}

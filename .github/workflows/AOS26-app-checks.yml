@@ -1,0 +1,28 @@
+# AOS26: checks the Student app on every pull request and push to main, so a
+# broken change shows a red mark on the PR before anyone merges it.
+name: AOS26 app checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aos_student_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Pinned: a newer formatter can lay code out differently and fail
+          # every open PR. Raise it together with the version on your PC.
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      # Guardrails, format, analyze and widget tests, as on your PC.
+      - run: ./tool/check.ps1
+        shell: pwsh

@@ -34,7 +34,11 @@ class ExamResultPage extends StatelessWidget {
                   size: 40,
                   color: AppColors.textWarningStrong,
                 ),
-                Text('Rank $rankInLevel', style: AppText.huge, textAlign: TextAlign.center),
+                // Smaller rather than broken in the middle of the word.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Rank $rankInLevel', style: AppText.huge),
+                ),
                 Text(
                   'in ${competition.levelName}',
                   style: AppText.heading.copyWith(color: AppColors.textSecondary),

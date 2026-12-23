@@ -27,3 +27,6 @@ Agreed with Aathi on 2026-12-23. `SD-n` is a Student app decision. `D-n` is one 
 | SD-17 | **Build order for the Student app:** 1. login, Home and Tests; 2. messages with phone notifications; 3. Progress; 4. Competitions. |
 | SD-18 | **Progress counts Assessments only.** Competition marks stay on the Competitions tab, because every student has a different Paper. |
 | SD-19 | **Work already sent or started always finishes.** After an academy's plan ends, its students can still take Assessments already sent and see old marks. A student who is inside a test when Login paused starts can finish it. |
+| SD-20 | **The app file is on the releases of the public AOS26 repo.** The download page links to its newest release. *(23 Dec 2026)* |
+| SD-21 | **Markitech does not register as an Android developer with Google for now.** Look again before Google's rule reaches India (worldwide from 2027). After that, families of an unregistered app get a longer install with extra warnings. *(23 Dec 2026)* |
+| SD-22 | **The live server sends emails through an SMTP server.** Render's free plan blocks the usual ports, so it must offer port 2525, as Brevo does; Gmail doesn't. *(23 Dec 2026)* |

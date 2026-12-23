@@ -22,7 +22,8 @@ It is built in this order:
 | App code | `aos_student_app/` |
 | Guide for agents | [CLAUDE.md](CLAUDE.md) |
 | Spec | [design/AOS26-student-app-spec.md](design/AOS26-student-app-spec.md) |
-| Decisions | SD-1 to SD-19 in [design/AOS26-student-app-decisions.md](design/AOS26-student-app-decisions.md) |
+| Decisions | SD-1 to SD-22 in [design/AOS26-student-app-decisions.md](design/AOS26-student-app-decisions.md) |
+| Signing key, releases, Firebase | [docs/AOS26-release.md](docs/AOS26-release.md) |
 | Words we use | [AOS26-GLOSSARY.md](AOS26-GLOSSARY.md), on top of the glossary in the [AOS26](https://github.com/TNlucfer01/AOS26) repo |
 | Server (student routes) | `back/` in the AOS26 repo |
 | Academy app | [AOS26-academy-app](https://github.com/TNlucfer01/AOS26-academy-app); this app follows its folder layout and theme |

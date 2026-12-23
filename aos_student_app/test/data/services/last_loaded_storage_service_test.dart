@@ -18,6 +18,8 @@ void main() {
         'level': 2,
         'levelName': 'Level 2',
         'academyName': 'Sri Abacus Academy',
+        'academyPhone': '9876543210',
+        'academyWhatsapp': '9000012345',
       },
       'toTake': <dynamic>[],
       'finished': <dynamic>[],

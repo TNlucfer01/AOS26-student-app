@@ -30,6 +30,8 @@ $widgets = '/lib/ui/(core/ui|.+/widgets)/'
 Assert-NoMatch $widgets 'api_exception\.dart' 'Widget files must not import api_exception.dart.'
 Assert-NoMatch $widgets 'data/repositories/' 'Widget files must not import data/repositories/.'
 Assert-NoMatch $widgets 'on(Pressed|Tap): (widget\.)?viewModel\.\w+,' 'A screen action is a Command: use viewModel.<action>.execute.'
+# Only the typed errors may be named; everything else goes through a repository.
+Assert-NoMatch '/lib/(ui/.+/view_models|routing)/' 'data/services/(?!api/api_exception\.dart)' 'View models and the router talk to repositories, not to services.'
 Assert-NoMatch '/lib/(domain|data)/' "import '.*\bui/" 'lib/domain and lib/data must not import from lib/ui.'
 Assert-NoMatch '/lib/ui/' 'Something went wrong\. Please try again\.' `
   'Use defaultErrorMessage from lib/utils/command.dart or command.errorMessage.'

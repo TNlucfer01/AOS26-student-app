@@ -2,6 +2,7 @@
 
 import 'package:aos_student_app/config/dependencies.dart';
 import 'package:aos_student_app/data/services/api/api_client.dart';
+import 'package:aos_student_app/data/services/external_link_service.dart';
 import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
 import 'package:aos_student_app/data/services/phone_key_storage_service.dart';
 import 'package:aos_student_app/data/services/token_storage_service.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes/services/fake_api_client.dart';
+import 'fakes/services/fake_external_link_service.dart';
 import 'fakes/services/fake_last_loaded_storage_service.dart';
 import 'fakes/services/fake_phone_key_storage_service.dart';
 import 'fakes/services/fake_token_storage_service.dart';
@@ -25,6 +27,7 @@ class FakeServices {
   final lastLoaded = FakeLastLoadedStorageService();
   final unsent = FakeUnsentAnswersStorageService();
   final phoneKey = FakePhoneKeyStorageService();
+  final links = FakeExternalLinkService();
 }
 
 /// Opens the app on [services] and waits until it settles.
@@ -37,6 +40,7 @@ Future<void> pumpStudentApp(WidgetTester tester, FakeServices services) async {
         Provider<LastLoadedStorageService>.value(value: services.lastLoaded),
         Provider<UnsentAnswersStorageService>.value(value: services.unsent),
         Provider<PhoneKeyStorageService>.value(value: services.phoneKey),
+        Provider<ExternalLinkService>.value(value: services.links),
         ...repositories(),
       ],
       child: const StudentApp(),

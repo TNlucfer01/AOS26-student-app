@@ -1,9 +1,9 @@
-// AOS26: a panel over the open sum (S-3, S-7, T-8). It is part of the page, not
-// a separate sheet, so its timer runs on and it closes when the time is up.
+// AOS26: a panel over the page (S-3, S-7, T-8, U-2). It is part of the page, not
+// a separate sheet, so a test's timer runs on and it closes when the time is up.
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
+import '../themes/app_theme.dart';
 
 class BottomPanel extends StatelessWidget {
   const BottomPanel({

@@ -4,9 +4,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
+import '../../core/ui/bottom_panel.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
-import 'bottom_panel.dart';
 
 /// Where leaving a Skipped sum goes: a sum, or the last page.
 String backToWords(int? number) => number == null ? 'Go back' : 'Back to sum $number';

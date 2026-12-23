@@ -12,22 +12,13 @@ import '../../core/ui/load_view.dart';
 import '../view_models/tests_viewmodel.dart';
 
 class TestsView extends StatelessWidget {
-  const TestsView({
-    super.key,
-    required this.viewModel,
-    required this.builder,
-    this.header,
-    this.footer,
-  });
+  const TestsView({super.key, required this.viewModel, required this.builder, this.header});
 
   final TestsViewModel viewModel;
   final List<Widget> Function(StudentTests tests) builder;
 
   /// Scrolls with the page, edge to edge.
   final Widget Function()? header;
-
-  /// Under the page, whether it loaded or not.
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -52,7 +43,6 @@ class TestsView extends StatelessWidget {
                     children: _content(viewModel.tests),
                   ),
                 ),
-                ?footer,
               ],
             ),
           ),

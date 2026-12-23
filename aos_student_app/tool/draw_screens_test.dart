@@ -91,6 +91,13 @@ void _drawAll(String folder, Size phone, {required double letters}) {
       ];
     await reopenStudentApp(tester, services);
     await draw('H-1');
+    await tapVisible(tester, const Key('profile'));
+    await draw('U-1');
+    await tapVisible(tester, const Key('logout'));
+    await draw('U-2');
+    await tapVisible(tester, const Key('stay-logged-in'));
+    await pressBack(tester);
+    await tester.pumpAndSettle();
     await openTab('Tests');
     await draw('T-1');
     Future<void> takeTest(FakePaper paper) async {

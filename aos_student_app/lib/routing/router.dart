@@ -7,17 +7,32 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/tests/tests_repository.dart';
 import '../ui/core/ui/owned_viewmodel.dart';
 import '../ui/marks/view_models/every_question_viewmodel.dart';
 import '../ui/marks/view_models/marks_viewmodel.dart';
 import '../ui/marks/widgets/every_question_screen.dart';
 import '../ui/marks/widgets/marks_screen.dart';
+import '../ui/profile/view_models/profile_viewmodel.dart';
+import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/take_test/view_models/take_test_viewmodel.dart';
 import '../ui/take_test/widgets/take_test_screen.dart';
 import 'routes.dart';
 
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+  if (settings.name == Routes.profile) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => OwnedViewModel(
+        create: (c) => ProfileViewModel(
+          authRepository: c.read<AuthRepository>(),
+          testsRepository: c.read<TestsRepository>(),
+        ),
+        builder: (vm) => ProfileScreen(viewModel: vm),
+      ),
+    );
+  }
   if (Routes.takeTestIdIn(settings.name) case final id?) {
     return MaterialPageRoute<void>(
       settings: settings,

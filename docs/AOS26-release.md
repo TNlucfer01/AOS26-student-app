@@ -26,6 +26,12 @@ keyAlias=aos26-student
 keyPassword=<the same password>
 ```
 
+## Get a test APK from GitHub
+
+Every pull request and every push to `main` builds one. On GitHub: Actions > AOS26 app checks > a run > Artifacts > `AOS26-student-test-apk`. Unzip it and install `app-debug.apk`.
+
+It uses the live server. It is for testing only: each run signs it with a new throwaway key, so uninstall the app that is on the phone first, and never give this file to families.
+
 ## Build a release
 
 1. Raise `version:` in `pubspec.yaml`. The number after `+` must go up every time, or phones refuse the update.

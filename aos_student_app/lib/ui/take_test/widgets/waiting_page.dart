@@ -4,8 +4,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/page_with_button.dart';
+import '../../core/ui/circle_icon.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'outcome_page.dart';
 
 class WaitingPage extends StatelessWidget {
   const WaitingPage({super.key, required this.viewModel});
@@ -13,34 +14,20 @@ class WaitingPage extends StatelessWidget {
   final TakeTestViewModel viewModel;
 
   @override
-  Widget build(BuildContext context) => PageWithButton(
-    centered: true,
+  Widget build(BuildContext context) => OutcomePage(
     button: FilledButton(
       key: const Key('waiting-done'),
       onPressed: () => Navigator.pop(context),
       child: const Text('Done'),
     ),
-    children: [
-      const CircleIcon(
-        Icons.wifi_off_outlined,
-        background: AppColors.bgWarningMuted,
-        colour: AppColors.textWarningStrong,
-      ),
-      const SizedBox(height: AppSizes.space5),
-      Semantics(
-        liveRegion: true,
-        child: const Text(
-          'Your answers will be sent when the internet is back',
-          style: AppText.title,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      const SizedBox(height: AppSizes.space3),
-      Text(
-        viewModel.rules.sendInTime,
-        style: AppText.body.copyWith(color: AppColors.textSecondary),
-        textAlign: TextAlign.center,
-      ),
-    ],
+    icon: const CircleIcon(
+      Icons.wifi_off_outlined,
+      background: AppColors.bgWarningMuted,
+      colour: AppColors.textWarningStrong,
+    ),
+    headline: viewModel.noInternet
+        ? 'Your answers will be sent when the internet is back'
+        : 'Your answers are on their way',
+    words: viewModel.rules.sendInTime,
   );
 }

@@ -30,7 +30,7 @@ void main() {
     await openTests(tester);
     expect(find.text('To take'), findsOneWidget);
     expect(find.text('Ends today'), findsOneWidget);
-    expect(find.textContaining('30 questions · 8 minutes · until '), findsOneWidget);
+    expect(find.textContaining('30 sums · 8 minutes · until '), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
     expect(find.text('46/50'), findsOneWidget);
     expect(find.text('30 Nov · ended'), findsOneWidget);
@@ -59,11 +59,7 @@ void main() {
   });
 
   testWidgets('fits a small phone with large text', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     services.api.students.first
       ..toTake = [fakeToTake(1, 'Weekly 15 with a long name')]
       ..finished = [fakeFinished(3, 'Weekly 14 with a long name'), fakeMissed(4, 'Monthly Nov')];

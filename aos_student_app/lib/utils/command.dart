@@ -6,24 +6,18 @@
 // show a spinner or an error without its own bool flags, and a second tap
 // while it runs does nothing.
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../domain/models/app_error.dart';
+import 'quiet_notifier.dart';
 import 'result.dart';
-
-/// Fallback message shown when a command fails with an unexpected error.
-const defaultErrorMessage = 'Something went wrong. Please try again.';
-
-/// What a command says when the server can't be reached at all. Screens show
-/// the offline look for it instead of a server error.
-const offlineErrorMessage = "Can't reach Abacus Online. Check your internet and try again.";
 
 typedef CommandAction0<T> = Future<Result<T>> Function();
 typedef CommandAction1<T, A> = Future<Result<T>> Function(A argument);
 
-abstract class Command<T> extends ChangeNotifier {
+abstract class Command<T> extends QuietNotifier {
   bool _running = false;
   Result<T>? _result;
-  bool _disposed = false;
 
   /// True while the action runs.
   bool get running => _running;
@@ -37,8 +31,8 @@ abstract class Command<T> extends ChangeNotifier {
   /// The last run worked.
   bool get completed => _result is Ok<T>;
 
-  /// The exception of the last failed run, or null.
-  Exception? get error => switch (_result) {
+  /// What went wrong in the last run, or null.
+  AppError? get error => switch (_result) {
     Failure<T>(:final error) => error,
     _ => null,
   };
@@ -57,18 +51,13 @@ abstract class Command<T> extends ChangeNotifier {
       _result = await action();
     } on Exception catch (e) {
       // Such as the phone's storage failing: the screen still gets an answer.
-      _result = Result.failure(e);
+      debugPrint('A command failed: $e');
+      _result = Result.failure(const Unexpected());
     } finally {
       _running = false;
       // Log in, Log out and Try again close their own screen before they end.
-      if (!_disposed) notifyListeners();
+      notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }
 

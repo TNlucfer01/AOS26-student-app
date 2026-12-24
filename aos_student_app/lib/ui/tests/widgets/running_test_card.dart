@@ -1,11 +1,11 @@
 // AOS26: a test the student is inside (H-2): the time left, where they stopped
 // and Continue test.
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/what_now.dart';
+import '../../../utils/countdown.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
@@ -13,9 +13,6 @@ import '../../core/ui/time_left.dart';
 import '../../core/ui/title_row.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'test_cards.dart';
-
-const _savedHere =
-    'Your answers are saved on this phone. They will be sent when the internet is back.';
 
 class RunningTestCard extends StatefulWidget {
   const RunningTestCard(this.test, {super.key, required this.viewModel});
@@ -28,36 +25,36 @@ class RunningTestCard extends StatefulWidget {
 }
 
 class _RunningTestCardState extends State<RunningTestCard> {
-  late final Timer _timer;
+  late Countdown _countdown = _start();
 
-  /// The test whose end was already told to the server, so it asks only once
-  /// for each answer it gets.
-  TestToTake? _askedFor;
+  /// Only draws the seconds. At 0 the list loads again by itself, and the marks
+  /// take this card's place.
+  Countdown _start() => Countdown(
+    widget.test.secondsLeft!,
+    since: widget.viewModel.loadedAt,
+    onTick: () => setState(() {}),
+    onEnd: () {},
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-  }
-
-  void _tick() {
-    setState(() {});
-    if (widget.viewModel.secondsLeftOf(widget.test) > 0 || _askedFor == widget.test) return;
-    // Time is up: the server hands it in, and the marks take this card's place.
-    _askedFor = widget.test;
-    widget.viewModel.load.execute();
+  void didUpdateWidget(RunningTestCard old) {
+    super.didUpdateWidget(old);
+    if (widget.test == old.test) return;
+    // The server answered again, with new seconds.
+    _countdown.stop();
+    _countdown = _start();
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _countdown.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final test = widget.test;
-    final secondsLeft = widget.viewModel.secondsLeftOf(test);
+    final secondsLeft = _countdown.secondsLeft;
     final canOpen = widget.viewModel.whatNow(test).canOpen;
     return AppCard(
       color: AppColors.bgWarningSubtle,
@@ -70,16 +67,17 @@ class _RunningTestCardState extends State<RunningTestCard> {
           ),
           const SizedBox(height: AppSizes.space2),
           Text(switch (test.nextQuestion) {
-            _ when widget.viewModel.hasUnsent(test) => _savedHere,
+            _ when widget.viewModel.answersWait(test) =>
+              'Your answers are saved on this phone. ${widget.viewModel.waitingWords(test)}',
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
-            null => 'You went through all ${test.questionCount} questions. Your answers are saved.',
+            null => 'You went through all ${test.questionCount} sums. Your answers are saved.',
             final next =>
-              'You stopped at question $next of ${test.questionCount}. Your answers are saved.',
+              'You stopped at sum $next of ${test.questionCount}. Your answers are saved.',
           }, style: AppText.body),
           const SizedBox(height: AppSizes.space4),
           FilledButton(
             key: Key('continue-test-${test.id}'),
-            onPressed: canOpen ? () => openTest(context, widget.viewModel, test) : null,
+            onPressed: canOpen ? () => openTest(context, test) : null,
             child: Text(
               !canOpen
                   ? "Continue when you're online"
@@ -94,11 +92,12 @@ class _RunningTestCardState extends State<RunningTestCard> {
   }
 }
 
-/// Handed in without internet: it is sent by itself later.
+/// Handed in: it is still on this phone, or the list is older than the hand-in.
 class HandedInTestCard extends StatelessWidget {
-  const HandedInTestCard(this.test, {super.key});
+  const HandedInTestCard(this.test, {super.key, required this.viewModel});
 
   final TestToTake test;
+  final TestsViewModel viewModel;
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -111,7 +110,12 @@ class HandedInTestCard extends StatelessWidget {
           end: const Pill('Handed in'),
         ),
         const SizedBox(height: AppSizes.space2),
-        const Text(_savedHere, style: AppText.body),
+        Text(
+          viewModel.whatNow(test) == WhatNow.handInWaits
+              ? 'Your answers are saved on this phone. ${viewModel.waitingWords(test)}'
+              : 'Your marks show here soon.',
+          style: AppText.body,
+        ),
       ],
     ),
   );

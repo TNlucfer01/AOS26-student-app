@@ -1,10 +1,10 @@
 // AOS26: Home (H-1, H-4 to H-7, ticket #6), the whole app on the fake server.
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:aos_student_app/config/environment.dart';
 import 'package:aos_student_app/ui/core/ui/level_rod.dart';
+import 'package:aos_student_app/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,7 +33,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text('Weekly 15'), findsOneWidget);
-    expect(find.textContaining('50 questions · 10 minutes · until '), findsOneWidget);
+    expect(find.textContaining('50 sums · 10 minutes · until '), findsOneWidget);
     expect(find.text('Holiday practice'), findsNothing); // only the first one
     // The last one with marks, not the Missed one.
     expect(find.text('Weekly 14'), findsOneWidget);
@@ -55,9 +55,9 @@ void main() {
     giveTests();
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    final saved = jsonDecode(services.lastLoaded.text!) as Map<String, dynamic>;
-    saved['at'] = DateTime.now().subtract(const Duration(minutes: 10)).toUtc().toIso8601String();
-    services.lastLoaded.text = jsonEncode(saved);
+    final later = DateTime.now().add(const Duration(minutes: 10));
+    phoneNow = () => later;
+    addTearDown(() => phoneNow = DateTime.now);
 
     // While the server is slow to answer, it already says how old this is.
     final held = services.api.on(Call.tests).held = Completer<void>();
@@ -70,8 +70,7 @@ void main() {
     expect(find.text('Weekly 15'), findsOneWidget);
 
     services.api.offline = false;
-    await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('Weekly 15'));
     expect(find.textContaining("You're offline"), findsNothing);
   });
 
@@ -80,8 +79,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     services.api.on(Call.tests).fault = Fault.broken;
-    await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('Weekly 15'));
     expect(find.text("That didn't load. This is from a moment ago."), findsOneWidget);
     expect(find.text('Weekly 15'), findsOneWidget);
 
@@ -108,7 +106,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     await logOut(tester);
-    expect(services.lastLoaded.text, isNull);
+    expect(services.store.lastLoaded, isNull);
 
     await logIn(tester, 'AB10043', 'ravi password');
     expect(find.text('Weekly 15'), findsNothing);
@@ -125,8 +123,7 @@ void main() {
       password: anu.password,
       level: 3,
     );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text('Level 3'), findsOneWidget);
   });
@@ -151,8 +148,7 @@ void main() {
     const message = 'A new version is ready';
 
     Future<void> comeBack(WidgetTester tester) async {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      sleepAndWake(tester);
       await settle(tester);
     }
 
@@ -214,9 +210,29 @@ void main() {
       services.api
         ..on(Call.version).fault = null
         ..newestVersion = '99.0.0';
-      await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
-      await tester.pumpAndSettle();
+      await pullDown(tester, find.text('Weekly 15'));
       expect(find.text(message), findsOneWidget);
     });
+  });
+
+  testWidgets('a test that ends while Home is open goes away by itself', (tester) async {
+    anu.toTake = [fakeToTake(1, 'Weekly 15', endsIn: const Duration(seconds: 60))];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.byKey(const Key('open-test-1')), findsOneWidget);
+    anu
+      ..toTake = []
+      ..finished = [fakeMissed(1, 'Weekly 15')];
+    await tester.pump(const Duration(seconds: 62));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('open-test-1')), findsNothing);
+  });
+
+  testWidgets('a screen reader hears marks and time in words', (tester) async {
+    giveTests();
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.bySemanticsLabel(RegExp('46 out of 50')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('8 minutes 12 seconds taken')), findsOneWidget);
   });
 }

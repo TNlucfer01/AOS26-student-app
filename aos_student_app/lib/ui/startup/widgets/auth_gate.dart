@@ -11,6 +11,8 @@ import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/repositories/messages/messages_repository.dart';
+import '../../../data/repositories/refresh/refresh.dart';
+import '../../../data/repositories/sittings/dont_disturb.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../auth/login/view_models/login_viewmodel.dart';
 import '../../auth/login/widgets/login_screen.dart';
@@ -47,24 +49,11 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     // Coming back to the app: load again. It also ends an Archived login.
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        _load();
-        context.read<AlertsRepository>().sync();
-        if (_loggedIn) context.read<AppUpdateRepository>().check();
-      },
-    );
-    _alerts = context.read<AlertsRepository>().arrived.listen((_) => _load());
+    _lifecycle = AppLifecycleListener(onResume: () => _refresh(Moment.cameBack));
+    _alerts = context.read<AlertsRepository>().arrived.listen((_) => _refresh(Moment.alertArrived));
   }
 
-  bool get _loggedIn => context.read<AuthRepository>().status == AuthStatus.loggedIn;
-
-  void _load() {
-    if (!_loggedIn) return; // nobody knows yet whose answers to send
-    context.read<TestsRepository>().load();
-    context.read<MessagesRepository>().load();
-    context.read<CompetitionsRepository>().load();
-  }
+  void _refresh(Moment moment) => context.read<Refresh>().now(moment);
 
   @override
   void dispose() {
@@ -94,9 +83,10 @@ class _AuthGateState extends State<AuthGate> {
             create: (c) => HomeViewModel(
               authRepository: c.read<AuthRepository>(),
               testsRepository: c.read<TestsRepository>(),
-              messagesRepository: c.read<MessagesRepository>(),
               competitionsRepository: c.read<CompetitionsRepository>(),
               appUpdateRepository: c.read<AppUpdateRepository>(),
+              dontDisturb: c.read<DontDisturb>(),
+              refresh: c.read<Refresh>(),
             ),
           ),
           ChangeNotifierProvider(
@@ -105,7 +95,7 @@ class _AuthGateState extends State<AuthGate> {
           ChangeNotifierProvider(
             create: (c) => CompetitionsViewModel(
               competitionsRepository: c.read<CompetitionsRepository>(),
-              testsRepository: c.read<TestsRepository>(),
+              auth: c.read<AuthRepository>(),
             ),
           ),
           ChangeNotifierProvider(

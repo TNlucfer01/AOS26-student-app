@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/test_progress.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/empty_state.dart';
 import '../../tests/widgets/tests_view.dart';
@@ -31,7 +32,7 @@ class ProgressScreen extends StatelessWidget {
   );
 
   Widget _page(StudentTests tests) {
-    final progress = viewModel.progress!;
+    final progress = TestProgress(tests);
     return switch (viewModel.part) {
       ProgressPart.levels => LevelsView(tests.levels),
       _ when progress.taken.isEmpty => const EmptyState(

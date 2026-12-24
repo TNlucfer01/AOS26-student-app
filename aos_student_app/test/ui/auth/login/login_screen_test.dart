@@ -1,6 +1,7 @@
 // AOS26: logging in and out (L-1 to L-4, tickets #3 and #5), the whole app on the
 // fake server (seam 2).
 
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
 import 'package:aos_student_app/ui/core/themes/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +42,7 @@ void main() {
         expect(box.decoration!.focusedBorder!.borderSide.color, AppColors.textDanger);
       }
     }
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
   });
 
   testWidgets('5 wrong passwords grey out Log in until the wait is over', (tester) async {
@@ -74,7 +75,7 @@ void main() {
     services.api.students.removeAt(0); // the old token no longer works
     await reopenStudentApp(tester, services);
     expect(find.text('Your session has ended. Please log in again.'), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
   });
 
   testWidgets('empty boxes are checked before asking the server', (tester) async {
@@ -105,7 +106,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text(_archivedWords), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
   });
 
   testWidgets('a logged-in phone is told too, until the next try', (tester) async {
@@ -114,7 +115,7 @@ void main() {
     services.api.students.first.archived = true;
     await reopenStudentApp(tester, services);
     expect(find.text(_archivedWords), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
 
     await logIn(tester, 'AB10042', '');
     expect(find.text(_archivedWords), findsNothing);
@@ -132,15 +133,14 @@ void main() {
     anu.loginPaused = true;
     await reopenStudentApp(tester, services);
     expect(find.text(_pausedWords), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
   });
 
   testWidgets('an app left open is told when the family comes back to it', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     services.api.students.first.archived = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text(_archivedWords), findsOneWidget);
   });
@@ -148,7 +148,7 @@ void main() {
   testWidgets('when the phone cannot forget the login, Log out says it failed', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    services.tokens.broken = true;
+    services.store.broken = true;
     await logOut(tester);
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
@@ -159,7 +159,7 @@ void main() {
     await logInAsAnu(tester);
     await logOut(tester);
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
 
     await logIn(tester, 'AB10043', 'ravi password');
     expect(find.text('Hi, Ravi'), findsOneWidget);
@@ -170,9 +170,9 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     services.api.offline = true;
-    services.lastLoaded.text = null; // nothing to show yet
+    services.store.texts.remove(LastLoadedStorageService.name); // nothing to show yet
     await reopenStudentApp(tester, services);
-    expect(services.tokens.token, isNotNull);
+    expect(services.store.token, isNotNull);
 
     services.api.offline = false;
     await tester.tap(find.byKey(const Key('offline-retry')));
@@ -181,14 +181,23 @@ void main() {
   });
 
   testWidgets('login and Home fit a small phone with large text', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     await pumpStudentApp(tester, services);
     await logIn(tester, 'AB10042', 'not it');
     await logInAsAnu(tester);
     expect(find.text('Hi, Anu'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader says the name of each box', (tester) async {
+    await pumpStudentApp(tester, services);
+    for (final (key, name) in [
+      ('login-roll-number', 'Roll number'),
+      ('login-password', 'Password'),
+    ]) {
+      expect(
+        tester.getSemantics(find.byKey(Key(key))),
+        isSemantics(label: name, isTextField: true),
+      );
+    }
   });
 }

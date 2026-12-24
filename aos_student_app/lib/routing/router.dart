@@ -30,98 +30,61 @@ import '../ui/take_test/widgets/take_test_screen.dart';
 import '../ui/tests/view_models/tests_viewmodel.dart';
 import 'routes.dart';
 
+/// A new page needs its name in routes.dart and a row here.
+final _pages = <String, Widget Function(int id)>{
+  Routes.profile: (_) => OwnedViewModel(
+    create: (c) => ProfileViewModel(authRepository: c.read<AuthRepository>()),
+    builder: (vm) => ProfileScreen(viewModel: vm),
+  ),
+  Routes.levels: (_) => OwnedViewModel(
+    create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
+    builder: (vm) => LevelsScreen(viewModel: vm),
+  ),
+  Routes.messages: (_) => OwnedViewModel(
+    create: (c) => MessagesViewModel(messagesRepository: c.read<MessagesRepository>()),
+    builder: (vm) => MessagesScreen(viewModel: vm),
+  ),
+  '/messages/:id': (id) => OwnedViewModel(
+    create: (c) => MessageViewModel(
+      messagesRepository: c.read<MessagesRepository>(),
+      testsRepository: c.read<TestsRepository>(),
+      messageId: id,
+    ),
+    builder: (vm) => MessageScreen(viewModel: vm),
+  ),
+  '/competitions/:id': (id) => OwnedViewModel(
+    create: (c) => CompetitionsViewModel(
+      competitionsRepository: c.read<CompetitionsRepository>(),
+      auth: c.read<AuthRepository>(),
+    ),
+    builder: (vm) => CompetitionScreen(viewModel: vm, competitionId: id),
+  ),
+  '/competitions/:id/exam': (id) => OwnedViewModel(
+    create: (c) => TakeTestViewModel.exam(
+      competitionsRepository: c.read<CompetitionsRepository>(),
+      competitionId: id,
+    ),
+    builder: (vm) => TakeTestScreen(viewModel: vm),
+  ),
+  '/tests/:id': (id) => OwnedViewModel(
+    create: (c) => TakeTestViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
+    builder: (vm) => TakeTestScreen(viewModel: vm),
+  ),
+  '/tests/:id/marks': (id) => OwnedViewModel(
+    create: (c) => MarksViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
+    builder: (vm) => MarksScreen(viewModel: vm),
+  ),
+  '/tests/:id/questions': (id) => OwnedViewModel(
+    create: (c) => EveryQuestionViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
+    builder: (vm) => EveryQuestionScreen(viewModel: vm),
+  ),
+};
+
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-  if (settings.name == Routes.profile) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => ProfileViewModel(authRepository: c.read<AuthRepository>()),
-        builder: (vm) => ProfileScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (settings.name == Routes.levels) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => TestsViewModel(testsRepository: c.read<TestsRepository>()),
-        builder: (vm) => LevelsScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (settings.name == Routes.messages) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => MessagesViewModel(messagesRepository: c.read<MessagesRepository>()),
-        builder: (vm) => MessagesScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (Routes.messageIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => MessageViewModel(
-          messagesRepository: c.read<MessagesRepository>(),
-          testsRepository: c.read<TestsRepository>(),
-          messageId: id,
-        ),
-        builder: (vm) => MessageScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (Routes.competitionIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => CompetitionsViewModel(
-          competitionsRepository: c.read<CompetitionsRepository>(),
-          testsRepository: c.read<TestsRepository>(),
-        ),
-        builder: (vm) => CompetitionScreen(viewModel: vm, competitionId: id),
-      ),
-    );
-  }
-  if (Routes.sitExamIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => TakeTestViewModel.exam(
-          competitionsRepository: c.read<CompetitionsRepository>(),
-          competitionId: id,
-        ),
-        builder: (vm) => TakeTestScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (Routes.takeTestIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => TakeTestViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
-        builder: (vm) => TakeTestScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (Routes.marksIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) => MarksViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
-        builder: (vm) => MarksScreen(viewModel: vm),
-      ),
-    );
-  }
-  if (Routes.everyQuestionIdIn(settings.name) case final id?) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => OwnedViewModel(
-        create: (c) =>
-            EveryQuestionViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
-        builder: (vm) => EveryQuestionScreen(viewModel: vm),
-      ),
-    );
+  for (final MapEntry(key: pattern, value: page) in _pages.entries) {
+    if (Routes.match(pattern, settings.name) case final id?) {
+      return MaterialPageRoute<void>(settings: settings, builder: (_) => page(id));
+    }
   }
   return null;
 }

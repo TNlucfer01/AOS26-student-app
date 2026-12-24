@@ -1,5 +1,6 @@
 // AOS26: how a test and an exam differ while the student sits one: the rules
-// and the words. Pages ask here, never which of the two it is.
+// and what the app promises. Every page takes these sentences from here, so a
+// family never reads two different promises.
 
 import '../../../domain/models/running_test.dart';
 
@@ -18,7 +19,6 @@ class SittingRules {
     required this.sendInTime,
     required this.timeUpButton,
     required this.timeUpHandedIn,
-    required this.timeUpWaits,
     required this.timeUpNotSent,
   });
 
@@ -51,11 +51,24 @@ class SittingRules {
   final String noInternetShort;
   final String sendInTime;
 
+  /// Answers or a hand-in are on this phone.
+  String waiting({required bool noInternet}) => noInternet
+      ? 'Your answers will be sent when the internet is back. $sendInTime'
+      : 'Your answers are on their way.';
+
+  /// After an exam, on every page.
+  static const resultsLater =
+      'Marks and rank show on the Competitions tab when Markitech releases the results. '
+      "You'll get a message.";
+
   /// On Time's up: the button, and what became of the answers.
   final String timeUpButton;
   final String timeUpHandedIn;
-  final String timeUpWaits;
   final String timeUpNotSent;
+
+  /// On Time's up, while the hand-in is still on this phone.
+  String timeUpWaits({required bool noInternet}) =>
+      lateAnswersCount ? waiting(noInternet: noInternet) : timeUpHandedIn;
 
   static const _testInTime =
       'Get back online within 10 minutes after the time ends, so your answers count.';
@@ -76,7 +89,6 @@ class SittingRules {
     sendInTime: _testInTime,
     timeUpButton: 'See my marks',
     timeUpHandedIn: 'Your answers were handed in for you.',
-    timeUpWaits: 'Your answers will be sent when the internet is back. $_testInTime',
     timeUpNotSent: 'Every answer you saved counts. Press See my marks to try again.',
   );
 
@@ -101,7 +113,6 @@ class SittingRules {
     sendInTime: 'Get back online before the time ends, so your answers count.',
     timeUpButton: 'Continue',
     timeUpHandedIn: _examTimeUp,
-    timeUpWaits: _examTimeUp,
     timeUpNotSent: _examTimeUp,
   );
 }

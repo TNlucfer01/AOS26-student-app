@@ -4,11 +4,11 @@
 import 'dart:async';
 
 import '../../../domain/models/freshness.dart';
-import '../../../domain/models/handed_in.dart';
-import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_review.dart';
-import '../../../domain/models/unsent_answer.dart';
+import '../../../domain/models/what_now.dart';
+import '../../../utils/dates.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/last_loaded_storage_service.dart';
@@ -16,22 +16,27 @@ import '../auth/auth_repository.dart';
 import '../loaded_list.dart';
 import '../sittings/sitting_repository.dart';
 
-class TestsRepository extends SittingRepository {
+class TestsRepository extends QuietNotifier {
   TestsRepository({
-    required super.apiClient,
+    required ApiClient apiClient,
     required LastLoadedStorageService lastLoaded,
-    required super.unsentAnswers,
-    required super.phoneKey,
-    required super.auth,
+    required this._auth,
+    required this.sittings,
   }) : _api = apiClient,
-       _storage = lastLoaded,
-       _auth = auth;
+       _storage = lastLoaded {
+    sittings
+      ..onListChanged = list.reload
+      ..addListener(notifyListeners);
+  }
 
   final ApiClient _api;
   final LastLoadedStorageService _storage;
   final AuthRepository _auth;
 
-  late final LoadedList<StudentTests> _list = LoadedList(
+  /// Taking one of them. It ends with this list.
+  final SittingRepository sittings;
+
+  late final LoadedList<StudentTests> list = LoadedList(
     session: _api.session,
     // Just opened or just logged in: show the phone's own copy meanwhile.
     onNewLogin: (token) async => switch (await _storage.read(token)) {
@@ -39,72 +44,65 @@ class TestsRepository extends SittingRepository {
       null => null,
     },
     fetch: () async {
-      await sendUnsent(); // first, so the list counts them
+      await sittings.sendUnsent(); // first, so the list counts them
       return _api.getTests();
     },
     onAnswer: (answer) {
       if (answer case Ok(:final value)) {
-        _auth.updateStudent(value.student);
+        _auth.updateStudent(value.student, limited: value.limited);
         unawaited(
-          _storage.write(_api.session.token!, LastLoaded(tests: value, at: _list.loadedAt!)),
+          _storage.write(_api.session.token!, LastLoaded(tests: value, at: list.loadedAt!)),
         );
       }
     },
+    secondsToChange: _secondsToChange,
     onChanged: notifyListeners,
   );
 
-  StudentTests? get tests => _list.value;
+  /// A running test's time is up, or one can't be started any more.
+  static int? _secondsToChange(StudentTests tests) {
+    final changes = [
+      for (final test in tests.toTake)
+        if (test.secondsLeft case final seconds?)
+          seconds
+        else if (test.endsAt?.difference(phoneNow()).inSeconds case final seconds?)
+          // Passed by the phone's clock, but not by the server's: ask now and then.
+          seconds >= 0 ? seconds + 1 : 30,
+    ]..sort();
+    return changes.firstOrNull;
+  }
 
-  /// When [tests] came from the server.
-  DateTime? get loadedAt => _list.loadedAt;
+  StudentTests? get tests => list.value;
 
-  Freshness get freshness => _list.freshness;
+  WhatNow whatNow(TestToTake test) => whatNowForTest(
+    test,
+    sitting: sittings.statusOf(sittings.idOf(test.id)),
+    offline: list.freshness is Offline,
+  );
 
-  /// The server has been asked and hasn't answered yet.
-  bool get refreshing => _list.refreshing;
+  /// Why the login can open so little now, or null. See [AuthRepository.limited].
+  String? get limited => _auth.limited;
 
-  Future<Result<void>> load() => _list.load();
+  final Map<int, LoadedList<TestReview>> _reviews = {};
 
-  @override
-  Future<void> reload() => _list.reload();
-
-  @override
-  SittingKind get kind => SittingKind.test;
-
-  @override
-  Future<Result<RunningTest>> sendStart(
-    int id, {
-    required String phoneKey,
-    required bool takeOver,
-  }) => _api.startTest(id, phoneKey: phoneKey, takeOver: takeOver);
-
-  @override
-  Future<Result<void>> sendAnswer(UnsentAnswer step, String phoneKey) => _api.saveAnswer(
-    phoneKey: phoneKey,
-    testId: step.testId,
-    questionId: step.questionId!,
-    answer: step.answer,
-    timeTakenMs: step.timeTakenMs,
-    secondsLeft: step.secondsLeft,
+  /// A handed-in test, question by question, one copy for every page that shows
+  /// it. The pages load it again, because the right answers come later.
+  LoadedList<TestReview> review(int testId) => _reviews.putIfAbsent(
+    testId,
+    () => LoadedList(
+      session: _api.session,
+      fetch: () => _api.getTestReview(testId),
+      onChanged: notifyListeners,
+    ),
   );
 
   @override
-  Future<Result<HandedIn>> sendHandIn(
-    int id, {
-    required String phoneKey,
-    required int secondsLeft,
-  }) async => switch (await _api.handIn(id, phoneKey: phoneKey, secondsLeft: secondsLeft)) {
-    Ok(:final value) => Result.ok(HandedIn(timeUp: value.timeUp, marks: value)),
-    Failure(:final error) => Result.failure(error),
-  };
-
-  /// A handed-in test, question by question. Asked again each time, because
-  /// the right answers come later.
-  Future<Result<TestReview>> getReview(int testId) => _api.getTestReview(testId);
-
-  @override
   void dispose() {
-    _list.close();
+    list.close();
+    for (final review in _reviews.values) {
+      review.close();
+    }
+    sittings.dispose();
     super.dispose();
   }
 }

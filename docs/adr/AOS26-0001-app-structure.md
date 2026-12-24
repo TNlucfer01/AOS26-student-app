@@ -17,7 +17,7 @@ aos_student_app/
     routing/         routes.dart, router.dart: the screens opened on top of the tabs
     domain/models/   app data types (Student, ...)
     data/
-      services/      the outside world: api/ (HTTP client, errors, session), token storage
+      services/      the outside world: api/ (HTTP client, server codes, session), what is kept on the phone
       repositories/  the app's data for view models, one folder per area
     ui/
       core/          shared helpers; core/themes/ the ONE theme; core/ui/ shared widgets
@@ -27,12 +27,13 @@ aos_student_app/
     main.dart              live server
     main_development.dart  server on this PC (port 4000)
   test/              same folders as lib/
-  testing/           app.dart, actions.dart, fakes/services/, models/
+  testing/           app.dart, repositories.dart (without widgets), actions.dart, fakes/services/,
+                     models/, server_examples.json (what the real server answers)
   tool/check.ps1     every check, the same file on the PC and on GitHub
 ```
 
 - Widgets talk only to their view model, view models only to repositories, repositories only to services. `auth_gate.dart` (the first screen and the tabs) and `routing/router.dart` (screens on top) are the two places that build view models from repositories.
-- A call that can fail returns `Result<T>` and never throws to the screen. A screen action is a `Command` on its view model.
+- A call that can fail returns `Result<T>` and never throws to the screen. Its error is an `AppError` (`domain/models/`): only `services/api/` knows the server's codes. A screen action is a `Command` on its view model.
 - Screens use `AppColors`, `AppText` and `AppSizes`, never a raw colour or font size.
 - Widget tests build the whole app on `FakeApiClient`, which speaks JSON under the real `ApiClient` (seam 2).
 - Copy a shared part from the Academy app when a ticket first needs it, not before.

@@ -54,8 +54,7 @@ void main() {
       password: 'anu password',
       level: 3,
     );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text('Anu Kumari'), findsOneWidget);
     expect(find.text('AB10042 · Level 3'), findsOneWidget);
@@ -63,7 +62,7 @@ void main() {
 
   testWidgets('a failed Log out is forgotten when the question is asked again', (tester) async {
     await openProfile(tester);
-    services.tokens.broken = true;
+    services.store.broken = true;
     await tapVisible(tester, const Key('logout'));
     await tapVisible(tester, const Key('logout-yes'));
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
@@ -84,11 +83,11 @@ void main() {
     await pressBack(tester);
     expect(find.text('Log out?'), findsNothing);
     expect(find.text('Profile'), findsOneWidget);
-    expect(services.tokens.token, isNotNull);
+    expect(services.store.token, isNotNull);
 
     await tapVisible(tester, const Key('logout'));
     await tapVisible(tester, const Key('logout-yes'));
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
-    expect(services.tokens.token, isNull);
+    expect(services.store.token, isNull);
   });
 }

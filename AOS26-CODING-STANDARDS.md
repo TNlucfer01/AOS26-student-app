@@ -23,9 +23,11 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 - **"This may be old" comes from the repository.** A page's own Command doesn't know that another load worked or failed. (#18)
 - **Only the newest list can say that something is gone.** While it loads, or after a failed load, show that instead. (#18 tests, #23 a new exam)
 
+- **Everything a page can be is one `switch` without `_`.** Then a new state stops the build at each page that must say something about it. A word from a newer server becomes `unknown` and says "Update the app to see this." (second review)
+
 ## Buttons that can't be undone
 
-- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. A page opened on top counts too. (#8, #18 Start test)
+- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. A page opened on top counts too. Put such a button in a `SettledButton`. (#8, #18 Start test)
 
 ## One thing, two doors
 
@@ -45,6 +47,8 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 ## Fakes
 
 - **A fake fails the way the real thing fails.** Before a fake returns `false` or an error, look in the package or the server for what really comes back: a thrown exception, a code, a status. (#14 opening WhatsApp, #13 the pause rule)
+
+- **A changed server answer changes the examples first.** `testing/server_examples.json` is a copy of `back/src/__tests__/student-app-examples.json` in the AOS26 repo. The server's test checks it against the real server, and the app's test checks the fake against it. Nothing compares the two copies, so copy the file in the same change.
 
 ## The phone outside the app
 

@@ -41,8 +41,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   setUpAll(_loadFonts);
-  // The design's phone size.
-  _drawAll('build/screens', const Size(390, 844), letters: 1);
+  _drawAll('build/screens', designPhone, letters: 1);
   _drawAll('build/screens/small', const Size(320, 568), letters: 2);
 }
 
@@ -64,11 +63,7 @@ const _scenes = {
 void _drawAll(String folder, Size phone, {required double letters}) {
   for (final MapEntry(key: name, value: play) in _scenes.entries) {
     testWidgets('draw $name in $folder', (tester) async {
-      tester.view.physicalSize = phone;
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = letters;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      usePhone(tester, phone, letters: letters);
       await play(_Scene(tester, folder));
     });
   }
@@ -253,13 +248,14 @@ Future<void> _competitions(_Scene s) async {
     fakeCompetition(2, 'Winter Sprint', state: 'handed_in', daysAhead: -5),
     fakeCompetition(3, 'District Speed Cup', state: 'results_out', daysAhead: -10),
     fakeCompetition(4, 'Diwali Mental Maths', state: 'absent', day: '2026-11-02', hour: 16),
+    fakeCompetition(5, 'City Cup', state: 'moved_online', daysAhead: -60),
   ];
   await s.reopen();
   await s.openTab('Competitions');
   await s.draw('C-1');
   await s.tap('competition-1');
   await s.draw('C-2');
-  for (final (id, code) in [(3, 'C-6'), (4, 'C-7')]) {
+  for (final (id, code) in [(3, 'C-6'), (4, 'C-7'), (5, 'C-update')]) {
     await s.back();
     await tester.scrollUntilVisible(find.byKey(Key('competition-$id')), 200);
     await s.tap('competition-$id');
@@ -286,8 +282,7 @@ Future<void> _exam(_Scene s) async {
   final exam = anu.examPapers[1] = FakePaper('State Open 2027', [
     for (var i = 0; i < 4; i++) (type: 'divide', numbers: [96, 8], answer: 12),
   ], secondsLeft: 50);
-  await press(tester, 'start-exam');
-  await tester.pump(const Duration(milliseconds: 500));
+  await startExam(tester);
   await press(tester, 'skip');
   await press(tester, 'skip');
   await press(tester, 'key-1');
@@ -319,9 +314,7 @@ Future<void> _exam(_Scene s) async {
   await s.draw('C-3-running');
   services.api.on(Call.answer).fault = Fault.offline;
   services.api.on(Call.handIn).fault = Fault.offline;
-  await press(tester, 'start-exam');
-  await tester.pump(const Duration(milliseconds: 500));
-  await settle(tester);
+  await startExam(tester);
   await press(tester, 'hand-in');
   await tester.tap(find.byKey(const Key('waiting-done')));
   await tester.pumpAndSettle();
@@ -389,10 +382,11 @@ Future<void> _tests(_Scene s) async {
   await press(tester, 'hand-in');
   await tester.pumpAndSettle();
   await s.draw('T-11');
-  anu.papers[1] = FakePaper('Weekly 15', [_longest], level: 8)..timeUp = true;
+  anu.papers[1] = FakePaper('Weekly 15', [_longest], level: 8);
   await s.reopen();
   await startTest(tester, 1);
   await s.draw('T-6');
+  anu.papers[1]!.runOut();
   await tester.pump(const Duration(seconds: 600));
   await tester.pumpAndSettle();
   await s.draw('T-10');
@@ -416,6 +410,9 @@ Future<void> _marks(_Scene s) async {
   await s.back();
   await s.tap('every-question');
   await s.draw('T-14');
+  s.services.api.offline = true;
+  await pullDown(s.tester, find.byKey(const Key('question-1')));
+  await s.draw('T-14-offline');
 }
 
 Future<void> _skipped(_Scene s) async {

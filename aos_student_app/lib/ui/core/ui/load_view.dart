@@ -8,10 +8,13 @@ import '../themes/app_theme.dart';
 import 'empty_state.dart';
 
 class LoadView extends StatelessWidget {
-  const LoadView(this.freshness, {super.key, required this.onRetry});
+  const LoadView(this.freshness, {super.key, required this.onRetry, this.safe});
 
   final Freshness freshness;
   final VoidCallback onRetry;
+
+  /// What a family needn't worry about, such as "Your marks are safe."
+  final String? safe;
 
   @override
   Widget build(BuildContext context) => switch (freshness) {
@@ -31,24 +34,10 @@ class LoadView extends StatelessWidget {
     LoadFailed() || Fresh() || MayBeOld() => EmptyState(
       icon: Icons.warning_amber_rounded,
       title: "That didn't load",
-      body: 'Something went wrong on our side. Your marks are safe.',
+      body: ['Something went wrong on our side.', ?safe].join(' '),
       onRetry: onRetry,
     ),
   };
-}
-
-/// The same for a whole page.
-class LoadPage extends StatelessWidget {
-  const LoadPage(this.freshness, {super.key, required this.onRetry});
-
-  final Freshness freshness;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(AppSizes.space4),
-    child: LoadView(freshness, onRetry: onRetry),
-  );
 }
 
 /// Grey shapes where the cards will be.

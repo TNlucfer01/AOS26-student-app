@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../themes/app_theme.dart';
+import 'spoken_error.dart';
 
 /// A page with its button at the bottom, always in reach: the rest scrolls.
 class PageWithButton extends StatelessWidget {
@@ -56,7 +57,7 @@ class PageWithButton extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.space3),
               if (error case final error?) ...[
-                Semantics(liveRegion: true, child: Text(error, style: AppText.error)),
+                SpokenError(error),
                 const SizedBox(height: AppSizes.space3),
               ],
               button,
@@ -66,25 +67,4 @@ class PageWithButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// An icon in a soft circle, at the top of the last page and Time's up.
-class CircleIcon extends StatelessWidget {
-  const CircleIcon(this.icon, {super.key, required this.background, required this.colour});
-
-  final IconData icon;
-  final Color background;
-  final Color colour;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Center(
-      child: Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, size: 40, color: colour),
-      ),
-    ),
-  );
 }

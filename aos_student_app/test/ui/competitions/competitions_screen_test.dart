@@ -61,7 +61,7 @@ void main() {
     await tapVisible(tester, const Key('competition-1'));
     expect(find.text('Tue 20 January 2099'), findsOneWidget);
     expect(find.text('10:00 to 11:00 AM'), findsOneWidget);
-    expect(find.text('100 questions · 30 minutes'), findsOneWidget);
+    expect(find.text('100 sums · 30 minutes'), findsOneWidget);
     expect(find.text('Your paper, for Level 2'), findsOneWidget);
     expect(
       find.text('Start by 10:30 AM to get the full 30 minutes. The exam stops at 11:00 AM.'),
@@ -118,8 +118,7 @@ void main() {
       fakeCompetition(1, 'State Open 2099', day: '2099-01-20', state: 'open', fullTime: false),
       fakeCompetition(2, 'City Cup', day: '2099-01-20', state: 'open'),
     ];
-    await tester.fling(find.text('How it works'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('How it works'));
     expect(find.textContaining('Start by'), findsNothing);
     expect(find.text('Your slot is open until 11:00 AM. Then the exam stops.'), findsOneWidget);
     await pressBack(tester);
@@ -202,8 +201,7 @@ void main() {
     expect(find.text('No competitions yet'), findsOneWidget);
     // Pulling down without internet keeps the list and says it may be old.
     services.api.offline = true;
-    await tester.fling(find.text('No competitions yet'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('No competitions yet'));
     expect(find.textContaining('The exam times may have changed.'), findsOneWidget);
   });
 }

@@ -48,7 +48,7 @@ void main() {
     await tapVisible(tester, const Key('open-test-9'));
     expect(find.text('How it works'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('questions'), findsOneWidget);
+    expect(find.text('sums'), findsOneWidget);
     expect(find.text('10'), findsOneWidget);
     expect(paper.starts, 0); // reading the rules costs no time
 
@@ -73,7 +73,6 @@ void main() {
     expect(find.text('That was the last one'), findsOneWidget);
     expect(find.text('All 3 answered'), findsOneWidget);
 
-    anu.toTake = [];
     anu.finished = [fakeFinished(9, 'Weekly 15', score: 2)];
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
@@ -170,7 +169,7 @@ void main() {
     await press(tester, 'skipped-1');
     // Go back sits where Hand in comes.
     final button = tester.getCenter(find.byKey(const Key('leave-skipped')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(afterDoubleTap);
     await tester.tapAt(button);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const Key('hand-in')), findsOneWidget);
@@ -194,11 +193,7 @@ void main() {
   });
 
   testWidgets('12 Skipped sums fit a small phone, in the panel and at the end', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     givePaper([for (var i = 0; i < 13; i++) _add]);
     await start(tester);
     for (var i = 0; i < 12; i++) {
@@ -230,7 +225,7 @@ void main() {
 
     paper.secondsLeft = 432;
     await leaveTest(tester);
-    expect(find.text('You stopped at question 3 of 3. Your answers are saved.'), findsOneWidget);
+    expect(find.text('You stopped at sum 3 of 3. Your answers are saved.'), findsOneWidget);
     expect(find.text('7:12 left'), findsOneWidget);
 
     paper.secondsLeft = 400;
@@ -271,10 +266,7 @@ void main() {
     await start(tester);
     await answerSum(tester, '72');
     await reopenStudentApp(tester, services);
-    paper
-      ..handedIn = true
-      ..timeUp = true;
-    anu.toTake = [];
+    paper.runOut();
     await continueTest(tester, 9);
     expect(find.text('1/2'), findsOneWidget);
   });
@@ -284,8 +276,7 @@ void main() {
     await start(tester);
     await tester.tap(find.byKey(const Key('key-7')));
     paper.secondsLeft = 300;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await settle(tester);
     expect(find.text('5:00'), findsOneWidget);
     // What was typed is still there.
@@ -299,7 +290,7 @@ void main() {
     final paper = givePaper([_add, _multiply])..secondsLeft = 5;
     await start(tester);
     await answerSum(tester, '72');
-    paper.timeUp = true;
+    paper.runOut();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(paper.handedIn, isTrue);
@@ -340,7 +331,7 @@ void main() {
       findsOneWidget,
     );
     services.api.offline = false;
-    paper.timeUp = true;
+    paper.runOut();
     await tester.tap(find.byKey(const Key('see-marks')));
     await tester.pumpAndSettle();
     expect(find.text('0/2'), findsOneWidget);
@@ -349,9 +340,7 @@ void main() {
   testWidgets('the server handed it in first: Time is up, not an error', (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);
-    paper
-      ..handedIn = true
-      ..timeUp = true;
+    paper.runOut(minutesLate: 11);
     await answerSum(tester, '72');
     await tester.pumpAndSettle();
     expect(find.text("Time's up"), findsOneWidget);
@@ -427,7 +416,6 @@ void main() {
     expect(paper.handedIn, isFalse);
 
     services.api.offline = false;
-    anu.toTake = [];
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     expect(paper.answers, {1: 72, 2: 238}); // before the hand-in
@@ -456,7 +444,6 @@ void main() {
     final paper = givePaper([_add, _multiply]);
     await start(tester);
     paper.handedIn = true;
-    anu.toTake = [];
     await answerSum(tester, '72');
     await tester.pumpAndSettle();
     expect(find.text('0/2'), findsOneWidget);
@@ -475,8 +462,7 @@ void main() {
   void openOnOtherPhone(FakePaper paper) => paper.phoneKey = 'other phone';
 
   void wakeUp(WidgetTester tester) {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
   }
 
   const movedTitle = 'Your test moved to another phone';
@@ -556,7 +542,6 @@ void main() {
     expect(paper.answers, isEmpty);
 
     // Handed in on the other phone meanwhile: its marks.
-    anu.toTake = [];
     await press(tester, 'continue-here');
     await tester.pumpAndSettle();
     expect(find.text('0/2'), findsOneWidget);
@@ -643,11 +628,7 @@ void main() {
   });
 
   testWidgets('Level 8: the point key, and the longest sum fits a small phone', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     final paper = givePaper([_longest], level: 8);
     await start(tester);
     expect(find.text('−12.25'), findsOneWidget);
@@ -659,11 +640,7 @@ void main() {
   });
 
   testWidgets('no internet on a small phone: the longest sum still fits', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     givePaper([_add, _longest], level: 8);
     await start(tester);
     services.api.offline = true;
@@ -681,11 +658,9 @@ void main() {
     await start(tester);
     anu.loginPaused = true;
     await answerSum(tester, '72');
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await settle(tester);
     await answerSum(tester, '238');
-    anu.toTake = [fakeToTake(10, 'Weekly 16')];
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
     expect(find.text('2/2'), findsOneWidget);
@@ -703,8 +678,7 @@ void main() {
     givePaper([_add]);
     await start(tester);
     anu.archived = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
   });
@@ -723,5 +697,41 @@ void main() {
     await tapVisible(tester, const Key('waiting-done'));
     expect(find.text('Handed in'), findsOneWidget);
     expect(find.byKey(const Key('open-test-9')), findsNothing);
+  });
+
+  testWidgets('a button that is busy still has its name for a screen reader', (tester) async {
+    givePaper([_add]);
+    await start(tester);
+    final held = services.api.on(Call.handIn).held = Completer<void>();
+    await press(tester, 'skip');
+    await press(tester, 'hand-in');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byKey(const Key('hand-in'))),
+      isSemantics(label: 'Hand in', isButton: true, isEnabled: false),
+    );
+    held.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a screen reader hears that a panel opened, and its time in words', (tester) async {
+    givePaper([_add, _multiply]).secondsLeft = 61;
+    await start(tester);
+    await press(tester, 'skip');
+    await press(tester, 'skipped');
+    expect(
+      tester.getSemantics(find.text('Skipped sums')),
+      isSemantics(label: 'Skipped sums', isLiveRegion: true),
+    );
+    expect(find.bySemanticsLabel(RegExp(r'^1 minute.* left$')), findsWidgets);
+    await press(tester, 'close-skipped');
+    await pressBack(tester);
+    expect(
+      tester.getSemantics(find.text('Leave the test?')),
+      isSemantics(label: 'Leave the test?', isLiveRegion: true),
+    );
+    await pressBack(tester);
+    expect(find.text('Leave the test?'), findsNothing);
+    expect(find.text('2 of 2'), findsOneWidget);
   });
 }

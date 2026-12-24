@@ -90,15 +90,13 @@ void main() {
   testWidgets('the right answers come without leaving the page', (tester) async {
     await openQuestions(tester);
     paper.answersOpen = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(inRow(2, find.text('Answer 238')), findsOneWidget);
 
     // Or pulled down.
     paper.answersOpen = false;
-    await tester.fling(find.text('34 × 7'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('34 × 7'));
     expect(find.textContaining('Right answers show here'), findsOneWidget);
   });
 
@@ -107,7 +105,7 @@ void main() {
     paper.answers.clear();
     services.api.students.first.papers[3] = paper;
     await openQuestions(tester);
-    expect(find.text('The questions of this test were not kept.'), findsOneWidget);
+    expect(find.text('The sums of this test were not kept.'), findsOneWidget);
   });
 
   testWidgets('Wrong and Skipped show only those', (tester) async {
@@ -146,5 +144,17 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('finished-test-4'));
     expect(find.text('Finished'), findsOneWidget); // still on the Tests tab
+  });
+
+  testWidgets('no internet later: it stays, and says that it may be old', (tester) async {
+    await openQuestions(tester);
+    services.api.offline = true;
+    await pullDown(tester, find.text('34 × 7'));
+    expect(find.text('34 × 7'), findsOneWidget);
+    expect(find.textContaining("You're offline. This is from a moment ago."), findsOneWidget);
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('1/3'), findsOneWidget);
+    expect(find.textContaining("You're offline."), findsOneWidget);
   });
 }

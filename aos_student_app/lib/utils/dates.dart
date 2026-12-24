@@ -70,6 +70,12 @@ bool isToday(DateTime moment) => daysFromToday(moment) == 0;
 String formatMinutesSeconds(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
+/// The same for a screen reader: "8 minutes 12 seconds".
+String sayMinutesSeconds(int seconds) {
+  String count(int n, String unit) => '$n $unit${n == 1 ? '' : 's'}';
+  return '${count(seconds ~/ 60, 'minute')} ${count(seconds % 60, 'second')}';
+}
+
 /// "10 minutes ago", or the day and time once it is a day old.
 String formatAgo(DateTime moment, DateTime now) {
   String count(int n, String unit) => '$n $unit${n == 1 ? '' : 's'} ago';

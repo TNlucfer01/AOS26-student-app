@@ -3,21 +3,20 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../../../../data/repositories/auth/auth_repository.dart';
-import '../../../../data/services/api/api_exception.dart';
+import '../../../../domain/models/app_error.dart';
 import '../../../../utils/command.dart';
 import '../../../../utils/result.dart';
-import '../../../core/command_api_error.dart';
+import '../../../core/command_error.dart';
+import '../../../core/view_model.dart';
 
 typedef Credentials = ({String rollNumber, String password});
 
-class LoginViewModel extends ChangeNotifier {
+class LoginViewModel extends ViewModel {
   LoginViewModel({required AuthRepository authRepository})
     : _auth = authRepository,
       _endedMessage = authRepository.endedReason?.message {
-    login = Command1<void, Credentials>(_login);
+    login = command(Command1<void, Credentials>(_login));
   }
 
   final AuthRepository _auth;
@@ -30,14 +29,14 @@ class LoginViewModel extends ChangeNotifier {
   String? fieldError(String field) => login.fieldError(field);
 
   /// The words in the red box, or null.
-  String? get problem => login.apiError?.field == null ? login.errorMessage ?? _endedMessage : null;
+  String? get problem => login.error is WrongField ? null : login.errorMessage ?? _endedMessage;
 
   /// Both boxes get a red edge (L-2).
-  bool get wrongLogin => login.apiError?.code == ApiErrorCodes.wrongLogin;
+  bool get wrongLogin => login.error is WrongLogin;
 
   /// 5 wrong passwords in a row: Log in is greyed out until the wait is over
   /// or the family types something else (a brother or sister can log in).
-  bool get locked => login.apiError?.code == ApiErrorCodes.locked;
+  bool get locked => login.error is LoginLocked;
   Timer? _unlock;
 
   /// Shows Log in again: the wait is over, or something was typed. The server
@@ -50,19 +49,15 @@ class LoginViewModel extends ChangeNotifier {
     _endedMessage = null;
     final rollNumber = c.rollNumber.trim();
     if (rollNumber.isEmpty) {
-      return const Result.failure(
-        ApiException.invalid(field: 'rollNumber', message: 'Enter your roll number.'),
-      );
+      return const Result.failure(WrongField('rollNumber', 'Enter your roll number.'));
     }
     if (c.password.isEmpty) {
-      return const Result.failure(
-        ApiException.invalid(field: 'password', message: 'Enter your password.'),
-      );
+      return const Result.failure(WrongField('password', 'Enter your password.'));
     }
     final result = await _auth.login(rollNumber: rollNumber, password: c.password);
-    if (result case Failure(error: ApiException(:final retryAfter?))) {
+    if (result case Failure(error: LoginLocked(:final wait?))) {
       _unlock?.cancel();
-      _unlock = Timer(retryAfter, clearLock);
+      _unlock = Timer(wait, clearLock);
     }
     return result;
   }
@@ -70,7 +65,6 @@ class LoginViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _unlock?.cancel();
-    login.dispose();
     super.dispose();
   }
 }

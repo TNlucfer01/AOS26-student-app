@@ -21,12 +21,8 @@ class SkippedPanel extends StatelessWidget {
     void close() => viewModel.showSkipped(false);
     return BottomPanel(
       onClose: close,
-      title: Row(
-        children: [
-          const Expanded(child: Text('Skipped sums', style: AppText.title)),
-          TimeLeft(viewModel.secondsLeft),
-        ],
-      ),
+      title: 'Skipped sums',
+      titleEnd: TimeLeft(viewModel.secondsLeft),
       body: [
         const Text('Press a number to answer it.', style: AppText.secondary),
         const SizedBox(height: AppSizes.space3),

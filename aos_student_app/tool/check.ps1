@@ -7,10 +7,11 @@ param([switch]$SkipTests)
 
 $ErrorActionPreference = 'Stop'
 
-# Fails when a Dart file whose path matches $In contains $Pattern.
-function Assert-NoMatch([string]$In, [string]$Pattern, [string]$Message) {
+# Fails when a Dart file whose path matches $In contains $Pattern. $Except is the
+# one file that may.
+function Assert-NoMatch([string]$In, [string]$Pattern, [string]$Message, [string]$Except) {
   $files = Get-ChildItem -Recurse -File -Path lib -Filter '*.dart' |
-    Where-Object { $_.FullName.Replace('\', '/') -match $In -and $_.Name -ne 'auth_gate.dart' }
+    Where-Object { $_.FullName.Replace('\', '/') -match $In -and $_.Name -ne $Except }
   if (-not $files) { throw "Guardrail '$In' matches no files; fix its path." }
   $hits = Select-String -Path $files.FullName -Pattern $Pattern
   if ($hits) {
@@ -27,14 +28,13 @@ function Invoke-Check([scriptblock]$Command) {
 
 # The layers of docs/adr/AOS26-0001-app-structure.md.
 $widgets = '/lib/ui/(core/ui|.+/widgets)/'
-Assert-NoMatch $widgets 'api_exception\.dart' 'Widget files must not import api_exception.dart.'
-Assert-NoMatch $widgets 'data/repositories/' 'Widget files must not import data/repositories/.'
+# auth_gate.dart builds the view models of the tabs, so only it may.
+Assert-NoMatch $widgets 'data/repositories/' 'Widget files must not import data/repositories/.' -Except 'auth_gate.dart'
 Assert-NoMatch $widgets 'on(Pressed|Tap): (widget\.)?viewModel\.\w+,' 'A screen action is a Command: use viewModel.<action>.execute.'
-# Only the typed errors may be named; everything else goes through a repository.
-Assert-NoMatch '/lib/(ui/.+/view_models|routing)/' 'data/services/(?!api/api_exception\.dart)' 'View models and the router talk to repositories, not to services.'
+Assert-NoMatch '/lib/(ui|routing)/' 'data/services/' 'Pages, view models and the router talk to repositories, not to services.'
 Assert-NoMatch '/lib/(domain|data)/' "import '.*\bui/" 'lib/domain and lib/data must not import from lib/ui.'
 Assert-NoMatch '/lib/ui/' 'Something went wrong\. Please try again\.' `
-  'Use defaultErrorMessage from lib/utils/command.dart or command.errorMessage.'
+  'Use defaultErrorMessage from lib/domain/models/app_error.dart or command.errorMessage.'
 # Two features that import each other can't change apart: what they share goes in ui/core/.
 $imports = Get-ChildItem -Recurse -File -Path lib/ui -Filter '*.dart' | ForEach-Object {
   $from = ($_.FullName.Replace('\', '/') -split '/lib/ui/')[1].Split('/')[0]

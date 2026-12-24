@@ -2,6 +2,7 @@
 // server never sends the right answers with it.
 
 import 'unsent_answer.dart';
+import 'wire.dart';
 
 /// A test the academy sent, or the exam of a Competition. Both work the same,
 /// but an exam is ranked: late answers don't count, and marks come later.
@@ -47,13 +48,13 @@ class RunningTest {
 enum QuestionType {
   addSub,
   multiply,
-  divide;
+  divide,
 
-  static QuestionType fromWire(Object? type) => switch (type) {
-    'multiply' => multiply,
-    'divide' => divide,
-    _ => addSub,
-  };
+  /// A newer kind of sum. Never draw it as another one.
+  unknown;
+
+  static const _words = {'add_sub': addSub, 'multiply': multiply, 'divide': divide};
+  static QuestionType fromWire(Object? word) => readWord(_words, word, unknown: unknown);
 }
 
 class Question {

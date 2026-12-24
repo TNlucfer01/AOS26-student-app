@@ -3,11 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
+import '../../../domain/models/student_competition.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/limited_note.dart';
-import '../../core/ui/load_view.dart';
-import '../../core/ui/not_newest.dart';
+import '../../core/ui/loaded_view.dart';
 import '../../core/ui/section_title.dart';
 import '../view_models/competitions_viewmodel.dart';
 import 'competition_card.dart';
@@ -23,37 +22,31 @@ class CompetitionsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Competitions'), actions: [icons]),
-    body: ListenableBuilder(
-      listenable: Listenable.merge([viewModel, viewModel.load]),
-      builder: (context, _) {
-        if (!viewModel.loaded) {
-          return LoadPage(viewModel.freshness, onRetry: viewModel.load.execute);
-        }
+    body: LoadedView(
+      viewModel: viewModel,
+      mayDiffer: 'The exam times may have changed.',
+      builder: (_) {
         final CompetitionsViewModel(:comingUp, :finished) = viewModel;
-        return RefreshIndicator(
-          onRefresh: viewModel.load.execute,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSizes.space4),
-            children: [
-              if (viewModel.limited case final words?) LimitedNote(words),
-              NotNewest(viewModel.freshness, 'The exam times may have changed.'),
-              if (comingUp.isEmpty && finished.isEmpty)
-                const EmptyState(
-                  icon: Icons.emoji_events_outlined,
-                  title: 'No competitions yet',
-                  body: 'Your academy enters you. The exam day and your slot will show here.',
-                ),
-              if (comingUp.isNotEmpty) const SectionTitle('Coming up', first: true),
-              for (final competition in comingUp)
-                CompetitionCard(competition, now: viewModel.whatNow(competition)),
-              if (finished.isNotEmpty) SectionTitle('Finished', first: comingUp.isEmpty),
-              for (final competition in finished)
-                CompetitionCard(competition, now: viewModel.whatNow(competition)),
-            ],
-          ),
-        );
+        return [
+          if (viewModel.limited case final words?) LimitedNote(words),
+          if (comingUp.isEmpty && finished.isEmpty)
+            const EmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: 'No competitions yet',
+              body: 'Your academy enters you. The exam day and your slot will show here.',
+            ),
+          if (comingUp.isNotEmpty) const SectionTitle('Coming up', first: true),
+          for (final competition in comingUp) _card(competition),
+          if (finished.isNotEmpty) SectionTitle('Finished', first: comingUp.isEmpty),
+          for (final competition in finished) _card(competition),
+        ];
       },
     ),
+  );
+
+  Widget _card(StudentCompetition competition) => CompetitionCard(
+    competition,
+    now: viewModel.whatNow(competition),
+    waitingWords: viewModel.waitingWords(competition),
   );
 }

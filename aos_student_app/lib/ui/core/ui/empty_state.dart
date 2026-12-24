@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../themes/app_theme.dart';
+import 'circle_icon.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -24,14 +25,7 @@ class EmptyState extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 72, horizontal: AppSizes.space6),
     child: Column(
       children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: const BoxDecoration(color: AppColors.bgBrandMuted, shape: BoxShape.circle),
-            child: Icon(icon, size: 40, color: AppColors.textBrand),
-          ),
-        ),
+        CircleIcon(icon),
         const SizedBox(height: AppSizes.space5),
         Text(title, style: AppText.title, textAlign: TextAlign.center),
         const SizedBox(height: AppSizes.space3),

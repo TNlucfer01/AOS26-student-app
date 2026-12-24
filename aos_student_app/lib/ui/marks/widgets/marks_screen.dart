@@ -4,8 +4,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
-import '../../core/ui/load_view.dart';
+import '../../core/ui/loaded_view.dart';
+import '../../core/ui/old_note.dart';
 import '../view_models/marks_viewmodel.dart';
 import 'marks_page.dart';
 
@@ -16,19 +16,23 @@ class MarksScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([viewModel, viewModel.load]),
-    builder: (context, _) {
-      if (viewModel.review?.marks case final marks?) {
-        return MarksPage(
-          testId: viewModel.testId,
-          marks: marks,
-          headline: 'Taken ${formatDayMonth(marks.takenAt)}',
-        );
-      }
-      return Scaffold(
+    listenable: viewModel,
+    builder: (context, _) => switch (viewModel.value?.marks) {
+      final marks? => MarksPage(
+        testId: viewModel.testId,
+        marks: marks,
+        headline: 'Taken ${formatDayMonth(marks.takenAt)}',
+        note: OldNote(viewModel),
+        onRefresh: viewModel.load.execute,
+      ),
+      null => Scaffold(
         appBar: AppBar(title: Text(viewModel.name)),
-        body: LoadPage(viewModel.load.freshness, onRetry: viewModel.load.execute),
-      );
+        body: LoadedView(
+          viewModel: viewModel,
+          safe: 'Your marks are safe.',
+          builder: (_) => const [],
+        ),
+      ),
     },
   );
 }

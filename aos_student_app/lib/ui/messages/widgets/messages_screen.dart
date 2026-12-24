@@ -7,8 +7,7 @@ import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/empty_state.dart';
-import '../../core/ui/load_view.dart';
-import '../../core/ui/not_newest.dart';
+import '../../core/ui/loaded_view.dart';
 import '../view_models/messages_viewmodel.dart';
 import 'message_pill.dart';
 
@@ -18,29 +17,21 @@ class MessagesScreen extends StatelessWidget {
   final MessagesViewModel viewModel;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([viewModel, viewModel.load]),
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
-      body: switch (viewModel.messages) {
-        final messages? => RefreshIndicator(
-          onRefresh: viewModel.load.execute,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              NotNewest(viewModel.freshness, 'There may be newer messages.'),
-              if (messages.isEmpty)
-                const EmptyState(
-                  icon: Icons.mail_outline,
-                  title: 'No messages yet',
-                  body: 'News about tests, competitions and levels comes here.',
-                ),
-              for (final message in messages) _MessageRow(message, isNew: viewModel.isNew(message)),
-            ],
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Messages')),
+    body: LoadedView(
+      viewModel: viewModel,
+      edgeToEdge: true,
+      mayDiffer: 'There may be newer messages.',
+      builder: (messages) => [
+        if (messages.isEmpty)
+          const EmptyState(
+            icon: Icons.mail_outline,
+            title: 'No messages yet',
+            body: 'News about tests, competitions and levels comes here.',
           ),
-        ),
-        null => LoadPage(viewModel.freshness, onRetry: viewModel.load.execute),
-      },
+        for (final message in messages) _MessageRow(message, isNew: viewModel.isNew(message)),
+      ],
     ),
   );
 }

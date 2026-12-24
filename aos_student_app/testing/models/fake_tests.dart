@@ -1,5 +1,7 @@
 // AOS26: pretend tests, as the server sends them.
 
+import 'package:aos_student_app/utils/dates.dart';
+
 Map<String, dynamic> fakeToTake(
   int id,
   String name, {
@@ -11,7 +13,7 @@ Map<String, dynamic> fakeToTake(
   'name': name,
   'questionCount': questions,
   'minutes': minutes,
-  'endsAt': DateTime.now().toUtc().add(endsIn).toIso8601String(),
+  'endsAt': phoneNow().toUtc().add(endsIn).toIso8601String(),
   'deadline': null,
   'secondsLeft': null,
   'nextQuestion': null,
@@ -72,18 +74,36 @@ class FakePaper {
   /// move the test to another phone.
   String? phoneKey;
 
-  /// Handed in: by the student, or by the clock.
+  /// Handed in: by the student, or by the clock ([runOut]).
   bool handedIn = false;
+
+  /// The test ended before the student pressed Start.
+  bool ended = false;
 
   /// The time left the phone sent with the hand-in.
   int? handedInAt;
   bool timeUp = false;
+
+  /// How long ago the time ran out.
+  int _minutesLate = 0;
+
+  /// The time runs out by the server's clock, which then hands it in.
+  void runOut({int minutesLate = 0}) {
+    handedIn = true;
+    timeUp = true;
+    _minutesLate = minutesLate;
+  }
+
+  /// Given or pressed in time, and arrived at most 10 minutes late (SD-6).
+  bool lateButInTime(int? secondsLeft) => timeUp && (secondsLeft ?? 0) > 0 && _minutesLate <= 10;
 
   /// The test has ended for everyone, so the right answers are sent.
   bool answersOpen = false;
 
   /// When the server expects that, if not yet.
   DateTime? answersExpectedAt;
+
+  String get _deadline => phoneNow().toUtc().add(Duration(seconds: secondsLeft)).toIso8601String();
 
   /// What the list of tests says once it was started.
   Map<String, dynamic>? get running {
@@ -92,11 +112,30 @@ class FakePaper {
       for (var n = 1; n <= questions.length; n++)
         if (!answers.containsKey(n) && !skipped.contains(n)) n,
     ];
-    return {'secondsLeft': secondsLeft, 'nextQuestion': next.firstOrNull};
+    return {'deadline': _deadline, 'secondsLeft': secondsLeft, 'nextQuestion': next.firstOrNull};
   }
 
-  Map<String, dynamic> started(int id) => {
-    'test': {'id': id, 'name': name, 'level': level, 'secondsLeft': secondsLeft},
+  /// Once it is handed in, the list of finished tests has it.
+  Map<String, dynamic> finished(int id) {
+    final marks = this.marks(id)['marks'] as Map<String, dynamic>;
+    return {
+      'id': id,
+      'name': name,
+      'missed': false,
+      'endedAt': marks['takenAt'],
+      'score': marks['score'],
+      'outOf': marks['outOf'],
+      'timeTakenSeconds': marks['timeTakenSeconds'],
+      'levelName': 'Level $level',
+    };
+  }
+
+  Map<String, dynamic> started(int id, {required bool isExam}) => {
+    'test': {
+      if (!isExam) ...{'id': id, 'name': name, 'deadline': _deadline},
+      'level': level,
+      'secondsLeft': secondsLeft,
+    },
     'questions': [
       for (final (i, q) in questions.indexed)
         {

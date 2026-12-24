@@ -4,13 +4,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
-import '../../core/ui/busy_label.dart';
+import '../../core/ui/command_button.dart';
+import '../../core/ui/page_with_button.dart';
 import '../../core/ui/rule_row.dart';
 import '../view_models/take_test_viewmodel.dart';
-import '../../core/ui/page_with_button.dart';
 
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key, required this.viewModel});
@@ -23,10 +23,12 @@ class RulesPage extends StatelessWidget {
     return PageWithButton(
       title: viewModel.title,
       error: viewModel.start.errorMessage,
-      button: FilledButton(
-        key: const Key('start-test'),
-        onPressed: viewModel.start.running ? null : viewModel.start.execute,
-        child: BusyLabel(busy: viewModel.start.running, label: 'Start test'),
+      button: CommandButton(
+        buttonKey: const Key('start-test'),
+        label: 'Start test',
+        busy: viewModel.start.running,
+        onPressed: viewModel.start.execute,
+        settles: true,
       ),
       children: [
         if (test != null)
@@ -34,7 +36,7 @@ class RulesPage extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: _Fact('${test.questionCount}', 'questions')),
+                Expanded(child: _Fact('${test.questionCount}', 'sums')),
                 const SizedBox(width: AppSizes.space2),
                 Expanded(child: _Fact('${test.minutes}', 'minutes')),
                 if (test.endsAt case final endsAt?) ...[

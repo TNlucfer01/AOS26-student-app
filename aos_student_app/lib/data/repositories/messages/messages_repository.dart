@@ -3,20 +3,19 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
-import '../../../domain/models/freshness.dart';
+import '../../../domain/models/found.dart';
 import '../../../domain/models/message.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../loaded_list.dart';
 
-class MessagesRepository extends ChangeNotifier {
+class MessagesRepository extends QuietNotifier {
   MessagesRepository({required ApiClient apiClient}) : _api = apiClient;
 
   final ApiClient _api;
 
-  late final LoadedList<List<Message>> _list = LoadedList(
+  late final LoadedList<List<Message>> list = LoadedList(
     session: _api.session,
     onNewLogin: (_) async {
       _opened.clear();
@@ -37,17 +36,13 @@ class MessagesRepository extends ChangeNotifier {
   final Set<int> _opened = {};
 
   /// Newest first; null before the first load.
-  List<Message>? get messages => _list.value;
+  List<Message>? get messages => list.value;
 
-  Freshness get freshness => _list.freshness;
-
-  Message? find(int id) => messages?.where((m) => m.id == id).firstOrNull;
+  Found<Message> find(int id) => list.find((all) => all.where((m) => m.id == id).firstOrNull);
 
   bool isNew(Message message) => !message.seen && !_opened.contains(message.id);
 
   int get newCount => messages?.where(isNew).length ?? 0;
-
-  Future<Result<void>> load() => _list.load();
 
   /// The family reads [message], so the academy sees Seen.
   Future<void> open(Message message) async {
@@ -57,18 +52,9 @@ class MessagesRepository extends ChangeNotifier {
     await _api.markMessageSeen(message.id);
   }
 
-  bool _disposed = false;
-
-  /// A call may still be on its way when the app closes.
-  @override
-  void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
-  }
-
   @override
   void dispose() {
-    _disposed = true;
-    _list.close();
+    list.close();
     super.dispose();
   }
 }

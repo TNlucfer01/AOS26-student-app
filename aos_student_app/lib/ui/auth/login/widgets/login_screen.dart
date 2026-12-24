@@ -5,8 +5,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/themes/app_theme.dart';
-import '../../../core/ui/busy_label.dart';
 import '../../../core/ui/callout.dart';
+import '../../../core/ui/command_button.dart';
+import '../../../core/ui/labelled_box.dart';
 import '../view_models/login_viewmodel.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -46,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: ListenableBuilder(
-                listenable: widget.viewModel.login,
+                listenable: widget.viewModel,
                 builder: (context, _) => AutofillGroup(child: _form(context)),
               ),
             ),
@@ -59,9 +60,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _form(BuildContext context) {
     final viewModel = widget.viewModel;
     final problem = viewModel.problem;
-    final boxes = Theme.of(context).inputDecorationTheme;
-    final edge = viewModel.wrongLogin ? boxes.errorBorder : null;
-    final focusedEdge = viewModel.wrongLogin ? boxes.focusedErrorBorder : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -78,9 +76,12 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: AppSizes.space5),
         ],
-        const _FieldLabel('Roll number'),
-        TextField(
-          key: const Key('login-roll-number'),
+        LabelledBox(
+          name: 'Roll number',
+          hint: 'The username in your login message, like AB10042',
+          error: viewModel.fieldError('rollNumber'),
+          wrong: viewModel.wrongLogin,
+          boxKey: const Key('login-roll-number'),
           controller: _rollNumber,
           onChanged: (_) => viewModel.clearLock(),
           textCapitalization: TextCapitalization.characters,
@@ -88,18 +89,13 @@ class _LoginScreenState extends State<LoginScreen> {
           enableSuggestions: false,
           autofillHints: const [AutofillHints.username],
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            enabledBorder: edge,
-            focusedBorder: focusedEdge,
-            errorText: viewModel.fieldError('rollNumber'),
-          ),
         ),
-        const SizedBox(height: AppSizes.space2),
-        const Text('The username in your login message, like AB10042', style: AppText.secondary),
         const SizedBox(height: AppSizes.space5),
-        const _FieldLabel('Password'),
-        TextField(
-          key: const Key('login-password'),
+        LabelledBox(
+          name: 'Password',
+          error: viewModel.fieldError('password'),
+          wrong: viewModel.wrongLogin,
+          boxKey: const Key('login-password'),
           controller: _password,
           onChanged: (_) => viewModel.clearLock(),
           obscureText: !_showPassword,
@@ -108,22 +104,18 @@ class _LoginScreenState extends State<LoginScreen> {
           autofillHints: const [AutofillHints.password],
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _logIn(),
-          decoration: InputDecoration(
-            enabledBorder: edge,
-            focusedBorder: focusedEdge,
-            errorText: viewModel.fieldError('password'),
-            suffixIcon: IconButton(
-              tooltip: _showPassword ? 'Hide password' : 'Show password',
-              icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-              onPressed: () => setState(() => _showPassword = !_showPassword),
-            ),
+          end: IconButton(
+            tooltip: _showPassword ? 'Hide password' : 'Show password',
+            icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            onPressed: () => setState(() => _showPassword = !_showPassword),
           ),
         ),
         const SizedBox(height: AppSizes.space5),
-        FilledButton(
-          key: const Key('login-submit'),
-          onPressed: viewModel.login.running || viewModel.locked ? null : _logIn,
-          child: BusyLabel(busy: viewModel.login.running, label: 'Log in'),
+        CommandButton(
+          buttonKey: const Key('login-submit'),
+          label: 'Log in',
+          busy: viewModel.login.running,
+          onPressed: viewModel.locked ? null : _logIn,
         ),
         const SizedBox(height: AppSizes.space6),
         Text(
@@ -169,21 +161,5 @@ class _Brand extends StatelessWidget {
       const SizedBox(height: AppSizes.space1),
       Text('Student log in', style: AppText.body.copyWith(color: AppColors.textSecondary)),
     ],
-  );
-}
-
-/// A form field's name above its box, as in the design.
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.words);
-
-  final String words;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      words,
-      style: AppText.secondary.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-    ),
   );
 }

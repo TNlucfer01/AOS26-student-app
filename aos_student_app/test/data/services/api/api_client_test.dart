@@ -5,14 +5,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aos_student_app/data/services/api/api_client.dart';
-import 'package:aos_student_app/data/services/api/api_exception.dart';
+import 'package:aos_student_app/domain/models/app_error.dart';
 import 'package:aos_student_app/data/services/api/api_session.dart';
 import 'package:aos_student_app/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-ApiException failureOf(Result<Object?> result) => (result as Failure).error as ApiException;
+Exception failureOf(Result<Object?> result) => (result as Failure).error;
 
 ApiClient clientFor(MockClientHandler answer, {ApiSession? session}) =>
     ApiClient(baseUrl: 'https://api.test', session: session, client: MockClient(answer));
@@ -21,13 +21,13 @@ void main() {
   test('a page that is not ours is a failure, not a crash', () async {
     for (final (status, body) in [(200, '<html>Wi-Fi login</html>'), (200, '[]'), (502, 'Bad')]) {
       final error = failureOf(await clientFor((_) async => http.Response(body, status)).getMe());
-      expect(error.endsLogin, isFalse, reason: '$status $body');
+      expect(error, isA<ServerTrouble>(), reason: '$status $body');
     }
   });
 
   test('a broken secure connection counts as offline', () async {
     final api = clientFor((_) async => throw const HandshakeException());
-    expect(failureOf(await api.getMe()).code, ApiErrorCodes.offline);
+    expect(failureOf(await api.getMe()), isA<NoInternet>());
   });
 
   test('a late refusal for the old login does not end the new one', () async {

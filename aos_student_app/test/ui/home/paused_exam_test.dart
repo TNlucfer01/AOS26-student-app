@@ -56,11 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapVisible(tester, const Key('go-to-exam'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const Key('start-exam')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await settle(tester);
+    await startExam(tester);
     await answerSum(tester, '72');
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
@@ -101,8 +97,7 @@ void main() {
     anu
       ..loginPaused = true
       ..examToday = 9;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
     expect(find.text(_only), findsOneWidget);

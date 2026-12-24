@@ -2,13 +2,14 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/busy_label.dart';
+import '../../core/ui/circle_icon.dart';
+import '../../core/ui/command_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'no_internet_note.dart';
-import '../../core/ui/page_with_button.dart';
+import 'outcome_page.dart';
 import 'skipped_sums.dart';
 
 class LastPage extends StatelessWidget {
@@ -19,23 +20,22 @@ class LastPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final skipped = viewModel.sitting.skippedNumbers;
-    return PageWithButton(
-      centered: true,
+    return OutcomePage(
       error: viewModel.handIn.errorMessage,
-      button: FilledButton(
-        key: const Key('hand-in'),
-        onPressed: viewModel.handIn.running ? null : viewModel.handIn.execute,
-        child: BusyLabel(busy: viewModel.handIn.running, label: 'Hand in'),
+      button: CommandButton(
+        buttonKey: const Key('hand-in'),
+        label: 'Hand in',
+        busy: viewModel.handIn.running,
+        onPressed: viewModel.handIn.execute,
+        settles: true,
       ),
-      children: [
-        const CircleIcon(
-          Icons.check,
-          background: AppColors.bgSuccessMuted,
-          colour: AppColors.textSuccess,
-        ),
-        const SizedBox(height: AppSizes.space4),
-        const Text('That was the last one', style: AppText.title, textAlign: TextAlign.center),
-        const SizedBox(height: AppSizes.space3),
+      icon: const CircleIcon(
+        Icons.check,
+        background: AppColors.bgSuccessMuted,
+        colour: AppColors.textSuccess,
+      ),
+      headline: 'That was the last one',
+      more: [
         Text(
           skipped.isEmpty
               ? 'All ${viewModel.sitting.questionCount} answered'

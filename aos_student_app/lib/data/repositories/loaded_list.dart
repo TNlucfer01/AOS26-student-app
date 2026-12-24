@@ -1,11 +1,14 @@
 // AOS26: a list from the server, kept for the login that asked for it. Tests,
-// Competitions and Messages each have one and only say what to fetch.
+// Competitions, Messages and each test review have one and only say what to fetch.
 
 import 'dart:async';
+import 'dart:math';
 
+import '../../domain/models/app_error.dart';
+import '../../domain/models/found.dart';
 import '../../domain/models/freshness.dart';
+import '../../utils/dates.dart';
 import '../../utils/result.dart';
-import '../services/api/api_exception.dart';
 import '../services/api/api_session.dart';
 
 class LoadedList<T> {
@@ -15,6 +18,7 @@ class LoadedList<T> {
     required this._onChanged,
     this._onNewLogin,
     this._onAnswer,
+    this._secondsToChange,
   });
 
   final ApiSession _session;
@@ -29,9 +33,18 @@ class LoadedList<T> {
   /// [_onChanged], when [value] is the new one already.
   final void Function(Result<T> answer)? _onAnswer;
 
+  /// How long until the server's answer changes by itself, or null when it
+  /// doesn't. The list then loads again, whatever page is open.
+  final int? Function(T value)? _secondsToChange;
+  Timer? _change;
+
+  /// After a failure something may change meanwhile, so don't wait for the
+  /// family to pull down.
+  static const _afterFailure = Duration(seconds: 30);
+
   T? _value;
   DateTime? _loadedAt;
-  Exception? _problem;
+  AppError? _problem;
   bool _refreshing = false;
 
   /// The login the above belong to. After Log out they are another child's, so
@@ -53,8 +66,17 @@ class LoadedList<T> {
     if (value == null && (problem == null || _refreshing)) return const Loading();
     if (problem != null) return whyNotLoaded(problem);
     // A load that follows another within a minute doesn't count.
-    final old = DateTime.now().difference(_loadedAt!) >= const Duration(minutes: 1);
+    final old = phoneNow().difference(_loadedAt!) >= const Duration(minutes: 1);
     return _refreshing && old ? const MayBeOld() : const Fresh();
+  }
+
+  /// Looks for one thing in [value]. Only the newest list can say it is gone.
+  Found<E> find<E>(E? Function(T value) pick) {
+    if (value case final value?) {
+      if (pick(value) case final found?) return Here(found);
+    }
+    if (refreshing) return const NotKnownYet(Loading());
+    return freshness is Fresh ? const Gone() : NotKnownYet(freshness);
   }
 
   Future<Result<void>>? _running;
@@ -64,7 +86,7 @@ class LoadedList<T> {
   /// so an older answer never replaces a newer one.
   Future<Result<void>> load() {
     final token = _session.token;
-    if (token == null) return Future.value(const Result.ok(null));
+    if (token == null || _closed) return Future.value(const Result.ok(null));
     final running = _running;
     if (running != null && _runningFor == token) return running;
     _runningFor = token;
@@ -88,12 +110,14 @@ class LoadedList<T> {
     if (_owner != token) {
       final first = await _onNewLogin?.call(token);
       if (_gone(token)) return const Result.ok(null);
+      _change?.cancel();
       _owner = token;
       _value = first?.value;
       _loadedAt = first?.at;
       _problem = null;
     }
     _onChanged();
+    if (_gone(token)) return const Result.ok(null);
     final answer = await _fetch();
     // The child logged out while we waited: drop the answer.
     if (_gone(token)) return const Result.ok(null);
@@ -101,19 +125,34 @@ class LoadedList<T> {
     switch (answer) {
       case Ok(:final value):
         _value = value;
-        _loadedAt = DateTime.now();
+        _loadedAt = phoneNow();
         _problem = null;
       case Failure(:final error):
         _problem = error;
     }
+    _waitForChange(failed: answer is Failure);
     _onAnswer?.call(answer);
     _onChanged();
     return answer;
   }
 
+  void _waitForChange({required bool failed}) {
+    _change?.cancel();
+    final seconds = switch (value) {
+      final value? => _secondsToChange?.call(value),
+      null => null,
+    };
+    if (seconds == null) return;
+    _change = Timer(failed ? _afterFailure : Duration(seconds: max(1, seconds)), load);
+  }
+
   bool _gone(String token) => _closed || _session.token != token;
 
   /// The app closed: an answer still on its way is dropped.
-  void close() => _closed = true;
+  void close() {
+    _closed = true;
+    _change?.cancel();
+  }
+
   bool _closed = false;
 }

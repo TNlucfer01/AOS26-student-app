@@ -1,6 +1,8 @@
 // AOS26: how new the list on a page is. A loaded list is exactly one of these,
 // and every page draws that.
 
+import 'app_error.dart';
+
 sealed class Freshness {
   const Freshness();
 }
@@ -36,3 +38,19 @@ class Shut extends Freshness {
 class LoadFailed extends Freshness {
   const LoadFailed();
 }
+
+/// What a page says when loading failed with [error].
+Freshness whyNotLoaded(AppError error) => switch (error) {
+  NoInternet() => const Offline(),
+  ShutForNow(:final message) => Shut(message),
+  ServerTrouble() ||
+  LoginEnded() ||
+  WrongLogin() ||
+  LoginLocked() ||
+  WrongField() ||
+  TestMoved() ||
+  TestOver() ||
+  CantOpenLink() ||
+  Unexpected() ||
+  Refused() => const LoadFailed(),
+};

@@ -2,8 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
-import '../../core/ui/page_with_button.dart';
+import '../../core/ui/circle_icon.dart';
+import '../view_models/sitting_rules.dart';
+import 'outcome_page.dart';
 
 class ExamHandedInPage extends StatelessWidget {
   const ExamHandedInPage({super.key, required this.title});
@@ -12,32 +13,15 @@ class ExamHandedInPage extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => PageWithButton(
+  Widget build(BuildContext context) => OutcomePage(
     title: title,
-    centered: true,
     button: FilledButton(
       key: const Key('exam-done'),
       onPressed: () => Navigator.pop(context),
       child: const Text('Done'),
     ),
-    children: [
-      const CircleIcon(
-        Icons.check,
-        background: AppColors.bgBrandMuted,
-        colour: AppColors.textBrand,
-      ),
-      const SizedBox(height: AppSizes.space5),
-      Semantics(
-        liveRegion: true,
-        child: const Text('Exam handed in', style: AppText.title, textAlign: TextAlign.center),
-      ),
-      const SizedBox(height: AppSizes.space3),
-      Text(
-        'Your marks and rank show on the Competitions tab when Markitech releases the results. '
-        "You'll get a message.",
-        style: AppText.body.copyWith(color: AppColors.textSecondary),
-        textAlign: TextAlign.center,
-      ),
-    ],
+    icon: const CircleIcon(Icons.check),
+    headline: 'Exam handed in',
+    words: SittingRules.resultsLater,
   );
 }

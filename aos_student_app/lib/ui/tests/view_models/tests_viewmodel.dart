@@ -1,67 +1,45 @@
-// AOS26: the Tests tab (T-1, T-2). Home builds on it, because it shows the
-// same tests in the same states: loading, offline, failed or loaded.
-
-import 'dart:math';
-
-import 'package:flutter/foundation.dart';
+// AOS26: the Tests tab (T-1, T-2). Home and Progress build on it, because they
+// show the same tests in the same states: loading, offline, failed or loaded.
 
 import '../../../data/repositories/tests/tests_repository.dart';
-import '../../../domain/models/freshness.dart';
+import '../../../domain/models/sitting_status.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/what_now.dart';
-import '../../../utils/command.dart';
-import '../../../utils/result.dart';
+import '../../core/loaded_viewmodel.dart';
+import '../../take_test/view_models/sitting_rules.dart';
 
-class TestsViewModel extends ChangeNotifier {
-  TestsViewModel({required TestsRepository testsRepository}) : _repository = testsRepository {
-    load = Command0<void>(loadPage);
-    _repository.addListener(notifyListeners);
-    load.execute();
-  }
+class TestsViewModel extends LoadedViewModel<StudentTests> {
+  TestsViewModel({required TestsRepository testsRepository})
+    : _repository = testsRepository,
+      super(testsRepository, testsRepository.list);
 
   final TestsRepository _repository;
 
-  late final Command0<void> load;
+  /// Why the login can open so little now, or null.
+  String? get limited => _repository.limited;
 
-  /// What [load] does: on opening, pulling down and Try again.
-  @protected
-  Future<Result<void>> loadPage() => _repository.load();
-
-  Future<void> reload() => _repository.reload();
-
-  /// The last tests loaded, or null before the first time.
-  StudentTests? get tests => _repository.tests;
-  DateTime? get loadedAt => _repository.loadedAt;
-
-  Freshness get freshness => _repository.freshness;
+  SittingStatus _status(int testId) =>
+      _repository.sittings.statusOf(_repository.sittings.idOf(testId));
 
   /// The phone has answers of [test] that the server doesn't have yet.
-  bool hasUnsent(TestToTake test) => _repository.hasUnsent(test.id);
+  bool answersWait(TestToTake test) => _status(test.id) is AnswersWait;
 
-  WhatNow whatNow(TestToTake test) => whatNowForTest(
-    test,
-    handInWaits: _repository.handInWaits(test.id),
-    offline: freshness is Offline,
-  );
+  /// What becomes of the answers of [test] on this phone.
+  String waitingWords(TestToTake test) =>
+      SittingRules.test.waiting(noInternet: _status(test.id).noInternet);
+
+  WhatNow whatNow(TestToTake test) => _repository.whatNow(test);
 
   /// Tests that moved to another phone before this one had sent its answers.
   List<String> get lostAnswersIn => [
-    for (final t in tests?.toTake ?? const <TestToTake>[])
-      if (_repository.lostAnswers(t.id)) t.name,
-    for (final t in tests?.finished ?? const <FinishedTest>[])
-      if (_repository.lostAnswers(t.id)) t.name,
+    for (final t in value?.toTake ?? const <TestToTake>[])
+      if (_lostAnswers(t.id)) t.name,
+    for (final t in value?.finished ?? const <FinishedTest>[])
+      if (_lostAnswers(t.id)) t.name,
   ];
 
-  /// The time left of a running test: what the server said, less the time since.
-  int secondsLeftOf(TestToTake test) {
-    final since = DateTime.now().difference(loadedAt ?? DateTime.now()).inSeconds;
-    return max(0, test.secondsLeft! - max(0, since));
-  }
-
-  @override
-  void dispose() {
-    _repository.removeListener(notifyListeners);
-    load.dispose();
-    super.dispose();
-  }
+  bool _lostAnswers(int testId) => switch (_status(testId)) {
+    OnOtherPhone(:final lostAnswers) => lostAnswers,
+    _ => false,
+  };
 }

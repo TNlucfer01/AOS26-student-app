@@ -1,5 +1,7 @@
 // AOS26: one message to the family, from the academy or Markitech.
 
+import 'wire.dart';
+
 enum MessageKind {
   test,
   reminder,
@@ -8,7 +10,10 @@ enum MessageKind {
   level,
 
   /// One a newer server sends and this app doesn't know: still shown.
-  other,
+  other;
+
+  static final _words = values.asNameMap();
+  static MessageKind fromWire(Object? word) => readWord(_words, word, unknown: other);
 }
 
 class Message {
@@ -43,7 +48,7 @@ class Message {
 
   factory Message.fromJson(Map<String, dynamic> json) => Message(
     id: (json['id'] as num).toInt(),
-    kind: MessageKind.values.asNameMap()[json['kind']] ?? MessageKind.other,
+    kind: MessageKind.fromWire(json['kind']),
     title: json['title'] as String,
     text: json['text'] as String,
     sentAt: DateTime.parse(json['sentAt'] as String),

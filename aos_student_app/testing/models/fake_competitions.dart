@@ -1,5 +1,7 @@
 // AOS26: pretend Competitions of one student, as the server sends them.
 
+import 'package:aos_student_app/utils/dates.dart';
+
 /// A Slot of one hour from [hour] in India on [day] ("2099-01-20"), or
 /// [daysAhead] of today.
 Map<String, dynamic> fakeCompetition(
@@ -14,7 +16,7 @@ Map<String, dynamic> fakeCompetition(
   bool? fullTime,
   bool started = false,
 }) {
-  final today = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+  final today = phoneNow().toUtc().add(const Duration(hours: 5, minutes: 30));
   final date = day == null
       ? DateTime.utc(today.year, today.month, today.day + daysAhead)
       : DateTime.parse('${day}T00:00:00Z');

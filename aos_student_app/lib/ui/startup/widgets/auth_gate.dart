@@ -51,15 +51,16 @@ class _AuthGateState extends State<AuthGate> {
       onResume: () {
         _load();
         context.read<AlertsRepository>().sync();
-        if (context.read<AuthRepository>().status == AuthStatus.loggedIn) {
-          context.read<AppUpdateRepository>().check();
-        }
+        if (_loggedIn) context.read<AppUpdateRepository>().check();
       },
     );
     _alerts = context.read<AlertsRepository>().arrived.listen((_) => _load());
   }
 
+  bool get _loggedIn => context.read<AuthRepository>().status == AuthStatus.loggedIn;
+
   void _load() {
+    if (!_loggedIn) return; // nobody knows yet whose answers to send
     context.read<TestsRepository>().load();
     context.read<MessagesRepository>().load();
     context.read<CompetitionsRepository>().load();

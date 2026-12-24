@@ -33,6 +33,13 @@ void main() {
   late FakeLastLoadedStorageService storage;
   late TestsRepository repository;
 
+  AuthRepository authOn(FakeLastLoadedStorageService lastLoaded) => AuthRepository(
+    apiClient: api,
+    tokenStorage: FakeTokenStorageService(),
+    lastLoaded: lastLoaded,
+    links: FakeExternalLinkService(),
+  );
+
   setUp(() {
     api = FakeApiClient();
     api.students.first.toTake = [fakeToTake(1, 'Weekly 15')];
@@ -42,6 +49,7 @@ void main() {
       lastLoaded: storage,
       unsentAnswers: FakeUnsentAnswersStorageService(),
       phoneKey: FakePhoneKeyStorageService(),
+      auth: authOn(storage),
     );
     api.session.token = 'token-1';
   });
@@ -59,19 +67,15 @@ void main() {
   });
 
   test('an answer that lands during Log out does not save the copy again', () async {
-    final held = api.testsHeld = Completer<void>();
+    final held = api.on(Call.tests).held = Completer<void>();
     final slow = _SlowToClear(held);
+    final auth = authOn(slow);
     repository = TestsRepository(
       apiClient: api,
       lastLoaded: slow,
       unsentAnswers: FakeUnsentAnswersStorageService(),
       phoneKey: FakePhoneKeyStorageService(),
-    );
-    final auth = AuthRepository(
-      apiClient: api,
-      tokenStorage: FakeTokenStorageService(),
-      lastLoaded: slow,
-      links: FakeExternalLinkService(),
+      auth: auth,
     );
     final loading = repository.load();
     await auth.logout();

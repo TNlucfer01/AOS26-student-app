@@ -4,15 +4,14 @@
 
 import 'dart:async';
 
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/unsent_answer.dart';
-import '../../../utils/one_load.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_session.dart';
-import '../auth/auth_repository.dart';
+import '../loaded_list.dart';
 import '../sittings/sitting_repository.dart';
 
 class CompetitionsRepository extends SittingRepository {
@@ -20,75 +19,50 @@ class CompetitionsRepository extends SittingRepository {
     required super.apiClient,
     required super.unsentAnswers,
     required super.phoneKey,
-    required this._auth,
-  }) : _api = apiClient,
-       _session = apiClient.session;
-
-  final AuthRepository _auth;
+    required super.auth,
+  }) : _api = apiClient;
 
   final ApiClient _api;
-  final ApiSession _session;
 
-  List<StudentCompetition>? _competitions;
-  Exception? _problem;
-
-  /// The login the above belong to. After Log out they are another child's, so
-  /// nobody gets them.
-  String? _owner;
-  bool get _mine => _owner != null && _owner == _session.token;
+  late final LoadedList<List<StudentCompetition>> _list = LoadedList(
+    session: _api.session,
+    onNewLogin: (_) async {
+      _change?.cancel();
+      return null;
+    },
+    fetch: () async {
+      await sendUnsent(); // first, so the list counts them
+      return _api.getCompetitions();
+    },
+    onAnswer: _waitForChange,
+    onChanged: notifyListeners,
+  );
 
   /// The newest exam day first; null before the first load.
-  List<StudentCompetition>? get competitions => _mine ? _competitions : null;
+  List<StudentCompetition>? get competitions => _list.value;
 
-  /// Why the last load failed, or null if it worked.
-  Exception? get problem => _mine ? _problem : null;
+  Freshness get freshness => _list.freshness;
 
-  final _loading = OneLoad();
+  /// The server has been asked and hasn't answered yet.
+  bool get refreshing => _list.refreshing;
 
-  Future<Result<void>> load() {
-    final token = _session.token;
-    if (token == null) return Future.value(const Result.ok(null));
-    return _loading.run(token, _load);
-  }
+  Future<Result<void>> load() => _list.load();
+
+  @override
+  Future<void> reload() => _list.reload();
 
   /// Rings when the next Slot opens or closes.
   Timer? _change;
 
-  /// A load already on its way may have left before the change.
-  @override
-  Future<void> reload() async {
-    await _loading.running;
-    await load();
-  }
-
-  Future<Result<void>> _load(String token) async {
-    await null; // the page that asks may still be being built
-    if (_owner != token) {
-      _owner = token;
-      _competitions = null;
-      _problem = null;
-      _change?.cancel();
-    }
-    await sendUnsent(); // first, so the list counts them
-    final result = await _api.getCompetitions();
-    // The child logged out while we waited: drop the answer.
-    if (disposed || _session.token != token) return const Result.ok(null);
-    switch (result) {
-      case Ok(:final value):
-        _competitions = value;
-        _problem = null;
-        final changes = [for (final e in value) ?e.secondsToChange]..sort();
-        _change?.cancel();
-        if (changes.isNotEmpty) _askAgainAfter(Duration(seconds: changes.first));
-      case Failure(:final error):
-        _problem = error;
-        // A Slot may open meanwhile, so don't wait for the family to pull down.
-        if (_competitions?.any((c) => c.secondsToChange != null) ?? false) {
-          _askAgainAfter(const Duration(seconds: 30));
-        }
-    }
-    notifyListeners();
-    return result;
+  void _waitForChange(Result<List<StudentCompetition>> answer) {
+    final changes = [
+      for (final e in competitions ?? const <StudentCompetition>[]) ?e.secondsToChange,
+    ]..sort();
+    if (answer is Ok) _change?.cancel();
+    if (changes.isEmpty) return;
+    // After a failure a Slot may open meanwhile, so don't wait for the family
+    // to pull down.
+    _askAgainAfter(Duration(seconds: answer is Ok ? changes.first : 30));
   }
 
   void _askAgainAfter(Duration wait) {
@@ -98,9 +72,6 @@ class CompetitionsRepository extends SittingRepository {
 
   @override
   SittingKind get kind => SittingKind.exam;
-
-  @override
-  int? get studentId => _auth.student?.id;
 
   @override
   Future<Result<RunningTest>> sendStart(
@@ -131,6 +102,7 @@ class CompetitionsRepository extends SittingRepository {
   @override
   void dispose() {
     _change?.cancel();
+    _list.close();
     super.dispose();
   }
 }

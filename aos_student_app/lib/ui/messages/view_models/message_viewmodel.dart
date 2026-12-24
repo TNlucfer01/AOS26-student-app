@@ -6,9 +6,10 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
-import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/message.dart';
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
@@ -45,8 +46,11 @@ class MessageViewModel extends ChangeNotifier {
     }
     if (!_aboutTest) return null;
     if (_toTake case final test?) {
-      if (_offline || _tests.handInWaits(test.id)) return null;
-      return test.running ? MessageLink.continueTest : MessageLink.openTest;
+      return switch (_whatNow(test)) {
+        WhatNow.start => MessageLink.openTest,
+        WhatNow.goOn => MessageLink.continueTest,
+        _ => null,
+      };
     }
     if (_finished case final test? when !test.missed) return MessageLink.marks;
     return null;
@@ -55,24 +59,28 @@ class MessageViewModel extends ChangeNotifier {
   /// Why a message about a test has no button, or null.
   String? get noLinkReason {
     if (!_aboutTest || link != null) return null;
-    if (_toTake case final test? when _tests.handInWaits(test.id)) {
+    if (_toTake case final test? when _whatNow(test) == WhatNow.handInWaits) {
       return 'Handed in. Your answers are sent when the internet is back.';
     }
     if (_finished != null) return 'This test has ended.';
-    if (_offline) return "You're offline. You can open the test when the internet is back.";
-    if (_tests.problem != null) return "The test didn't load. Open this message again.";
-    // Only the newest list can say that it is gone.
-    if (_tests.tests == null || _tests.refreshing) return null;
-    return "This test isn't on your list any more.";
+    return switch (_tests.freshness) {
+      Offline() => "You're offline. You can open the test when the internet is back.",
+      Shut(:final reason) => reason,
+      LoadFailed() => "The test didn't load. Open this message again.",
+      // Only the newest list can say that it is gone.
+      _ when _tests.tests == null || _tests.refreshing => null,
+      _ => "This test isn't on your list any more.",
+    };
   }
 
   /// Back from the test: how far it is may have changed.
   Future<void> reloadTests() => _tests.reload();
 
-  bool get _offline => switch (_tests.problem) {
-    ApiException(code: ApiErrorCodes.offline) => true,
-    _ => false,
-  };
+  WhatNow _whatNow(TestToTake test) => whatNowForTest(
+    test,
+    handInWaits: _tests.handInWaits(test.id),
+    offline: _tests.freshness is Offline,
+  );
 
   TestToTake? get _toTake => _tests.tests?.toTake.where((t) => t.id == message?.testId).firstOrNull;
   FinishedTest? get _finished =>

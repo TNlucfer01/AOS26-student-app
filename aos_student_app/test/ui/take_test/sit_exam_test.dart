@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 import '../../../testing/models/fake_competitions.dart';
@@ -227,5 +228,36 @@ void main() {
     await settle(tester);
     expect(paper.answers, {1: 72});
     expect(weekly.answers, isEmpty);
+  });
+
+  testWidgets('handed in without internet: the Competitions tab says it waits', (tester) async {
+    await startExam(tester);
+    services.api.offline = true;
+    for (var i = 0; i < 3; i++) {
+      await answerSum(tester, '72');
+    }
+    await press(tester, 'hand-in');
+    await tapVisible(tester, const Key('waiting-done'));
+    await pressBack(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Competitions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Waits on this phone'), findsOneWidget);
+    expect(find.text('Open now'), findsNothing);
+  });
+
+  testWidgets('the answer to Hand in is lost: it is sent again, and counts once', (tester) async {
+    await startExam(tester);
+    for (var i = 0; i < 3; i++) {
+      await answerSum(tester, '72');
+    }
+    final handIn = services.api.on(Call.handIn)..fault = Fault.lost;
+    await press(tester, 'hand-in');
+    expect(paper.handedIn, isTrue);
+    expect(find.textContaining('Get back online before the time ends'), findsOneWidget);
+    handIn.fault = null;
+    await tester.pump(const Duration(seconds: 11));
+    await settle(tester);
+    expect(find.text('Exam handed in'), findsOneWidget);
   });
 }

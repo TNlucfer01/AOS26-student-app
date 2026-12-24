@@ -1,6 +1,7 @@
 // AOS26: an error in the server's shared format:
 // { error: { code, message, field, ...extra facts } }.
 
+import '../../../domain/models/freshness.dart';
 import '../../../utils/command.dart';
 
 class ApiException implements Exception {
@@ -60,6 +61,13 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($status $code: $message)';
 }
+
+/// What a page says when loading failed with [error].
+Freshness whyNotLoaded(Exception error) => switch (error) {
+  ApiException(code: ApiErrorCodes.offline) => const Offline(),
+  ApiException(code: ApiErrorCodes.onlyRunningTest, :final message) => Shut(message),
+  _ => const LoadFailed(),
+};
 
 /// Error codes the app reacts to. The server's `message` is always the words
 /// shown; these codes only pick a special screen state.

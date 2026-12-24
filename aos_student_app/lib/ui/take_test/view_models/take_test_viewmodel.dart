@@ -12,14 +12,13 @@ import '../../../data/repositories/sittings/sitting_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/handed_in.dart';
-import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
+import 'sitting.dart';
+import 'sitting_rules.dart';
 import 'typed_answer.dart';
-
-enum TakeTestStep { rules, question, last, timeUp, waiting, marks, otherPhone }
 
 class TakeTestViewModel extends ChangeNotifier {
   TakeTestViewModel({
@@ -58,7 +57,7 @@ class TakeTestViewModel extends ChangeNotifier {
     start = Command0<void>(_start);
     save = Command0<void>(_save);
     handIn = Command0<void>(
-      () async => _justMoved && _step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
+      () async => _justMoved && step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
     );
     seeMarks = Command0<void>(_seeMarks);
     _repository.addListener(_onRepository);
@@ -68,11 +67,10 @@ class TakeTestViewModel extends ChangeNotifier {
 
   final SittingRepository _repository;
 
-  /// Ranked: late answers don't count, and marks come later.
-  bool get isExam => _repository.kind == SittingKind.exam;
+  late final SittingRules rules = SittingRules.of(_repository.kind);
 
   final String? _examName;
-  String get title => test?.name ?? _examName ?? (isExam ? 'Exam' : 'Test');
+  String get title => test?.name ?? _examName ?? rules.title;
 
   /// The phone's clock; tests pass their own.
   final DateTime Function() _now;
@@ -93,64 +91,19 @@ class TakeTestViewModel extends ChangeNotifier {
   late final Command0<void> handIn;
   late final Command0<void> seeMarks;
 
-  TakeTestStep _step = TakeTestStep.rules;
-  TakeTestStep get step => _step;
+  Sitting _sitting = Sitting();
+
+  /// What is on the screen now.
+  Sitting get sitting => _sitting;
+  TakeTestStep get step => _sitting.step;
+  bool get running => _sitting.running;
 
   /// It opens without the rules: it was running already, or it is an exam.
-  bool get continuing => isExam || (test?.running ?? false);
-
-  /// A sum is open, or all are done and it is not handed in yet.
-  bool get running => _step == TakeTestStep.question || _step == TakeTestStep.last;
-
-  RunningTest? _run;
-  int get questionCount => _run?.questions.length ?? 0;
-
-  /// Level 8 has decimal sums.
-  bool get hasPointKey => _run?.level == 8;
-
-  /// Answered since Start was pressed here, so a slow answer from the server
-  /// can't bring one back.
-  final Set<int> _answered = {};
-  int get answeredCount => _answered.length;
-
-  /// Skipped at any time, also those answered since.
-  final Set<int> _everSkipped = {};
-
-  /// The numbers of the sums still Skipped.
-  List<int> get skippedNumbers => [
-    for (final (i, q) in (_run?.questions ?? const <Question>[]).indexed)
-      if (_everSkipped.contains(q.id) && !_answered.contains(q.id)) i + 1,
-  ];
-
-  /// On a Skipped sum. Answering it goes back to where the student was.
-  bool _goingBack = false;
-  bool get goingBack => _goingBack;
-
-  /// The sum to go back to, or null when only the last page is left.
-  int? get returnNumber => _nextIndex == -1 ? null : _nextIndex + 1;
-
-  bool _showingSkipped = false;
-  bool get showingSkipped => _showingSkipped && skippedNumbers.isNotEmpty;
-
-  int _index = 0;
-  int get questionNumber => _index + 1;
-  Question get question => _run!.questions[_index];
+  bool get continuing => !rules.rulesFirst || (test?.running ?? false);
 
   Timer? _timer;
   int _secondsLeft = 0;
   int get secondsLeft => _secondsLeft;
-
-  /// How long the open sum has been showing, and earlier visits to a sum that
-  /// the server doesn't know about yet.
-  final Stopwatch _onQuestion = Stopwatch();
-  final Map<int, int> _spentMs = {};
-  int get _timeOnQuestion => (_spentMs[question.id] ?? 0) + _onQuestion.elapsedMilliseconds;
-
-  /// What is typed on each sum, so it is still there after a visit to a
-  /// Skipped one.
-  final Map<int, TypedAnswer> _typedOn = {};
-  TypedAnswer get _typed => _typedOn[question.id] ?? const TypedAnswer();
-  String get typed => _typed.text;
 
   /// Time is up, and the server hasn't answered the hand-in yet.
   bool get handingIn => _handedIn == null && (save.running || handIn.running);
@@ -170,8 +123,15 @@ class TakeTestViewModel extends ChangeNotifier {
   bool get lostAnswers => _repository.lostAnswers(testId);
 
   void _onRepository() {
-    if (_step != TakeTestStep.marks && _repository.onOtherPhone(testId)) {
-      if (_step != TakeTestStep.otherPhone) _toOtherPhone();
+    if (step != TakeTestStep.marks && _repository.onOtherPhone(testId)) {
+      if (step != TakeTestStep.otherPhone) {
+        // It can move back, so forget what was answered here: the server knows
+        // what counts (SD-11).
+        _timer?.cancel();
+        _waited = false;
+        _sitting = Sitting(TakeTestStep.otherPhone);
+        _markMoved();
+      }
       return notifyListeners();
     }
     // The server handed it in: show the marks.
@@ -185,38 +145,27 @@ class TakeTestViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The test is on another phone now (SD-11). It can move back, so forget what
-  /// was answered here: the server knows what counts.
-  void _toOtherPhone() {
-    _timer?.cancel();
-    _waited = false;
-    _askingToLeave = false;
-    _showingSkipped = false;
-    _goingBack = false;
-    _answered.clear();
-    _everSkipped.clear();
-    _typedOn.clear();
-    _spentMs.clear();
-    _onQuestion
-      ..stop()
-      ..reset();
-    _step = TakeTestStep.otherPhone;
-    _markMoved();
-  }
-
   /// The last hand-in is waiting on the phone.
   bool _waited = false;
 
   /// A number key, or the point.
-  void press(String key) => _type(_typed.press(key));
+  void press(String key) => _type(_sitting.typed.press(key));
 
-  void backspace() => _type(_typed.backspace());
+  void backspace() => _type(_sitting.typed.backspace());
 
   void _type(TypedAnswer next) {
     // While it saves, the answer on its way must stay the one on the screen.
     if (save.running) return;
-    _typedOn[question.id] = next;
     if (save.failed) save.clearResult();
+    _change(() => _sitting.type(next));
+  }
+
+  /// Runs [change] on the sitting. When another page or sum shows after it, a
+  /// double tap must not reach that one's button.
+  void _change(void Function() change) {
+    final before = (step, _sitting.questionNumber);
+    change();
+    if (before != (step, _sitting.questionNumber)) _markMoved();
     notifyListeners();
   }
 
@@ -231,7 +180,7 @@ class TakeTestViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _start() async {
-    final from = _step;
+    final from = step;
     if (from == TakeTestStep.rules && !continuing && _justMoved) return const Result.ok(null);
     if (from == TakeTestStep.otherPhone) {
       if (_justMoved) return const Result.ok(null);
@@ -243,98 +192,40 @@ class TakeTestViewModel extends ChangeNotifier {
     final waited = Stopwatch()..start();
     // A phone that only woke up must not take the test back.
     final result = await _repository.start(testId, takeOver: !running);
-    if (_disposed || (_step != from && _step.index > TakeTestStep.last.index)) {
+    if (_disposed || (step != from && step.index > TakeTestStep.last.index)) {
       return const Result.ok(null);
     }
     switch (result) {
       case Ok(:final value):
         // The test's time also ran while the answer was on its way.
-        _open(value, value.secondsLeft - waited.elapsed.inSeconds);
+        _startTimer(max(0, value.secondsLeft - waited.elapsed.inSeconds));
+        _change(() => _sitting.open(value));
         return const Result.ok(null);
       case Failure(:final error):
         return _isHandedIn(error) ? _handIn() : Result.failure(error);
     }
   }
 
-  void _open(RunningTest run, int secondsLeft) {
-    // Skip is where the Start button was.
-    if (_step == TakeTestStep.rules) _markMoved();
-    _run = run;
-    for (final q in run.questions) {
-      if (q.answered) _answered.add(q.id);
-      if (q.skipped) _everSkipped.add(q.id);
-    }
-    _startTimer(max(0, secondsLeft));
-    // Still on a Skipped sum when the family comes back to the app: stay there.
-    if (_goingBack && !_answered.contains(question.id)) return notifyListeners();
-    _toNextQuestion();
-  }
-
-  /// Opens the first sum not answered or Skipped yet, or the last page when
-  /// there is none. After a Skipped sum that is the one the student left.
-  void _toNextQuestion() {
-    _goingBack = false;
-    // The last Skipped sum was answered: the panel must not come back later.
-    _showingSkipped = showingSkipped;
-    final next = _nextIndex;
-    if (next == -1) {
-      if (_step != TakeTestStep.last) _markMoved();
-      _step = TakeTestStep.last;
-      _onQuestion.stop();
-    } else {
-      _step = TakeTestStep.question;
-      _show(next);
-    }
-    notifyListeners();
-  }
-
-  int get _nextIndex =>
-      _run!.questions.indexWhere((q) => !_answered.contains(q.id) && !_everSkipped.contains(q.id));
-
-  void _show(int index) {
-    if (index != _index) {
-      _spentMs[question.id] = _timeOnQuestion;
-      _onQuestion.reset();
-      _markMoved();
-    }
-    _index = index;
-    _onQuestion.start();
-  }
-
-  /// "Leave the test?" is open (T-8).
-  bool _askingToLeave = false;
-  bool get askingToLeave => _askingToLeave && running;
-
-  void askToLeave(bool ask) {
-    _askingToLeave = ask;
-    notifyListeners();
-  }
+  void askToLeave(bool ask) => _change(() => _sitting.askToLeave(ask));
 
   /// The phone's back button: closes the panel that is open, or asks to leave.
-  void back() => showingSkipped ? showSkipped(false) : askToLeave(!askingToLeave);
+  void back() => _sitting.showingSkipped ? showSkipped(false) : askToLeave(!_sitting.askingToLeave);
 
   /// Opens or closes the panel with the Skipped sums.
-  void showSkipped(bool show) {
-    _showingSkipped = show;
-    notifyListeners();
-  }
+  void showSkipped(bool show) => _change(() => _sitting.showSkipped(show));
 
   /// Goes back to Skipped sum [number].
   void openSkipped(int number) {
-    if (save.running || handIn.running || !skippedNumbers.contains(number)) return;
-    _showingSkipped = false;
-    _goingBack = true;
-    _step = TakeTestStep.question;
+    if (save.running || handIn.running || !_sitting.skippedNumbers.contains(number)) return;
     save.clearResult();
-    _show(number - 1);
-    notifyListeners();
+    _change(() => _sitting.openSkipped(number));
   }
 
   /// Leaves a Skipped sum without an answer.
   void leaveSkipped() {
     if (save.running) return;
     save.clearResult();
-    _toNextQuestion();
+    _change(_sitting.leaveSkipped);
   }
 
   void _startTimer(int seconds) {
@@ -359,63 +250,57 @@ class TakeTestViewModel extends ChangeNotifier {
 
   void _timeUp() {
     _timer?.cancel();
-    _step = TakeTestStep.timeUp;
+    _sitting.step = TakeTestStep.timeUp;
     // The answer on its way goes first; _save() then hands in.
     if (!save.running) handIn.execute();
   }
 
   Future<Result<void>> _save() async {
-    final id = question.id;
-    final answer = _typed.value;
+    final questionId = _sitting.question.id;
+    final answer = _sitting.typed.value;
     if (answer == null && _justMoved) return const Result.ok(null);
     // The phone may have just woken up, after the time ran out.
     _countDown();
-    if (_step == TakeTestStep.timeUp) {
+    if (step == TakeTestStep.timeUp) {
       unawaited(handIn.execute());
       return const Result.ok(null);
     }
     await _repository.saveAnswer(
       testId: testId,
-      questionId: id,
+      questionId: questionId,
       answer: answer,
-      timeTakenMs: _timeOnQuestion,
+      timeTakenMs: _sitting.timeOnQuestion,
       secondsLeft: _secondsLeft,
     );
     if (_disposed) return const Result.ok(null);
-    if (_step == TakeTestStep.timeUp) unawaited(handIn.execute());
-    if (_step != TakeTestStep.question) return const Result.ok(null);
-    if (answer == null) {
-      _everSkipped.add(id);
-      // This time is kept with the Skip, and the next visit is added to it.
-      _onQuestion.reset();
-      _spentMs.remove(id);
-    } else {
-      _answered.add(id);
-    }
-    _toNextQuestion();
+    if (step == TakeTestStep.timeUp) unawaited(handIn.execute());
+    if (step != TakeTestStep.question) return const Result.ok(null);
+    _change(() => _sitting.saved(questionId, skipped: answer == null));
     return const Result.ok(null);
   }
 
   /// Also right when the server has already done it: it only sends the marks.
   Future<Result<void>> _handIn() async {
-    final from = _step;
+    final from = step;
     final result = await _repository.handIn(testId, secondsLeft: _secondsLeft);
-    if (_disposed || (_step == TakeTestStep.otherPhone && from != _step)) {
+    if (_disposed || (step == TakeTestStep.otherPhone && from != step)) {
       return const Result.ok(null);
     }
     switch (result) {
       case Ok(:final value):
         // An exam that waits can still come too late: the timer tells.
-        if (value != null || !isExam) _timer?.cancel();
+        if (value != null || rules.lateAnswersCount) _timer?.cancel();
         if (value == null) {
           _waited = true;
-          if (_step != TakeTestStep.timeUp) _step = TakeTestStep.waiting;
+          if (step != TakeTestStep.timeUp) _sitting.step = TakeTestStep.waiting;
           notifyListeners();
           return const Result.ok(null);
         }
         _handedIn = value;
-        if (value.timeUp && (running || _step == TakeTestStep.waiting)) _step = TakeTestStep.timeUp;
-        if (_step != TakeTestStep.timeUp) _step = TakeTestStep.marks;
+        if (value.timeUp && (running || step == TakeTestStep.waiting)) {
+          _sitting.step = TakeTestStep.timeUp;
+        }
+        if (step != TakeTestStep.timeUp) _sitting.step = TakeTestStep.marks;
         notifyListeners();
         return const Result.ok(null);
       case Failure(:final error):
@@ -428,7 +313,7 @@ class TakeTestViewModel extends ChangeNotifier {
       if (await _handIn() case Failure(:final error)) return Result.failure(error);
     }
     if (_disposed || _handedIn == null) return const Result.ok(null);
-    _step = TakeTestStep.marks;
+    _sitting.step = TakeTestStep.marks;
     notifyListeners();
     return const Result.ok(null);
   }

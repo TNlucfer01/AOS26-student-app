@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -59,7 +60,7 @@ void main() {
     services.lastLoaded.text = jsonEncode(saved);
 
     // While the server is slow to answer, it already says how old this is.
-    final held = services.api.testsHeld = Completer<void>();
+    final held = services.api.on(Call.tests).held = Completer<void>();
     await reopenStudentApp(tester, services);
     expect(find.text('Getting the latest. This is from 10 minutes ago.'), findsOneWidget);
     services.api.offline = true;
@@ -78,26 +79,26 @@ void main() {
     giveTests();
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    services.api.testsBroken = true;
+    services.api.on(Call.tests).fault = Fault.broken;
     await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(find.text("That didn't load. This is from a moment ago."), findsOneWidget);
     expect(find.text('Weekly 15'), findsOneWidget);
 
-    services.api.testsBroken = false;
+    services.api.on(Call.tests).fault = null;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.textContaining("That didn't load"), findsNothing);
   });
 
   testWidgets('when the first load fails, Try again loads it', (tester) async {
     giveTests();
-    services.api.testsBroken = true;
+    services.api.on(Call.tests).fault = Fault.broken;
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text("That didn't load"), findsOneWidget);
     expect(find.text('Something went wrong on our side. Your marks are safe.'), findsOneWidget);
 
-    services.api.testsBroken = false;
+    services.api.on(Call.tests).fault = null;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text('Weekly 15'), findsOneWidget);
   });
@@ -202,7 +203,7 @@ void main() {
 
     testWidgets('when the check fails, the app works as usual', (tester) async {
       giveTests();
-      services.api.newestVersionBroken = true;
+      services.api.on(Call.version).fault = Fault.broken;
       await pumpStudentApp(tester, services);
       await logInAsAnu(tester);
       expect(find.text('Weekly 15'), findsOneWidget);
@@ -211,7 +212,7 @@ void main() {
 
       // Pulling down asks again.
       services.api
-        ..newestVersionBroken = false
+        ..on(Call.version).fault = null
         ..newestVersion = '99.0.0';
       await tester.fling(find.text('Weekly 15'), const Offset(0, 400), 1000);
       await tester.pumpAndSettle();

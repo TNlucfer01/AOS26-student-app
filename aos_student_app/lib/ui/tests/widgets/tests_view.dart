@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
@@ -56,18 +57,12 @@ class TestsView extends StatelessWidget {
     if (tests != null) {
       return [
         if (tests.limited case final words?) LimitedNote(words),
-        if (viewModel.mayBeOld) _old(),
+        ?_old(),
         for (final name in viewModel.lostAnswersIn) _lost(name),
         ...builder(tests),
       ];
     }
-    return [
-      LoadView(
-        loading: !viewModel.failed || viewModel.load.running,
-        offline: viewModel.offline,
-        onRetry: viewModel.load.execute,
-      ),
-    ];
+    return [LoadView(viewModel.freshness, onRetry: viewModel.load.execute)];
   }
 
   /// The test went on on another phone (SD-11).
@@ -83,31 +78,28 @@ class TestsView extends StatelessWidget {
   );
 
   /// Above tests that may be old (H-5).
-  Widget _old() {
-    final offline = viewModel.offline;
-    final failed = viewModel.failed;
+  Widget? _old() {
+    final freshness = viewModel.freshness;
     final from = 'This is from ${formatAgo(viewModel.loadedAt!, DateTime.now())}.';
+    final (icon, words) = switch (freshness) {
+      Loading() || Fresh() => (null, ''),
+      MayBeOld() => (Icons.schedule, 'Getting the latest. $from'),
+      Offline() => (Icons.wifi_off_outlined, "You're offline. $from"),
+      Shut(:final reason) => (Icons.lock_outline, '$reason $from'),
+      LoadFailed() => (Icons.warning_amber_rounded, "That didn't load. $from"),
+    };
+    if (icon == null) return null;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.space4),
       child: Semantics(
         liveRegion: true,
         child: Callout(
-          icon: offline
-              ? Icons.wifi_off_outlined
-              : failed
-              ? Icons.warning_amber_rounded
-              : Icons.schedule,
+          icon: icon,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                offline
-                    ? "You're offline. $from"
-                    : failed
-                    ? "That didn't load. $from"
-                    : 'Getting the latest. $from',
-              ),
-              if (failed && !offline)
+              Text(words),
+              if (freshness is LoadFailed)
                 TextButton(
                   key: const Key('load-retry'),
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),

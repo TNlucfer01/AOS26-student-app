@@ -4,7 +4,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/auth/auth_repository.dart';
-import '../../../data/repositories/tests/tests_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
@@ -13,13 +12,10 @@ import '../../../utils/result.dart';
 import '../../core/command_api_error.dart';
 
 class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel({
-    required AuthRepository authRepository,
-    required TestsRepository testsRepository,
-  }) : _auth = authRepository,
-       _tests = testsRepository,
-       _atLogin = authRepository.student! {
-    _tests.addListener(notifyListeners);
+  ProfileViewModel({required AuthRepository authRepository})
+    : _auth = authRepository,
+      _atLogin = authRepository.student! {
+    _auth.addListener(notifyListeners);
     call = Command0<void>(() => _open(callLink(student.academyPhone), student.academyPhone));
     whatsapp = Command0<void>(
       () => _open(whatsappLink(student.academyWhatsapp), student.academyWhatsapp),
@@ -28,11 +24,12 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   final AuthRepository _auth;
-  final TestsRepository _tests;
+
+  /// Shows while Log out closes the page.
   final Student _atLogin;
 
   /// The newest the server sent: the academy may have just corrected it.
-  Student get student => _tests.tests?.student ?? _atLogin;
+  Student get student => _auth.student ?? _atLogin;
 
   late final Command0<void> call;
   late final Command0<void> whatsapp;
@@ -62,7 +59,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _tests.removeListener(notifyListeners);
+    _auth.removeListener(notifyListeners);
     call.dispose();
     whatsapp.dispose();
     logout.dispose();

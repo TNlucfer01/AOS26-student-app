@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -245,7 +246,7 @@ void main() {
   ) async {
     givePaper([_add, _multiply]);
     await start(tester);
-    final held = services.api.testsHeld = Completer<void>();
+    final held = services.api.on(Call.tests).held = Completer<void>();
     await reopenStudentApp(tester, services);
     expect(find.text('Continue test'), findsOneWidget);
     expect(find.text('Start test'), findsNothing);
@@ -315,7 +316,7 @@ void main() {
   testWidgets('an answer still on its way when time runs out counts', (tester) async {
     final paper = givePaper([_add, _multiply])..secondsLeft = 5;
     await start(tester);
-    final held = services.api.answersHeld = Completer<void>();
+    final held = services.api.on(Call.answer).held = Completer<void>();
     await answerSum(tester, '72');
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
@@ -584,7 +585,8 @@ void main() {
   testWidgets('an answer that cannot be sent never takes the test back unseen', (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);
-    services.api.savesOffline = true;
+    services.api.on(Call.answer).fault = Fault.offline;
+    services.api.on(Call.handIn).fault = Fault.offline;
     await answerSum(tester, '72');
     await leaveTest(tester);
     openOnOtherPhone(paper);
@@ -599,15 +601,17 @@ void main() {
     await start(tester);
     await press(tester, 'skip');
     await press(tester, 'skip');
-    final lost = services.api.handInLost = Completer<void>();
+    final slow = services.api.on(Call.handIn)
+      ..held = Completer<void>()
+      ..fault = Fault.offline;
     await press(tester, 'hand-in');
     openOnOtherPhone(paper);
     wakeUp(tester);
     await settle(tester);
     await press(tester, 'continue-here');
-    services.api.handInLost = null;
-    lost.complete();
+    slow.held!.complete();
     await settle(tester);
+    slow.fault = null;
     await tester.pump(const Duration(seconds: 11));
     await settle(tester);
     expect(paper.handedIn, isFalse);
@@ -703,5 +707,21 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
+  testWidgets('handed in while the list could not load again: Home does not offer Start', (
+    tester,
+  ) async {
+    givePaper([_add]);
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    services.api.on(Call.tests).fault = Fault.offline;
+    await startTest(tester, 9);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await press(tester, 'hand-in');
+    await tapVisible(tester, const Key('waiting-done'));
+    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.byKey(const Key('open-test-9')), findsNothing);
   });
 }

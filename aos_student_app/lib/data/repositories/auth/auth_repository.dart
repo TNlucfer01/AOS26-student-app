@@ -56,6 +56,12 @@ class AuthRepository extends ChangeNotifier {
   /// The student who is logged in, or null.
   Student? get student => _student;
 
+  /// The tests bring newer facts, such as a new Level or a corrected name.
+  void updateStudent(Student newer) {
+    _student = newer;
+    notifyListeners();
+  }
+
   ApiException? _endedReason;
 
   /// Why the server ended the last login, or null after a normal Log out.

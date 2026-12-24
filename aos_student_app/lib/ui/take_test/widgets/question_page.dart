@@ -19,7 +19,8 @@ class QuestionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typed = viewModel.typed;
+    final sitting = viewModel.sitting;
+    final typed = sitting.typed.text;
     // A small phone: the sum gets the room of the progress line and the gaps.
     final short = MediaQuery.sizeOf(context).height < 700;
     final page = Scaffold(
@@ -40,7 +41,7 @@ class QuestionPage extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '${viewModel.questionNumber} of ${viewModel.questionCount}',
+                        '${sitting.questionNumber} of ${sitting.questionCount}',
                         style: AppText.heading,
                       ),
                     ),
@@ -53,7 +54,7 @@ class QuestionPage extends StatelessWidget {
                       alignment: Alignment.centerRight,
                       child: Row(
                         children: [
-                          if (viewModel.skippedNumbers.length case final count when count > 0) ...[
+                          if (sitting.skippedNumbers.length case final count when count > 0) ...[
                             _SkippedButton(
                               count,
                               // Not while an answer is on its way.
@@ -75,20 +76,23 @@ class QuestionPage extends StatelessWidget {
                 ExcludeSemantics(
                   child: CustomPaint(
                     size: const Size(double.infinity, 28),
-                    painter: _ProgressPainter(viewModel.questionNumber / viewModel.questionCount),
+                    painter: _ProgressPainter(sitting.questionNumber / sitting.questionCount),
                   ),
                 ),
               ],
               if (viewModel.noInternet) ...[
                 const SizedBox(height: AppSizes.space2),
-                NoInternetNote(isExam: viewModel.isExam, short: short),
+                NoInternetNote(
+                  short ? viewModel.rules.noInternetShort : viewModel.rules.noInternet,
+                  short: short,
+                ),
               ],
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(
                     vertical: short ? AppSizes.space1 : AppSizes.space3,
                   ),
-                  child: Center(child: SumView(viewModel.question)),
+                  child: Center(child: SumView(sitting.question)),
                 ),
               ),
               _AnswerBox(typed, height: short ? 48 : 64),
@@ -96,7 +100,7 @@ class QuestionPage extends StatelessWidget {
               NumberPad(
                 onKey: viewModel.press,
                 onBackspace: viewModel.backspace,
-                withPoint: viewModel.hasPointKey,
+                withPoint: sitting.hasPointKey,
               ),
               const SizedBox(height: AppSizes.space3),
               _MainButton(viewModel: viewModel),
@@ -112,7 +116,7 @@ class QuestionPage extends StatelessWidget {
       child: Stack(
         children: [
           page,
-          if (viewModel.showingSkipped) SkippedPanel(viewModel: viewModel),
+          if (sitting.showingSkipped) SkippedPanel(viewModel: viewModel),
         ],
       ),
     );
@@ -128,23 +132,23 @@ class _MainButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final save = viewModel.save;
-    if (save.running || viewModel.typed.isNotEmpty) {
+    final TakeTestViewModel(:save, :sitting) = viewModel;
+    if (save.running || sitting.typed.text.isNotEmpty) {
       return FilledButton(
         key: const Key('save-next'),
         onPressed: save.running ? null : save.execute,
         child: BusyLabel(
           busy: save.running,
-          label: viewModel.goingBack ? 'Save & go back' : 'Save & next',
+          label: sitting.goingBack ? 'Save & go back' : 'Save & next',
         ),
       );
     }
-    if (viewModel.goingBack) {
+    if (sitting.goingBack) {
       return OutlinedButton(
         key: const Key('leave-skipped'),
         style: _white,
         onPressed: () => viewModel.leaveSkipped(),
-        child: Text(backToWords(viewModel.returnNumber)),
+        child: Text(backToWords(sitting.returnNumber)),
       );
     }
     return OutlinedButton(

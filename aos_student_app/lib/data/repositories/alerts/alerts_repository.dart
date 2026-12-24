@@ -41,7 +41,12 @@ class AlertsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  AuthStatus? _lastStatus;
+
   void _onAuthChanged() {
+    // Only newer facts about the student: the login is the same.
+    if (_auth.status == _lastStatus) return;
+    _lastStatus = _auth.status;
     if (_auth.status == AuthStatus.loggedOut) _pressed = null;
     // Not part of sync: the question can stay on the screen for long.
     if (_auth.status == AuthStatus.loggedIn) {

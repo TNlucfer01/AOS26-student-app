@@ -73,6 +73,7 @@ List<SingleChildWidget> repositories() => [
       lastLoaded: context.read<LastLoadedStorageService>(),
       unsentAnswers: context.read<UnsentAnswersStorageService>(),
       phoneKey: context.read<PhoneKeyStorageService>(),
+      auth: context.read<AuthRepository>(),
     ),
   ),
 ];

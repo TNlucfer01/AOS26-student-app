@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/dates.dart';
+import '../../core/command_api_error.dart';
 import '../../core/ui/load_view.dart';
 import '../view_models/marks_viewmodel.dart';
 import 'marks_page.dart';
@@ -26,7 +27,7 @@ class MarksScreen extends StatelessWidget {
       }
       return Scaffold(
         appBar: AppBar(title: Text(viewModel.name)),
-        body: LoadPage(load: viewModel.load),
+        body: LoadPage(viewModel.load.freshness, onRetry: viewModel.load.execute),
       );
     },
   );

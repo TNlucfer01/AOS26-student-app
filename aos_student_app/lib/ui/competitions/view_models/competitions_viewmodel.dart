@@ -7,8 +7,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
-import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/student_competition.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../utils/command.dart';
 
 class CompetitionsViewModel extends ChangeNotifier {
@@ -44,17 +45,13 @@ class CompetitionsViewModel extends ChangeNotifier {
 
   StudentCompetition? find(int id) => _where((e) => e.id == id).firstOrNull;
 
-  /// Handed in without internet, and still on this phone.
-  bool handInWaits(int id) => _repository.handInWaits(id);
+  WhatNow whatNow(StudentCompetition competition) =>
+      whatNowForExam(competition, handInWaits: _repository.handInWaits(competition.id));
 
-  /// The last load failed, so the exam times may have changed.
-  bool get failed => _repository.problem != null;
+  Freshness get freshness => _repository.freshness;
 
-  /// It failed because the server can't be reached.
-  bool get offline => switch (_repository.problem) {
-    ApiException(code: ApiErrorCodes.offline) => true,
-    _ => false,
-  };
+  /// The server has been asked and hasn't answered yet.
+  bool get refreshing => _repository.refreshing;
 
   static bool _isComingUp(StudentCompetition competition) =>
       competition.state == CompetitionState.coming || competition.state == CompetitionState.open;

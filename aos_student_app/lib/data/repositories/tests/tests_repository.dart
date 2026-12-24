@@ -3,16 +3,17 @@
 
 import 'dart:async';
 
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_review.dart';
 import '../../../domain/models/unsent_answer.dart';
-import '../../../utils/one_load.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_session.dart';
 import '../../services/last_loaded_storage_service.dart';
+import '../auth/auth_repository.dart';
+import '../loaded_list.dart';
 import '../sittings/sitting_repository.dart';
 
 class TestsRepository extends SittingRepository {
@@ -21,90 +22,51 @@ class TestsRepository extends SittingRepository {
     required LastLoadedStorageService lastLoaded,
     required super.unsentAnswers,
     required super.phoneKey,
+    required super.auth,
   }) : _api = apiClient,
        _storage = lastLoaded,
-       _session = apiClient.session;
+       _auth = auth;
 
   final ApiClient _api;
   final LastLoadedStorageService _storage;
-  final ApiSession _session;
+  final AuthRepository _auth;
 
-  LastLoaded? _last;
-  Exception? _problem;
+  late final LoadedList<StudentTests> _list = LoadedList(
+    session: _api.session,
+    // Just opened or just logged in: show the phone's own copy meanwhile.
+    onNewLogin: (token) async => switch (await _storage.read(token)) {
+      final saved? => (value: saved.tests, at: saved.at),
+      null => null,
+    },
+    fetch: () async {
+      await sendUnsent(); // first, so the list counts them
+      return _api.getTests();
+    },
+    onAnswer: (answer) {
+      if (answer case Ok(:final value)) {
+        _auth.updateStudent(value.student);
+        unawaited(
+          _storage.write(_api.session.token!, LastLoaded(tests: value, at: _list.loadedAt!)),
+        );
+      }
+    },
+    onChanged: notifyListeners,
+  );
 
-  /// The login [_last] and [_problem] belong to. After Log out they are
-  /// another child's, so nobody gets them.
-  String? _owner;
-  bool get _mine => _owner != null && _owner == _session.token;
-
-  StudentTests? get tests => _mine ? _last?.tests : null;
+  StudentTests? get tests => _list.value;
 
   /// When [tests] came from the server.
-  DateTime? get loadedAt => _mine ? _last?.at : null;
+  DateTime? get loadedAt => _list.loadedAt;
 
-  /// Why the last load failed, or null if it worked.
-  Exception? get problem => _mine ? _problem : null;
+  Freshness get freshness => _list.freshness;
 
   /// The server has been asked and hasn't answered yet.
-  bool get refreshing => _mine && _refreshing;
-  bool _refreshing = false;
+  bool get refreshing => _list.refreshing;
 
-  final _loading = OneLoad();
+  Future<Result<void>> load() => _list.load();
 
-  /// Asks the server. Home and Tests may both ask at once: one call answers both.
-  Future<Result<void>> load() {
-    final token = _session.token;
-    if (token == null) return Future.value(const Result.ok(null));
-    return _loading.run(token, _load);
-  }
-
-  Future<Result<void>> _load(String token) async {
-    await null; // the page that asks may still be being built
-    if (_owner != token) {
-      // Just opened or just logged in: show the phone's own copy meanwhile.
-      final saved = await _storage.read(token);
-      if (_session.token != token) return const Result.ok(null);
-      _owner = token;
-      _last = saved;
-      _problem = null;
-    }
-    _refreshing = true;
-    notifyListeners();
-    // First, so the list counts them.
-    final sentBefore = studentId != null;
-    await sendUnsent();
-    final result = await _api.getTests();
-    // The child logged out while we waited: drop the answer.
-    if (_session.token != token) return const Result.ok(null);
-    _refreshing = false;
-    switch (result) {
-      case Ok(:final value):
-        final last = LastLoaded(tests: value, at: DateTime.now());
-        _last = last;
-        _problem = null;
-        notifyListeners();
-        // Just logged in: only now do we know whose answers to send.
-        if (!sentBefore) unawaited(sendUnsent());
-        await _storage.write(token, last);
-        return const Result.ok(null);
-      case Failure(:final error):
-        _problem = error;
-        notifyListeners();
-        return Result.failure(error);
-    }
-  }
-
-  /// Loads after something changed. A load already on its way may have left
-  /// before the change, so it goes after that one.
   @override
-  Future<void> reload() async {
-    await _loading.running;
-    await load();
-  }
-
-  /// The logged-in student's id, or null until the first load.
-  @override
-  int? get studentId => tests?.student.id;
+  Future<void> reload() => _list.reload();
 
   @override
   SittingKind get kind => SittingKind.test;
@@ -139,4 +101,10 @@ class TestsRepository extends SittingRepository {
   /// A handed-in test, question by question. Asked again each time, because
   /// the right answers come later.
   Future<Result<TestReview>> getReview(int testId) => _api.getTestReview(testId);
+
+  @override
+  void dispose() {
+    _list.close();
+    super.dispose();
+  }
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_competitions.dart';
 import '../../../testing/models/fake_messages.dart';
 import '../../../testing/models/fake_student.dart';
@@ -184,15 +185,15 @@ void main() {
   });
 
   testWidgets('none yet, loading, no internet and could not load', (tester) async {
-    final held = services.api.competitionsHeld = Completer<void>();
-    services.api.competitionsBroken = true;
+    final held = services.api.on(Call.competitions).held = Completer<void>();
+    services.api.on(Call.competitions).fault = Fault.broken;
     await openCompetitions(tester);
     expect(find.bySemanticsLabel('Loading'), findsOneWidget);
     held.complete();
     await tester.pumpAndSettle();
     expect(find.text("That didn't load"), findsOneWidget);
     services.api
-      ..competitionsBroken = false
+      ..on(Call.competitions).fault = null
       ..offline = true;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text("You're offline"), findsOneWidget);

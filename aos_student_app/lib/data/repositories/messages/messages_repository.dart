@@ -5,36 +5,41 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/message.dart';
-import '../../../utils/one_load.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_session.dart';
+import '../loaded_list.dart';
 
 class MessagesRepository extends ChangeNotifier {
-  MessagesRepository({required ApiClient apiClient})
-    : _api = apiClient,
-      _session = apiClient.session;
+  MessagesRepository({required ApiClient apiClient}) : _api = apiClient;
 
   final ApiClient _api;
-  final ApiSession _session;
 
-  List<Message>? _messages;
-  Exception? _problem;
+  late final LoadedList<List<Message>> _list = LoadedList(
+    session: _api.session,
+    onNewLogin: (_) async {
+      _opened.clear();
+      return null;
+    },
+    fetch: _api.getMessages,
+    onAnswer: (answer) {
+      if (answer is! Ok<List<Message>>) return;
+      // Opened without internet: the academy hears it now.
+      for (final m in answer.value) {
+        if (!m.seen && _opened.contains(m.id)) unawaited(_api.markMessageSeen(m.id));
+      }
+    },
+    onChanged: notifyListeners,
+  );
 
   /// Opened on this phone, whether the server knows it yet or not.
   final Set<int> _opened = {};
 
-  /// The login the above belong to. After Log out they are another child's, so
-  /// nobody gets them.
-  String? _owner;
-
   /// Newest first; null before the first load.
-  List<Message>? get messages => _mine ? _messages : null;
-  bool get _mine => _owner != null && _owner == _session.token;
+  List<Message>? get messages => _list.value;
 
-  /// Why the last load failed, or null if it worked.
-  Exception? get problem => _mine ? _problem : null;
+  Freshness get freshness => _list.freshness;
 
   Message? find(int id) => messages?.where((m) => m.id == id).firstOrNull;
 
@@ -42,42 +47,7 @@ class MessagesRepository extends ChangeNotifier {
 
   int get newCount => messages?.where(isNew).length ?? 0;
 
-  final _loading = OneLoad();
-
-  /// Asks the server. Home and Messages may both ask at once: one call
-  /// answers both, so an older answer never replaces a newer one.
-  Future<Result<void>> load() {
-    final token = _session.token;
-    if (token == null) return Future.value(const Result.ok(null));
-    return _loading.run(token, _load);
-  }
-
-  Future<Result<void>> _load(String token) async {
-    if (_owner != token) {
-      _owner = token;
-      _messages = null;
-      _problem = null;
-      _opened.clear();
-    }
-    final result = await _api.getMessages();
-    // The child logged out while we waited: drop the answer.
-    if (_session.token != token) return const Result.ok(null);
-    switch (result) {
-      case Ok(:final value):
-        _messages = value;
-        _problem = null;
-        notifyListeners();
-        // Opened without internet: the academy hears it now.
-        for (final m in value) {
-          if (!m.seen && _opened.contains(m.id)) unawaited(_api.markMessageSeen(m.id));
-        }
-        return const Result.ok(null);
-      case Failure(:final error):
-        _problem = error;
-        notifyListeners();
-        return Result.failure(error);
-    }
-  }
+  Future<Result<void>> load() => _list.load();
 
   /// The family reads [message], so the academy sees Seen.
   Future<void> open(Message message) async {
@@ -98,6 +68,7 @@ class MessagesRepository extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _list.close();
     super.dispose();
   }
 }

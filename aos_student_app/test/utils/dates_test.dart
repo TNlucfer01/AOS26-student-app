@@ -30,4 +30,12 @@ void main() {
     expect(formatAgo(now.subtract(const Duration(hours: 3)), now), '3 hours ago');
     expect(formatAgo(DateTime.utc(2026, 12, 18, 14, 30), now), '18 Dec, 8:00 PM');
   });
+
+  test('the same date a year ago is not today', () {
+    addTearDown(() => phoneNow = DateTime.now);
+    phoneNow = () => DateTime.utc(2026, 12, 24, 6);
+    expect(isToday(DateTime.utc(2026, 12, 24, 1)), isTrue);
+    expect(isToday(DateTime.utc(2025, 12, 24, 6)), isFalse);
+    expect(isToday(DateTime.utc(2026, 12, 24, 19)), isFalse); // the 25th in India
+  });
 }

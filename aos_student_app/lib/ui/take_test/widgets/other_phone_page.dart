@@ -44,7 +44,7 @@ class OtherPhonePage extends StatelessWidget {
       Semantics(
         liveRegion: true,
         child: Text(
-          'Your ${viewModel.isExam ? 'exam' : 'test'} moved to another phone',
+          'Your ${viewModel.rules.noun} moved to another phone',
           style: AppText.title,
           textAlign: TextAlign.center,
         ),

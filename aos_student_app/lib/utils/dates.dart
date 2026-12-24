@@ -58,7 +58,13 @@ String formatTime(DateTime moment) {
   );
 }
 
-bool isSameDay(DateTime a, DateTime b) => formatDayMonth(a) == formatDayMonth(b);
+/// The phone's clock. A test can set its own, and puts this one back after.
+DateTime Function() phoneNow = DateTime.now;
+
+/// How many days from today [moment] is, in India: 1 is tomorrow.
+int daysFromToday(DateTime moment) => daysUntil(moment, phoneNow());
+
+bool isToday(DateTime moment) => daysFromToday(moment) == 0;
 
 /// "8:12" for 492 seconds.
 String formatMinutesSeconds(int seconds) =>

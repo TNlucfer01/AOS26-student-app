@@ -64,8 +64,8 @@ class TestToTakeCard extends StatelessWidget {
           const SizedBox(height: AppSizes.space2),
           Text(
             [
-              '${test.questionCount} sums',
-              '${test.minutes} minutes',
+              '${test.questionCount} sum${test.questionCount == 1 ? '' : 's'}',
+              '${test.minutes} minute${test.minutes == 1 ? '' : 's'}',
               if (endsAt != null) 'until ${formatTime(endsAt)}',
             ].join(' · '),
             style: AppText.secondary,

@@ -1,6 +1,6 @@
 // AOS26: Log in (L-1), with the red box for a login that doesn't match (L-2),
-// is locked (L-3), archived (L-4) or paused. A family that lost the password
-// asks their academy: the app has no password screen (SD-7).
+// is locked (L-3), archived (L-4), not approved yet or paused. A family that
+// lost the password asks their academy: the app has no password screen (SD-7).
 
 import 'package:material_ui/material_ui.dart';
 

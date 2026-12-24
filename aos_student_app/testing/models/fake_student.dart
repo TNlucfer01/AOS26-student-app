@@ -26,6 +26,9 @@ class FakeStudent {
   final int level;
   bool archived;
 
+  /// Still waiting for the academy's approval.
+  bool waitingApproval = false;
+
   /// The academy's login is paused. A test that was started can be finished.
   bool loginPaused = false;
 

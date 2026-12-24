@@ -59,11 +59,7 @@ void main() {
   });
 
   testWidgets('fits a small phone with large text', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     services.api.students.first
       ..toTake = [fakeToTake(1, 'Weekly 15 with a long name')]
       ..finished = [fakeFinished(3, 'Weekly 14 with a long name'), fakeMissed(4, 'Monthly Nov')];

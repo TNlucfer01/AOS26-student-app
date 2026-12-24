@@ -1,11 +1,10 @@
 // AOS26: a test the student is inside (H-2): the time left, where they stopped
 // and Continue test.
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
+import '../../../utils/countdown.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
@@ -28,36 +27,36 @@ class RunningTestCard extends StatefulWidget {
 }
 
 class _RunningTestCardState extends State<RunningTestCard> {
-  late final Timer _timer;
+  late Countdown _countdown = _start();
 
-  /// The test whose end was already told to the server, so it asks only once
-  /// for each answer it gets.
-  TestToTake? _askedFor;
+  /// Time is up at 0: the server hands it in, and the marks take this card's
+  /// place.
+  Countdown _start() => Countdown(
+    widget.test.secondsLeft!,
+    since: widget.viewModel.loadedAt,
+    onTick: () => setState(() {}),
+    onEnd: widget.viewModel.load.execute,
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-  }
-
-  void _tick() {
-    setState(() {});
-    if (widget.viewModel.secondsLeftOf(widget.test) > 0 || _askedFor == widget.test) return;
-    // Time is up: the server hands it in, and the marks take this card's place.
-    _askedFor = widget.test;
-    widget.viewModel.load.execute();
+  void didUpdateWidget(RunningTestCard old) {
+    super.didUpdateWidget(old);
+    if (widget.test == old.test) return;
+    // The server answered again, with new seconds.
+    _countdown.stop();
+    _countdown = _start();
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _countdown.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final test = widget.test;
-    final secondsLeft = widget.viewModel.secondsLeftOf(test);
+    final secondsLeft = _countdown.secondsLeft;
     final canOpen = widget.viewModel.whatNow(test).canOpen;
     return AppCard(
       color: AppColors.bgWarningSubtle,
@@ -70,7 +69,7 @@ class _RunningTestCardState extends State<RunningTestCard> {
           ),
           const SizedBox(height: AppSizes.space2),
           Text(switch (test.nextQuestion) {
-            _ when widget.viewModel.hasUnsent(test) => _savedHere,
+            _ when widget.viewModel.answersWait(test) => _savedHere,
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
             null => 'You went through all ${test.questionCount} questions. Your answers are saved.',
             final next =>

@@ -64,11 +64,7 @@ const _scenes = {
 void _drawAll(String folder, Size phone, {required double letters}) {
   for (final MapEntry(key: name, value: play) in _scenes.entries) {
     testWidgets('draw $name in $folder', (tester) async {
-      tester.view.physicalSize = phone;
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = letters;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      usePhone(tester, phone, letters: letters);
       await play(_Scene(tester, folder));
     });
   }

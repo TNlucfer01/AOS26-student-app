@@ -4,12 +4,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/auth/auth_repository.dart';
-import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/command.dart';
 import '../../../utils/phone.dart';
 import '../../../utils/result.dart';
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({required AuthRepository authRepository})
@@ -52,9 +52,7 @@ class ProfileViewModel extends ChangeNotifier {
     call.clearResult();
     whatsapp.clearResult();
     if (await _auth.openLink(link)) return const Result.ok(null);
-    return Result.failure(
-      ApiException.cantOpenLink(instead: "The academy's number is ${formatPhone(number)}."),
-    );
+    return Result.failure(CantOpenLink(instead: "The academy's number is ${formatPhone(number)}."));
   }
 
   @override

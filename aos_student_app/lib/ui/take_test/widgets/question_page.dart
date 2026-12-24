@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/bead.dart';
 import '../../core/ui/busy_label.dart';
+import '../../core/ui/settled_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'no_internet_note.dart';
@@ -103,7 +104,10 @@ class QuestionPage extends StatelessWidget {
                 withPoint: sitting.hasPointKey,
               ),
               const SizedBox(height: AppSizes.space3),
-              _MainButton(viewModel: viewModel),
+              SettledButton(
+                key: ValueKey(sitting.questionNumber),
+                builder: (settled) => _MainButton(viewModel: viewModel, settled: settled),
+              ),
             ],
           ),
         ),
@@ -126,9 +130,12 @@ class QuestionPage extends StatelessWidget {
 /// Save when something is typed. With nothing typed: Skip, or on a Skipped sum
 /// the way back.
 class _MainButton extends StatelessWidget {
-  const _MainButton({required this.viewModel});
+  const _MainButton({required this.viewModel, required this.settled});
 
   final TakeTestViewModel viewModel;
+
+  /// Skip can't be undone; Save can't be pressed by mistake.
+  final VoidCallback? Function(VoidCallback?) settled;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +143,12 @@ class _MainButton extends StatelessWidget {
     if (save.running || sitting.typed.text.isNotEmpty) {
       return FilledButton(
         key: const Key('save-next'),
-        onPressed: save.running ? null : save.execute,
+        // Nothing typed any more: the next sum is there, but not drawn yet.
+        onPressed: save.running
+            ? null
+            : () {
+                if (sitting.typed.text.isNotEmpty) save.execute();
+              },
         child: BusyLabel(
           busy: save.running,
           label: sitting.goingBack ? 'Save & go back' : 'Save & next',
@@ -154,7 +166,7 @@ class _MainButton extends StatelessWidget {
     return OutlinedButton(
       key: const Key('skip'),
       style: _white,
-      onPressed: save.execute,
+      onPressed: settled(save.execute),
       child: const Text('Skip'),
     );
   }

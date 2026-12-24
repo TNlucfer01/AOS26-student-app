@@ -1,6 +1,6 @@
 // AOS26: the HTTP client for the shared server (TNlucfer01/AOS26,
 // /api/student). Every method returns a Result: the decoded answer, or an
-// ApiException in the server's error format. Widget tests swap the transport
+// AppError. Widget tests swap the transport
 // under it with testing/fakes/services/fake_api_client.dart (seam 2).
 
 import 'dart:async';
@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/message.dart';
 import '../../../domain/models/newest_version.dart';
@@ -17,9 +18,8 @@ import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../domain/models/test_review.dart';
-import '../../../utils/command.dart';
 import '../../../utils/result.dart';
-import 'api_exception.dart';
+import 'api_errors.dart';
 import 'api_session.dart';
 import 'model/login_response.dart';
 
@@ -202,11 +202,11 @@ class ApiClient {
     try {
       res = await request(_headers(token)).timeout(timeout);
     } on IOException {
-      return const Result.failure(ApiException.offline());
+      return const Result.failure(NoInternet());
     } on TimeoutException {
-      return const Result.failure(ApiException.offline());
+      return const Result.failure(NoInternet());
     } on http.ClientException {
-      return const Result.failure(ApiException.offline());
+      return const Result.failure(NoInternet());
     }
 
     // Not our JSON (a hotel Wi-Fi login page, a proxy error) reads as empty.
@@ -221,34 +221,21 @@ class ApiClient {
       try {
         return Result.ok(parse(body));
       } on Object {
-        return Result.failure(
-          ApiException(
-            status: res.statusCode,
-            code: ApiErrorCodes.badAnswer,
-            message: 'Abacus Online sent an answer the app could not read.',
-          ),
+        return const Result.failure(
+          ServerTrouble('Abacus Online sent an answer the app could not read.'),
         );
       }
     }
 
-    final error = body['error'] is Map<String, dynamic>
-        ? body['error'] as Map<String, dynamic>
-        : const <String, dynamic>{};
-    final exception = ApiException(
-      status: res.statusCode,
-      code: error['code'] as String? ?? ApiErrorCodes.serverError,
-      message: error['message'] as String? ?? defaultErrorMessage,
-      field: error['field'] as String?,
-      retryAfter: switch (error['retryAfterSeconds']) {
-        final num seconds => Duration(seconds: seconds.ceil()),
-        _ => null,
-      },
-    );
+    final error = readError(switch (body['error']) {
+      final Map<String, dynamic> error => error,
+      _ => const {},
+    });
     // Only for the token that was refused: a late answer for the child who
     // logged out must not log out the one who has logged in since.
-    if (exception.endsLogin && token != null && token == session.token) {
-      session.notifyEnded(exception);
+    if (error is LoginEnded && token != null && token == session.token) {
+      session.notifyEnded(error);
     }
-    return Result.failure(exception);
+    return Result.failure(error);
   }
 }

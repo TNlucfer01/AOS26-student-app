@@ -6,11 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/student.dart';
 import '../../../utils/phone.dart';
 import '../../../utils/text.dart';
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/bottom_panel.dart';
 import '../../core/ui/page_with_button.dart';
+import '../../core/ui/spoken_error.dart';
 import '../view_models/profile_viewmodel.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -132,7 +133,7 @@ class _Academy extends StatelessWidget {
         ),
         if (viewModel.linkError case final error?) ...[
           const SizedBox(height: AppSizes.space3),
-          Semantics(liveRegion: true, child: Text(error, style: AppText.error)),
+          SpokenError(error),
         ],
         const SizedBox(height: AppSizes.space3),
         const Text(
@@ -163,7 +164,7 @@ class _LogOutPanel extends StatelessWidget {
         ),
         if (logout.errorMessage case final error?) ...[
           const SizedBox(height: AppSizes.space2),
-          Semantics(liveRegion: true, child: Text(error, style: AppText.error)),
+          SpokenError(error),
         ],
       ],
       buttons: [

@@ -25,7 +25,7 @@ Judgement rules for code review. What a machine can check is in `aos_student_app
 
 ## Buttons that can't be undone
 
-- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. A page opened on top counts too. (#8, #18 Start test)
+- **The second tap of a double tap lands on the next page.** When a page change puts Hand in, or anything else that can't be undone, where another button was, it ignores taps for a moment. A page opened on top counts too. Put such a button in a `SettledButton`. (#8, #18 Start test)
 
 ## One thing, two doors
 

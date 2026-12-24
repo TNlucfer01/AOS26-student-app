@@ -25,10 +25,7 @@ class MarksViewModel extends ChangeNotifier {
   TestReview? get review => _review;
 
   /// The list already knows the name while the rest loads.
-  String get name =>
-      review?.marks.name ??
-      _repository.tests?.finished.where((t) => t.id == testId).firstOrNull?.name ??
-      '';
+  String get name => review?.marks.name ?? _repository.tests?.finishedWith(testId)?.name ?? '';
 
   Future<Result<void>> _load() async {
     final result = await _repository.getReview(testId);

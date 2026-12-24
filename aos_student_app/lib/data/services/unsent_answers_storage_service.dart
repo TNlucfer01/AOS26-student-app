@@ -4,20 +4,29 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../domain/models/running_test.dart';
 import '../../domain/models/unsent_answer.dart';
+import 'text_store.dart';
 
 /// Tests and exams have their own lists: their ids can be the same.
 ///
 /// If the phone can't save them, they are still in memory and get sent, so no
 /// method here fails.
-abstract class UnsentAnswersStorageService {
+class UnsentAnswersStorageService {
+  UnsentAnswersStorageService(this._store);
+
+  final TextStore _store;
+
+  static String nameOf(SittingKind kind) => switch (kind) {
+    SittingKind.test => 'aos26_student_unsent_answers',
+    SittingKind.exam => 'aos26_student_unsent_exam_answers',
+  };
+
   Future<List<UnsentAnswer>> read(SittingKind kind) async {
     try {
       return [
-        for (final a in jsonDecode(await readText(kind) ?? '[]') as List)
+        for (final a in jsonDecode(await _store.read(nameOf(kind)) ?? '[]') as List)
           UnsentAnswer.fromJson(a as Map<String, dynamic>),
       ];
     } on Object catch (error) {
@@ -28,28 +37,9 @@ abstract class UnsentAnswersStorageService {
 
   Future<void> write(SittingKind kind, List<UnsentAnswer> answers) async {
     try {
-      await writeText(kind, jsonEncode(answers));
+      await _store.write(nameOf(kind), jsonEncode(answers));
     } on Exception catch (error) {
       debugPrint('Unsent answers could not be saved: $error');
     }
   }
-
-  Future<String?> readText(SittingKind kind);
-  Future<void> writeText(SittingKind kind, String text);
-}
-
-/// The real store, next to the login token.
-class SecureUnsentAnswersStorageService extends UnsentAnswersStorageService {
-  static String _key(SittingKind kind) => switch (kind) {
-    SittingKind.test => 'aos26_student_unsent_answers',
-    SittingKind.exam => 'aos26_student_unsent_exam_answers',
-  };
-  final _storage = const FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
-
-  @override
-  Future<String?> readText(SittingKind kind) => _storage.read(key: _key(kind));
-
-  @override
-  Future<void> writeText(SittingKind kind, String text) =>
-      _storage.write(key: _key(kind), value: text);
 }

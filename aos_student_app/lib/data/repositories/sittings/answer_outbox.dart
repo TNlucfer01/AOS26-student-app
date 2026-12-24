@@ -4,11 +4,12 @@
 
 import 'dart:async';
 
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/running_test.dart';
+import '../../../domain/models/sitting_status.dart';
 import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_exception.dart';
 import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
 
@@ -22,7 +23,11 @@ class AnswerOutbox {
     required this._studentId,
     required this._onChanged,
   }) : _api = apiClient {
-    _ready = _storage.read(_kind).then((saved) => _steps.insertAll(0, saved));
+    _ready = _storage.read(_kind).then((saved) {
+      _steps.insertAll(0, saved);
+      _read = true;
+      _onChanged();
+    });
   }
 
   final ApiClient _api;
@@ -40,12 +45,12 @@ class AnswerOutbox {
 
   final List<UnsentAnswer> _steps = [];
   late final Future<void> _ready;
+  bool _read = false;
   Future<void>? _sending;
   Timer? _tryAgain;
   bool _closed = false;
 
   /// The last try found no internet, and there is still something to send.
-  bool get stuck => _stuck;
   bool _stuck = false;
 
   /// Brothers and sisters can sit the same exam, so whose it is counts too.
@@ -54,14 +59,16 @@ class AnswerOutbox {
   final Set<(int?, int)> _refused = {};
   final Map<(int?, int), bool> _moved = {};
 
-  /// The server said it was handed in already when an answer arrived.
-  bool wasRefused(int testId) => _refused.contains(_mine(testId));
-
-  /// It moved to another phone (SD-11).
-  bool hasMoved(int testId) => _moved.containsKey(_mine(testId));
-
-  /// It moved while answers were still on this phone.
-  bool lostAnswers(int testId) => _moved[_mine(testId)] ?? false;
+  /// What counts most comes first: a test that moved can't be handed in here,
+  /// and a hand-in that waits is the newest the student did.
+  SittingStatus statusOf(int testId) {
+    if (!_read) return const NotReadYet();
+    if (_moved[_mine(testId)] case final lost?) return OnOtherPhone(lostAnswers: lost);
+    final steps = of(testId);
+    if (steps.any((s) => s.isHandIn)) return const HandInWaits();
+    if (_refused.contains(_mine(testId))) return const HandedInElsewhere();
+    return steps.isEmpty ? const AllSent() : AnswersWait(noInternet: _stuck);
+  }
 
   /// It is on this phone again.
   void movedBack(int testId) => _moved.remove(_mine(testId));
@@ -70,7 +77,7 @@ class AnswerOutbox {
   /// so none is sent after the test moves back.
   Future<void> dropMoved(int testId) async {
     final steps = of(testId);
-    _moved[_mine(testId)] = lostAnswers(testId) || steps.any((s) => s.answer != null);
+    _moved[_mine(testId)] = (_moved[_mine(testId)] ?? false) || steps.any((s) => s.answer != null);
     _steps.removeWhere(steps.contains);
     await _storage.write(_kind, _steps);
   }
@@ -115,10 +122,10 @@ class AnswerOutbox {
           _setStuck(true);
           return;
         }
-        if (result case Failure(error: ApiException(isHandedIn: true))) {
+        if (result case Failure(error: TestOver())) {
           _refused.add(_mine(step.testId));
         }
-        if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
+        if (result case Failure(error: TestMoved())) {
           await dropMoved(step.testId);
         }
         _steps.remove(step);
@@ -134,14 +141,11 @@ class AnswerOutbox {
   }
 
   /// False when the server really said no: sending it again can't help.
-  static bool _mayWorkLater(Exception error) =>
-      error is! ApiException ||
-      error.endsLogin ||
-      const {
-        ApiErrorCodes.offline,
-        ApiErrorCodes.serverError,
-        ApiErrorCodes.badAnswer,
-      }.contains(error.code);
+  static bool _mayWorkLater(Exception error) => switch (error) {
+    NoInternet() || ServerTrouble() || LoginEnded() => true,
+    AppError() => false,
+    _ => true,
+  };
 
   void _setStuck(bool stuck) {
     if (_stuck == stuck) return;

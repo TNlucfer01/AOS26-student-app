@@ -3,26 +3,30 @@
 import 'dart:async';
 
 import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
+import 'package:aos_student_app/data/repositories/sittings/sitting_repository.dart';
+import 'package:aos_student_app/data/repositories/sittings/sitting_server.dart';
 import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
+import 'package:aos_student_app/data/services/phone_key_storage_service.dart';
+import 'package:aos_student_app/data/services/token_storage_service.dart';
+import 'package:aos_student_app/data/services/unsent_answers_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../testing/fakes/services/fake_text_store.dart';
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/fakes/services/fake_external_link_service.dart';
-import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
-import '../../../../testing/fakes/services/fake_phone_key_storage_service.dart';
-import '../../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
-import '../../../../testing/fakes/services/fake_token_storage_service.dart';
 import '../../../../testing/models/fake_tests.dart';
 
-/// The server answers while this is clearing.
-class _SlowToClear extends FakeLastLoadedStorageService {
+/// The server answers while the saved copy is being cleared.
+class _SlowToClear extends FakeTextStore {
   _SlowToClear(this.answer);
 
   final Completer<void> answer;
 
   @override
-  Future<void> clearText() async {
-    await super.clearText();
+  Future<void> delete(String name) async {
+    await super.delete(name);
+    if (name != LastLoadedStorageService.name) return;
     answer.complete();
     await pumpEventQueue();
   }
@@ -30,27 +34,37 @@ class _SlowToClear extends FakeLastLoadedStorageService {
 
 void main() {
   late FakeApiClient api;
-  late FakeLastLoadedStorageService storage;
+  late FakeTextStore store;
+  late AuthRepository auth;
   late TestsRepository repository;
 
-  AuthRepository authOn(FakeLastLoadedStorageService lastLoaded) => AuthRepository(
-    apiClient: api,
-    tokenStorage: FakeTokenStorageService(),
-    lastLoaded: lastLoaded,
-    links: FakeExternalLinkService(),
-  );
+  void openOn(FakeTextStore phone) {
+    store = phone;
+    final lastLoaded = LastLoadedStorageService(store);
+    auth = AuthRepository(
+      apiClient: api,
+      tokenStorage: TokenStorageService(store),
+      lastLoaded: lastLoaded,
+      links: FakeExternalLinkService(),
+    );
+    repository = TestsRepository(
+      apiClient: api,
+      lastLoaded: lastLoaded,
+      auth: auth,
+      sittings: SittingRepository(
+        apiClient: api,
+        server: TestsOnServer(api),
+        unsentAnswers: UnsentAnswersStorageService(store),
+        phoneKey: PhoneKeyStorageService(store),
+        auth: auth,
+      ),
+    );
+  }
 
   setUp(() {
     api = FakeApiClient();
     api.students.first.toTake = [fakeToTake(1, 'Weekly 15')];
-    storage = FakeLastLoadedStorageService();
-    repository = TestsRepository(
-      apiClient: api,
-      lastLoaded: storage,
-      unsentAnswers: FakeUnsentAnswersStorageService(),
-      phoneKey: FakePhoneKeyStorageService(),
-      auth: authOn(storage),
-    );
+    openOn(FakeTextStore());
     api.session.token = 'token-1';
   });
 
@@ -63,24 +77,16 @@ void main() {
     api.session.token = 'token-2';
     await loading;
     expect(repository.tests, isNull);
-    expect(storage.text, isNull);
+    expect(store.lastLoaded, isNull);
   });
 
   test('an answer that lands during Log out does not save the copy again', () async {
     final held = api.on(Call.tests).held = Completer<void>();
-    final slow = _SlowToClear(held);
-    final auth = authOn(slow);
-    repository = TestsRepository(
-      apiClient: api,
-      lastLoaded: slow,
-      unsentAnswers: FakeUnsentAnswersStorageService(),
-      phoneKey: FakePhoneKeyStorageService(),
-      auth: auth,
-    );
+    openOn(_SlowToClear(held));
     final loading = repository.load();
     await auth.logout();
     await loading;
-    expect(slow.text, isNull);
+    expect(store.lastLoaded, isNull);
   });
 
   test('what one login loaded is not given to another', () async {

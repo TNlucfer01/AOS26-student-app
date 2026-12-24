@@ -84,3 +84,28 @@ Future<void> leaveTest(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 500));
   await settle(tester);
 }
+
+/// The phone sleeps, or shows another app, and then the family comes back.
+void sleepAndWake(WidgetTester tester) {
+  for (final state in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}
+
+/// A small phone with very large letters, until the test ends.
+void useSmallPhone(WidgetTester tester) => usePhone(tester, const Size(320, 568), letters: 2);
+
+void usePhone(WidgetTester tester, Size size, {required double letters}) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = letters;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+}

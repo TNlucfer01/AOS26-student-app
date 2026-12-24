@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
 import 'package:aos_student_app/config/environment.dart';
 import 'package:aos_student_app/ui/core/ui/level_rod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,9 +56,9 @@ void main() {
     giveTests();
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    final saved = jsonDecode(services.lastLoaded.text!) as Map<String, dynamic>;
+    final saved = jsonDecode(services.store.lastLoaded!) as Map<String, dynamic>;
     saved['at'] = DateTime.now().subtract(const Duration(minutes: 10)).toUtc().toIso8601String();
-    services.lastLoaded.text = jsonEncode(saved);
+    services.store.texts[LastLoadedStorageService.name] = jsonEncode(saved);
 
     // While the server is slow to answer, it already says how old this is.
     final held = services.api.on(Call.tests).held = Completer<void>();
@@ -108,7 +109,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     await logOut(tester);
-    expect(services.lastLoaded.text, isNull);
+    expect(services.store.lastLoaded, isNull);
 
     await logIn(tester, 'AB10043', 'ravi password');
     expect(find.text('Weekly 15'), findsNothing);
@@ -125,8 +126,7 @@ void main() {
       password: anu.password,
       level: 3,
     );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text('Level 3'), findsOneWidget);
   });
@@ -151,8 +151,7 @@ void main() {
     const message = 'A new version is ready';
 
     Future<void> comeBack(WidgetTester tester) async {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      sleepAndWake(tester);
       await settle(tester);
     }
 

@@ -6,8 +6,7 @@
 // show a spinner or an error without its own bool flags, and a second tap
 // while it runs does nothing.
 
-import 'package:flutter/foundation.dart';
-
+import 'quiet_notifier.dart';
 import 'result.dart';
 
 /// Fallback message shown when a command fails with an unexpected error.
@@ -20,10 +19,9 @@ const offlineErrorMessage = "Can't reach Abacus Online. Check your internet and 
 typedef CommandAction0<T> = Future<Result<T>> Function();
 typedef CommandAction1<T, A> = Future<Result<T>> Function(A argument);
 
-abstract class Command<T> extends ChangeNotifier {
+abstract class Command<T> extends QuietNotifier {
   bool _running = false;
   Result<T>? _result;
-  bool _disposed = false;
 
   /// True while the action runs.
   bool get running => _running;
@@ -61,14 +59,8 @@ abstract class Command<T> extends ChangeNotifier {
     } finally {
       _running = false;
       // Log in, Log out and Try again close their own screen before they end.
-      if (!_disposed) notifyListeners();
+      notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }
 

@@ -17,6 +17,7 @@ import '../../core/ui/not_newest.dart';
 import '../../core/ui/page_with_button.dart';
 import '../../core/ui/rule_row.dart';
 import '../../core/ui/section_title.dart';
+import '../../core/ui/settled_button.dart';
 import '../view_models/competitions_viewmodel.dart';
 import 'exam_result_page.dart';
 import 'fact_row.dart';
@@ -43,7 +44,6 @@ class CompetitionScreen extends StatelessWidget {
           competition!,
           open: now!.canOpen,
           notNewest: notNewest,
-          justOpened: () => viewModel.justOpened,
           onRefresh: viewModel.load.execute,
         ),
         WhatNow.resultsOut when competition?.result != null => ExamResultPage(
@@ -108,7 +108,6 @@ class _BeforeTheExam extends StatelessWidget {
     required this.open,
     required this.notNewest,
     required this.onRefresh,
-    required this.justOpened,
   });
 
   final StudentCompetition competition;
@@ -119,7 +118,6 @@ class _BeforeTheExam extends StatelessWidget {
   /// Says when the times may be old.
   final Widget notNewest;
   final Future<void> Function() onRefresh;
-  final bool Function() justOpened;
 
   @override
   Widget build(BuildContext context) {
@@ -128,14 +126,15 @@ class _BeforeTheExam extends StatelessWidget {
       title: name,
       onRefresh: onRefresh,
       button: open
-          ? FilledButton(
-              key: const Key('start-exam'),
-              style: AppTheme.accentButton,
-              onPressed: () {
-                if (justOpened()) return;
-                Navigator.pushNamed(context, Routes.sitExam(competition.id));
-              },
-              child: Text(competition.started ? 'Continue exam' : 'Start exam'),
+          ? SettledButton(
+              builder: (settled) => FilledButton(
+                key: const Key('start-exam'),
+                style: AppTheme.accentButton,
+                onPressed: settled(
+                  () => Navigator.pushNamed(context, Routes.sitExam(competition.id)),
+                ),
+                child: Text(competition.started ? 'Continue exam' : 'Start exam'),
+              ),
             )
           : FilledButton(
               onPressed: null,

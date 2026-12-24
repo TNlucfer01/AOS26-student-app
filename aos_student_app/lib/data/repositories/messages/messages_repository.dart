@@ -3,15 +3,14 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../../../domain/models/freshness.dart';
 import '../../../domain/models/message.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../loaded_list.dart';
 
-class MessagesRepository extends ChangeNotifier {
+class MessagesRepository extends QuietNotifier {
   MessagesRepository({required ApiClient apiClient}) : _api = apiClient;
 
   final ApiClient _api;
@@ -57,17 +56,8 @@ class MessagesRepository extends ChangeNotifier {
     await _api.markMessageSeen(message.id);
   }
 
-  bool _disposed = false;
-
-  /// A call may still be on its way when the app closes.
-  @override
-  void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
-  }
-
   @override
   void dispose() {
-    _disposed = true;
     _list.close();
     super.dispose();
   }

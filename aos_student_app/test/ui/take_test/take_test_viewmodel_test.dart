@@ -1,17 +1,21 @@
 // AOS26: the test's timer on a phone that slept (ticket #10).
 
 import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
+import 'package:aos_student_app/data/repositories/sittings/sitting_repository.dart';
+import 'package:aos_student_app/data/repositories/sittings/sitting_server.dart';
 import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
 import 'package:aos_student_app/ui/take_test/view_models/sitting.dart';
 import 'package:aos_student_app/ui/take_test/view_models/take_test_viewmodel.dart';
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
+import 'package:aos_student_app/data/services/phone_key_storage_service.dart';
+import 'package:aos_student_app/data/services/token_storage_service.dart';
+import 'package:aos_student_app/data/services/unsent_answers_storage_service.dart';
+import 'package:aos_student_app/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../testing/fakes/services/fake_text_store.dart';
 import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/fakes/services/fake_external_link_service.dart';
-import '../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
-import '../../../testing/fakes/services/fake_phone_key_storage_service.dart';
-import '../../../testing/fakes/services/fake_token_storage_service.dart';
-import '../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
 import '../../../testing/models/fake_tests.dart';
 
 void main() {
@@ -26,10 +30,11 @@ void main() {
     anu.toTake = [fakeToTake(9, 'Weekly 15')];
     const add = (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72);
     paper = anu.papers[9] = FakePaper('Weekly 15', [add, add], secondsLeft: 300);
-    final lastLoaded = FakeLastLoadedStorageService();
+    final store = FakeTextStore();
+    final lastLoaded = LastLoadedStorageService(store);
     final auth = AuthRepository(
       apiClient: api,
-      tokenStorage: FakeTokenStorageService(),
+      tokenStorage: TokenStorageService(store),
       lastLoaded: lastLoaded,
       links: FakeExternalLinkService(),
     );
@@ -38,17 +43,22 @@ void main() {
     final repository = TestsRepository(
       apiClient: api,
       lastLoaded: lastLoaded,
-      unsentAnswers: FakeUnsentAnswersStorageService(),
-      phoneKey: FakePhoneKeyStorageService(),
       auth: auth,
+      sittings: SittingRepository(
+        apiClient: api,
+        server: TestsOnServer(api),
+        unsentAnswers: UnsentAnswersStorageService(store),
+        phoneKey: PhoneKeyStorageService(store),
+        auth: auth,
+      ),
     );
     addTearDown(repository.dispose);
     await repository.load();
     now = DateTime(2026, 12, 23, 17);
-    viewModel = TakeTestViewModel(testsRepository: repository, testId: 9, now: () => now);
+    phoneNow = () => now;
+    addTearDown(() => phoneNow = DateTime.now);
+    viewModel = TakeTestViewModel(testsRepository: repository, testId: 9);
     addTearDown(viewModel.dispose);
-    // Start test ignores the second tap of a double tap on the page before.
-    await Future<void>.delayed(const Duration(milliseconds: 410));
     await viewModel.start.execute();
     api.offline = true;
   });

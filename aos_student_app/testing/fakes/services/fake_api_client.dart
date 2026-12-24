@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aos_student_app/data/services/api/api_client.dart';
-import 'package:aos_student_app/data/services/api/api_exception.dart';
+import 'package:aos_student_app/data/services/api/api_errors.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/fake_student.dart';

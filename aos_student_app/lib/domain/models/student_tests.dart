@@ -46,6 +46,9 @@ class StudentTests {
     json: json,
   );
 
+  TestToTake? toTakeWith(int? id) => toTake.where((t) => t.id == id).firstOrNull;
+  FinishedTest? finishedWith(int? id) => finished.where((t) => t.id == id).firstOrNull;
+
   /// The newest test with marks, or null.
   FinishedTest? get lastResult => finished.where((t) => !t.missed).firstOrNull;
 }

@@ -27,7 +27,8 @@ aos_student_app/
     main.dart              live server
     main_development.dart  server on this PC (port 4000)
   test/              same folders as lib/
-  testing/           app.dart, actions.dart, fakes/services/, models/
+  testing/           app.dart, repositories.dart (without widgets), actions.dart, fakes/services/,
+                     models/, server_examples.json (what the real server answers)
   tool/check.ps1     every check, the same file on the PC and on GitHub
 ```
 

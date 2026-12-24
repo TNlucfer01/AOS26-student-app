@@ -1,6 +1,7 @@
 // AOS26: a fake server for tests (seam 2), speaking real JSON over a fake
 // http.Client, so every test runs the real ApiClient, ApiSession and every
-// model's fromJson.
+// model's fromJson. server_examples_test.dart checks that it answers like the
+// real server.
 
 import 'dart:async';
 import 'dart:convert';
@@ -82,7 +83,7 @@ class FakeApiClient extends ApiClient {
 
   FakeApiClient._(_DispatchClient transport)
     : super(baseUrl: 'https://fake.test', client: transport) {
-    transport.handler = _handle;
+    transport.handler = handle;
   }
 
   final List<FakeStudent> students = defaultFakeStudents();
@@ -104,7 +105,8 @@ class FakeApiClient extends ApiClient {
   /// The student each phone gets alerts for, by the phone's token.
   final Map<String, int> phones = {};
 
-  Future<http.Response> _handle(http.Request request) async {
+  /// What the server answers. The app comes here through the real ApiClient.
+  Future<http.Response> handle(http.Request request) async {
     final path = request.url.pathSegments.skip(2).toList(); // after /api/student
     final call = switch ((request.method, path)) {
       ('POST', ['auth', 'login']) => Call.login,
@@ -247,10 +249,14 @@ class FakeApiClient extends ApiClient {
       if (body['takeOver'] == false && !holds) return moved;
       paper.phoneKey = body['phoneKey'] as String;
       paper.starts += 1;
-      return _json(200, paper.started(id));
+      return _json(200, paper.started(id, isExam: isExam));
     }
     if (paper.starts == 0) {
-      return _jsonError(409, 'NOT_STARTED', 'Start the ${isExam ? 'exam' : 'test'} first.');
+      return _jsonError(
+        409,
+        'NOT_STARTED',
+        isExam ? 'You have not started this exam.' : 'Start the test first.',
+      );
     }
     final secondsLeft = body['secondsLeft'] as int?;
     final inTime = !isExam && paper.lateButInTime(secondsLeft);
@@ -278,7 +284,16 @@ class FakeApiClient extends ApiClient {
         ..handedInAt = secondsLeft
         ..timeUp = secondsLeft == 0;
     }
-    return _json(200, isExam ? {'ok': true, 'timeUp': paper.timeUp} : paper.marks(id));
+    return _json(
+      200,
+      isExam
+          ? {
+              'ok': true,
+              'status': paper.timeUp ? 'auto_submitted' : 'submitted',
+              'timeUp': paper.timeUp,
+            }
+          : paper.marks(id),
+    );
   }
 
   http.Response _login(Map<String, dynamic> body) {

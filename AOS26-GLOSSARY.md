@@ -6,6 +6,10 @@ Words the Student app adds or changes. Every other word means what `AOS26-GLOSSA
 
 ## New words
 
+**Sitting**:
+One **Student** taking one test or one exam, from opening it to its hand-in. It is known by the **Student** and the paper together, because brothers and sisters share a phone and can sit the same exam.
+_Avoid_: Session, run
+
 **Skipped**:
 A **Question** the **Student** moved past without answering. They can come back to it until they hand in; left without an answer, it gets no mark (SD-5).
 _Avoid_: Missed question, blank, unanswered
@@ -21,7 +25,7 @@ _Avoid_: Push, notification
 ## Changed for students
 
 **Question**:
-The screens call a **Question** a "sum" ("One sum at a time"), the word children use. Everywhere else it stays **Question**.
+The screens always call a **Question** a "sum" ("One sum at a time"), the word children use. Everywhere else it stays **Question**.
 
 **Login paused**:
 A temporary hold placed by the **Owner** with a reason that stops an **Academy** and its **Students** from logging in while their **Subscription** keeps running. A **Student** with a paid **Registration** can still log in to sit that exam on its day (SD-10).

@@ -103,6 +103,8 @@ class FakePaper {
   /// When the server expects that, if not yet.
   DateTime? answersExpectedAt;
 
+  String get _deadline => phoneNow().toUtc().add(Duration(seconds: secondsLeft)).toIso8601String();
+
   /// What the list of tests says once it was started.
   Map<String, dynamic>? get running {
     if (starts == 0) return null;
@@ -110,7 +112,7 @@ class FakePaper {
       for (var n = 1; n <= questions.length; n++)
         if (!answers.containsKey(n) && !skipped.contains(n)) n,
     ];
-    return {'secondsLeft': secondsLeft, 'nextQuestion': next.firstOrNull};
+    return {'deadline': _deadline, 'secondsLeft': secondsLeft, 'nextQuestion': next.firstOrNull};
   }
 
   /// Once it is handed in, the list of finished tests has it.
@@ -128,8 +130,12 @@ class FakePaper {
     };
   }
 
-  Map<String, dynamic> started(int id) => {
-    'test': {'id': id, 'name': name, 'level': level, 'secondsLeft': secondsLeft},
+  Map<String, dynamic> started(int id, {required bool isExam}) => {
+    'test': {
+      if (!isExam) ...{'id': id, 'name': name, 'deadline': _deadline},
+      'level': level,
+      'secondsLeft': secondsLeft,
+    },
     'questions': [
       for (final (i, q) in questions.indexed)
         {

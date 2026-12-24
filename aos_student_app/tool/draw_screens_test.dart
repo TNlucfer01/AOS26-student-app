@@ -248,13 +248,14 @@ Future<void> _competitions(_Scene s) async {
     fakeCompetition(2, 'Winter Sprint', state: 'handed_in', daysAhead: -5),
     fakeCompetition(3, 'District Speed Cup', state: 'results_out', daysAhead: -10),
     fakeCompetition(4, 'Diwali Mental Maths', state: 'absent', day: '2026-11-02', hour: 16),
+    fakeCompetition(5, 'City Cup', state: 'moved_online', daysAhead: -60),
   ];
   await s.reopen();
   await s.openTab('Competitions');
   await s.draw('C-1');
   await s.tap('competition-1');
   await s.draw('C-2');
-  for (final (id, code) in [(3, 'C-6'), (4, 'C-7')]) {
+  for (final (id, code) in [(3, 'C-6'), (4, 'C-7'), (5, 'C-update')]) {
     await s.back();
     await tester.scrollUntilVisible(find.byKey(Key('competition-$id')), 200);
     await s.tap('competition-$id');
@@ -409,6 +410,9 @@ Future<void> _marks(_Scene s) async {
   await s.back();
   await s.tap('every-question');
   await s.draw('T-14');
+  s.services.api.offline = true;
+  await pullDown(s.tester, find.byKey(const Key('question-1')));
+  await s.draw('T-14-offline');
 }
 
 Future<void> _skipped(_Scene s) async {

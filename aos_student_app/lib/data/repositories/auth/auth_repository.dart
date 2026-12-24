@@ -2,8 +2,8 @@
 // secure storage.
 //
 // The token has no end date: the student stays logged in until Log out. The
-// server ends it when the student is archived or the academy's login is
-// paused, and then the app shows the login page with the server's words.
+// server ends it when the student is archived or not approved yet, or the
+// academy's login is paused, and then the app shows the login page with the server's words.
 
 import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student.dart';

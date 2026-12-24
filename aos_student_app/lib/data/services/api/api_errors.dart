@@ -9,6 +9,7 @@ AppError readError(Map<String, dynamic> error) {
     ApiErrorCodes.sessionExpired ||
     ApiErrorCodes.notLoggedIn ||
     ApiErrorCodes.studentArchived ||
+    ApiErrorCodes.notApproved ||
     ApiErrorCodes.loginPaused => LoginEnded(message),
     ApiErrorCodes.onlyRunningTest => ShutForNow(message),
     ApiErrorCodes.wrongLogin => WrongLogin(message),
@@ -40,6 +41,7 @@ abstract final class ApiErrorCodes {
   static const wrongLogin = 'WRONG_LOGIN';
   static const locked = 'ACCOUNT_LOCKED';
   static const studentArchived = 'STUDENT_ARCHIVED';
+  static const notApproved = 'NOT_APPROVED';
   static const loginPaused = 'LOGIN_PAUSED';
   static const onlyRunningTest = 'ONLY_RUNNING_TEST';
   static const alreadyHandedIn = 'ALREADY_HANDED_IN';

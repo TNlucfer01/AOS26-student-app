@@ -318,6 +318,7 @@ class FakeApiClient extends ApiClient {
     }
     student.wrongTries = 0;
     if (student.archived) return _archived();
+    if (student.waitingApproval) return _notApproved();
     if (student.loginPaused && student.examToday == null) return _paused();
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }
@@ -327,6 +328,7 @@ class FakeApiClient extends ApiClient {
   /// student's papers when its time is over.
   http.Response? _refusal(FakeStudent student, Call call, int? id, FakePaper? test) {
     if (student.archived) return _archived();
+    if (student.waitingApproval) return _notApproved();
     if (!student.loginPaused) return null;
     final examToday = student.examToday;
     if (!_insideTest(student) && examToday == null) return _paused();
@@ -361,6 +363,12 @@ class FakeApiClient extends ApiClient {
     403,
     ApiErrorCodes.loginPaused,
     "Your academy's login is paused. Please contact your academy.",
+  );
+
+  http.Response _notApproved() => _jsonError(
+    403,
+    ApiErrorCodes.notApproved,
+    'Your academy has not approved this login yet. Please contact your academy.',
   );
 
   http.Response _archived() => _jsonError(

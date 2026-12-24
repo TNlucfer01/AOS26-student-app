@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../testing/actions.dart';
 import '../../../../testing/app.dart';
 
+const _notApprovedWords =
+    'Your academy has not approved this login yet. Please contact your academy.';
 const _archivedWords = 'Your academy has archived this login. Please contact your academy.';
 const _pausedWords = "Your academy's login is paused. Please contact your academy.";
 
@@ -119,6 +121,21 @@ void main() {
 
     await logIn(tester, 'AB10042', '');
     expect(find.text(_archivedWords), findsNothing);
+  });
+
+  testWidgets('waiting for approval is told at login and on a logged-in phone', (tester) async {
+    final anu = services.api.students.first..waitingApproval = true;
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.text(_notApprovedWords), findsOneWidget);
+
+    anu.waitingApproval = false;
+    await logInAsAnu(tester);
+    expect(find.text('Hi, Anu'), findsOneWidget);
+    anu.waitingApproval = true;
+    await reopenStudentApp(tester, services);
+    expect(find.text(_notApprovedWords), findsOneWidget);
+    expect(services.store.token, isNull);
   });
 
   testWidgets('Login paused is told at login and on a logged-in phone', (tester) async {

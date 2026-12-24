@@ -1,5 +1,6 @@
 // AOS26: steps many widget tests share.
 
+import 'package:aos_student_app/ui/core/ui/settled_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,9 +53,15 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// A tap after this is no double tap.
+const afterDoubleTap = SettledButton.settles;
+
+/// Until a page that was pushed or closed is in its place.
+const _pageMoves = Duration(milliseconds: 500);
+
 /// Presses the button with [key] while a test runs, slower than a double tap.
 Future<void> press(WidgetTester tester, String key) async {
-  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(afterDoubleTap);
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.pump();
   await tester.tap(find.byKey(Key(key)));
@@ -66,8 +73,21 @@ Future<void> press(WidgetTester tester, String key) async {
 Future<void> continueTest(WidgetTester tester, int id) async {
   await tester.tap(find.byKey(Key('continue-test-$id')));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(_pageMoves);
   await settle(tester);
+}
+
+/// On the page of an exam: Start exam or Continue exam, until the first sum.
+Future<void> startExam(WidgetTester tester) async {
+  await press(tester, 'start-exam');
+  await tester.pump(_pageMoves);
+  await settle(tester);
+}
+
+/// Pulls the page down at [onPage], which loads it again.
+Future<void> pullDown(WidgetTester tester, Finder onPage) async {
+  await tester.fling(onPage, const Offset(0, 400), 1000);
+  await tester.pumpAndSettle();
 }
 
 /// The phone's back button.
@@ -81,7 +101,7 @@ Future<void> leaveTest(WidgetTester tester) async {
   await pressBack(tester);
   await tester.tap(find.byKey(const Key('leave')));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(_pageMoves);
   await settle(tester);
 }
 
@@ -98,6 +118,9 @@ void sleepAndWake(WidgetTester tester) {
     tester.binding.handleAppLifecycleStateChanged(state);
   }
 }
+
+/// The phone every screen is drawn on.
+const designPhone = Size(390, 844);
 
 /// A small phone with very large letters, until the test ends.
 void useSmallPhone(WidgetTester tester) => usePhone(tester, const Size(320, 568), letters: 2);

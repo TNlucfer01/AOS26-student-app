@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'actions.dart';
 import 'fakes/services/fake_api_client.dart';
 import 'fakes/services/fake_external_link_service.dart';
 import 'fakes/services/fake_phone_alert_service.dart';
@@ -24,8 +25,10 @@ class FakeServices {
   final alerts = FakePhoneAlertService();
 }
 
-/// Opens the app on [services] and waits until it settles.
+/// Opens the app on [services] and waits until it settles, on the phone of the
+/// design unless the test chose another one.
 Future<void> pumpStudentApp(WidgetTester tester, FakeServices services) async {
+  if (tester.view.devicePixelRatio != 1) usePhone(tester, designPhone, letters: 1);
   await tester.pumpWidget(
     MultiProvider(
       providers: [

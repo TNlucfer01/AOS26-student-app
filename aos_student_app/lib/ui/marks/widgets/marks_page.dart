@@ -47,7 +47,7 @@ class MarksPage extends StatelessWidget {
             key: const Key('every-question'),
             style: AppTheme.softButton,
             onPressed: () => Navigator.pushNamed(context, Routes.everyQuestion(testId)),
-            child: const Text('See every question'),
+            child: const Text('See every sum'),
           ),
           const SizedBox(height: AppSizes.space2),
           FilledButton(

@@ -1,28 +1,19 @@
 // AOS26: what loads again at each moment.
 
-import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
 import 'package:aos_student_app/data/repositories/refresh/refresh.dart';
-import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
-import 'package:aos_student_app/data/services/token_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../../testing/fakes/services/fake_api_client.dart';
-import '../../../../testing/fakes/services/fake_external_link_service.dart';
-import '../../../../testing/fakes/services/fake_text_store.dart';
+import '../../../../testing/app.dart';
+import '../../../../testing/repositories.dart';
 
 void main() {
   test('each asks again at its own moments, and only with a login', () async {
     final asked = <String>[];
     Future<void> Function() ask(String name) =>
         () async => asked.add(name);
-    final store = FakeTextStore();
-    final auth = AuthRepository(
-      apiClient: FakeApiClient(),
-      tokenStorage: TokenStorageService(store),
-      lastLoaded: LastLoadedStorageService(store),
-      links: FakeExternalLinkService(),
-    );
-    addTearDown(auth.dispose);
+    final all = fakeRepositories(FakeServices());
+    addTearDown(all.dispose);
+    final auth = all.auth;
     final refresh = Refresh(
       auth: auth,
       joined: [

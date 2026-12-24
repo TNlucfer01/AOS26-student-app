@@ -187,4 +187,17 @@ void main() {
     await logInAsAnu(tester);
     expect(find.text('Hi, Anu'), findsOneWidget);
   });
+
+  testWidgets('a screen reader says the name of each box', (tester) async {
+    await pumpStudentApp(tester, services);
+    for (final (key, name) in [
+      ('login-roll-number', 'Roll number'),
+      ('login-password', 'Password'),
+    ]) {
+      expect(
+        tester.getSemantics(find.byKey(Key(key))),
+        isSemantics(label: name, isTextField: true),
+      );
+    }
+  });
 }

@@ -70,9 +70,9 @@ class _RunningTestCardState extends State<RunningTestCard> {
             _ when widget.viewModel.answersWait(test) =>
               'Your answers are saved on this phone. ${widget.viewModel.waitingWords(test)}',
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
-            null => 'You went through all ${test.questionCount} questions. Your answers are saved.',
+            null => 'You went through all ${test.questionCount} sums. Your answers are saved.',
             final next =>
-              'You stopped at question $next of ${test.questionCount}. Your answers are saved.',
+              'You stopped at sum $next of ${test.questionCount}. Your answers are saved.',
           }, style: AppText.body),
           const SizedBox(height: AppSizes.space4),
           FilledButton(

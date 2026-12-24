@@ -166,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('message-open')), findsNothing);
     expect(
-      find.text('Handed in. Your answers are sent when the internet is back.'),
+      find.textContaining('Handed in. Your answers will be sent when the internet is back.'),
       findsOneWidget,
     );
   });
@@ -223,8 +223,7 @@ void main() {
     anu.messages = [fakeMessage(1, 'Weekly 15 is ready')];
     await openMessages(tester);
     services.api.offline = true;
-    await tester.fling(find.text('Weekly 15 is ready'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('Weekly 15 is ready'));
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
     expect(find.textContaining("You're offline"), findsOneWidget);
 
@@ -244,8 +243,7 @@ void main() {
     services.api.offline = false;
     await pressBack(tester);
     await tester.pumpAndSettle();
-    await tester.fling(find.text('Weekly 15 is ready'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester, find.text('Weekly 15 is ready'));
     expect(anu.opened, [1]);
   });
 
@@ -259,5 +257,20 @@ void main() {
     expect(bell('1'), findsNothing);
     await tapVisible(tester, const Key('messages'));
     expect(find.text('Weekly 15 is ready'), findsNothing);
+  });
+
+  testWidgets('an exam or result that is gone says why there is no button', (tester) async {
+    anu.messages = [
+      fakeMessage(1, 'State Open: exam details', kind: 'competition'),
+      fakeMessage(2, 'State Open: results', kind: 'result'),
+    ];
+    await openMessages(tester);
+    for (final id in [1, 2]) {
+      await tapVisible(tester, Key('message-$id'));
+      expect(find.byKey(const Key('message-open')), findsNothing);
+      expect(find.text("You aren't in this competition any more."), findsOneWidget);
+      await pressBack(tester);
+      await tester.pumpAndSettle();
+    }
   });
 }

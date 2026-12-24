@@ -105,6 +105,7 @@ class AnswerOutbox {
   /// no; otherwise [statusOf] says whether it arrived or still waits.
   Future<Result<void>> handIn(SittingId sitting, {required int secondsLeft}) async {
     await _ready;
+    _handInRefused.remove(sitting); // from an earlier try
     if (!of(sitting).any((s) => s.isHandIn)) {
       await add(UnsentAnswer.handIn(sitting: sitting, secondsLeft: secondsLeft));
     }

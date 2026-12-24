@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:aos_student_app/domain/models/app_error.dart';
 import 'package:aos_student_app/utils/command.dart';
 import 'package:aos_student_app/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,7 @@ void main() {
   });
 
   test('a failure is kept as the error until cleared', () async {
-    final command = Command1<void, String>((name) async => Result.failure(Exception('no $name')));
+    final command = Command1<void, String>((name) async => Result.failure(Refused('no $name')));
     await command.execute('login');
     expect(command.failed, isTrue);
     expect(command.error.toString(), contains('no login'));

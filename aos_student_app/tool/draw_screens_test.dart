@@ -41,8 +41,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   setUpAll(_loadFonts);
-  // The design's phone size.
-  _drawAll('build/screens', const Size(390, 844), letters: 1);
+  _drawAll('build/screens', designPhone, letters: 1);
   _drawAll('build/screens/small', const Size(320, 568), letters: 2);
 }
 
@@ -282,8 +281,7 @@ Future<void> _exam(_Scene s) async {
   final exam = anu.examPapers[1] = FakePaper('State Open 2027', [
     for (var i = 0; i < 4; i++) (type: 'divide', numbers: [96, 8], answer: 12),
   ], secondsLeft: 50);
-  await press(tester, 'start-exam');
-  await tester.pump(const Duration(milliseconds: 500));
+  await startExam(tester);
   await press(tester, 'skip');
   await press(tester, 'skip');
   await press(tester, 'key-1');
@@ -315,9 +313,7 @@ Future<void> _exam(_Scene s) async {
   await s.draw('C-3-running');
   services.api.on(Call.answer).fault = Fault.offline;
   services.api.on(Call.handIn).fault = Fault.offline;
-  await press(tester, 'start-exam');
-  await tester.pump(const Duration(milliseconds: 500));
-  await settle(tester);
+  await startExam(tester);
   await press(tester, 'hand-in');
   await tester.tap(find.byKey(const Key('waiting-done')));
   await tester.pumpAndSettle();
@@ -385,10 +381,11 @@ Future<void> _tests(_Scene s) async {
   await press(tester, 'hand-in');
   await tester.pumpAndSettle();
   await s.draw('T-11');
-  anu.papers[1] = FakePaper('Weekly 15', [_longest], level: 8)..timeUp = true;
+  anu.papers[1] = FakePaper('Weekly 15', [_longest], level: 8);
   await s.reopen();
   await startTest(tester, 1);
   await s.draw('T-6');
+  anu.papers[1]!.runOut();
   await tester.pump(const Duration(seconds: 600));
   await tester.pumpAndSettle();
   await s.draw('T-10');

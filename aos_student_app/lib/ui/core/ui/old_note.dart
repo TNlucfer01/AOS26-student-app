@@ -43,7 +43,12 @@ class OldNote extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text([why, 'This is from ${formatAgo(at, phoneNow())}.', ?mayDiffer].join(' ')),
+              Text(
+                // The server's reason says enough by itself.
+                freshness is Shut
+                    ? why
+                    : [why, 'This is from ${formatAgo(at, phoneNow())}.', ?mayDiffer].join(' '),
+              ),
               if (freshness is LoadFailed)
                 TextButton(
                   key: const Key('load-retry'),

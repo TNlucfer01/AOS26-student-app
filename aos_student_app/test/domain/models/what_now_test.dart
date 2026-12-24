@@ -14,7 +14,7 @@ void main() {
     WhatNow now({bool running = false, bool offline = false, bool handIn = false}) =>
         whatNowForTest(
           TestToTake.fromJson({...fakeToTake(1, 'Weekly 15'), if (running) 'secondsLeft': 60}),
-          sitting: handIn ? const HandInWaits() : const AllSent(),
+          sitting: handIn ? const HandInWaits(noInternet: true) : const AllSent(),
           offline: offline,
         );
     expect(now(), WhatNow.start);
@@ -35,10 +35,10 @@ void main() {
     expect(now('coming'), WhatNow.notYet);
     expect(now('open'), WhatNow.start);
     expect(now('open', started: true), WhatNow.goOn);
-    expect(now('open', sitting: const HandInWaits()), WhatNow.handInWaits);
+    expect(now('open', sitting: const HandInWaits(noInternet: true)), WhatNow.handInWaits);
     expect(now('open', sitting: const AnswersWait(noInternet: true)), WhatNow.start);
     expect(now('handed_in'), WhatNow.handedIn);
-    expect(now('results_out', sitting: const HandInWaits()), WhatNow.resultsOut);
+    expect(now('results_out', sitting: const HandInWaits(noInternet: true)), WhatNow.resultsOut);
     expect(now('absent'), WhatNow.missed);
   });
 }

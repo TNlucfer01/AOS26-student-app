@@ -12,22 +12,20 @@ void main() {
     final storage = UnsentAnswersStorageService(FakeTextStore());
     final kept = [
       const UnsentAnswer(
-        studentId: 1,
-        testId: 9,
+        sitting: (studentId: 1, paperId: 9),
         questionId: 4,
         answer: 12.5,
         timeTakenMs: 800,
         secondsLeft: 90,
       ),
       const UnsentAnswer(
-        studentId: 1,
-        testId: 9,
+        sitting: (studentId: 1, paperId: 9),
         questionId: 5,
         answer: null,
         timeTakenMs: 300,
         secondsLeft: 80,
       ),
-      const UnsentAnswer.handIn(studentId: 1, testId: 9, secondsLeft: 70),
+      const UnsentAnswer.handIn(sitting: (studentId: 1, paperId: 9), secondsLeft: 70),
     ];
     await storage.write(SittingKind.test, kept);
     final read = await storage.read(SittingKind.test);

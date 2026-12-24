@@ -36,7 +36,7 @@ class RulesPage extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: _Fact('${test.questionCount}', 'questions')),
+                Expanded(child: _Fact('${test.questionCount}', 'sums')),
                 const SizedBox(width: AppSizes.space2),
                 Expanded(child: _Fact('${test.minutes}', 'minutes')),
                 if (test.endsAt case final endsAt?) ...[

@@ -30,7 +30,7 @@ void main() {
     await openTests(tester);
     expect(find.text('To take'), findsOneWidget);
     expect(find.text('Ends today'), findsOneWidget);
-    expect(find.textContaining('30 questions · 8 minutes · until '), findsOneWidget);
+    expect(find.textContaining('30 sums · 8 minutes · until '), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
     expect(find.text('46/50'), findsOneWidget);
     expect(find.text('30 Nov · ended'), findsOneWidget);

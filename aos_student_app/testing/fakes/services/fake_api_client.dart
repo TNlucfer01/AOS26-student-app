@@ -175,14 +175,19 @@ class FakeApiClient extends ApiClient {
         student.opened.add(id!);
         return _json(200, {'ok': true});
       case Call.competitions:
-        return _json(200, {'competitions': student.competitions});
+        return _json(200, {'competitions': _competitions(student)});
       case Call.tests:
         return _json(200, {
           'student': _student(student),
           'toTake': [
-            for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
+            for (final test in student.toTake)
+              if (!_handedIn(student, test)) {...test, ...?student.papers[test['id']]?.running},
           ],
-          'finished': student.finished,
+          'finished': [
+            for (final test in student.toTake)
+              if (_handedIn(student, test)) student.papers[test['id']]!.finished(test['id'] as int),
+            ...student.finished,
+          ],
           'levels': student.levels,
           'limited': student.loginPaused ? _limitedWords(student) : null,
         });
@@ -199,7 +204,24 @@ class FakeApiClient extends ApiClient {
     }
   }
 
-  /// The rules of a paper. An exam says it in other words, and gives no marks.
+  bool _handedIn(FakeStudent student, Map<String, dynamic> test) =>
+      student.papers[test['id']]?.handedIn ?? false;
+
+  /// The list follows the papers: an exam that was started or handed in.
+  List<Map<String, dynamic>> _competitions(FakeStudent student) => [
+    for (final exam in student.competitions)
+      switch (student.examPapers[exam['id']]) {
+        final paper? when paper.starts > 0 && exam['state'] == 'open' => {
+          ...exam,
+          'started': true,
+          if (paper.handedIn) ...{'state': 'handed_in', 'fullTime': false, 'secondsToChange': null},
+        },
+        _ => exam,
+      },
+  ];
+
+  /// The rules of a paper, as in assessment.attempt.js and
+  /// competition.attempt.js on the server. An exam says it in other words, and gives no marks.
   http.Response _sit(
     Call call,
     int id,
@@ -219,21 +241,29 @@ class FakeApiClient extends ApiClient {
     final holds = paper.phoneKey == body['phoneKey'];
     if (call == Call.start) {
       if (paper.handedIn) return over;
+      if (paper.ended && paper.starts == 0) {
+        return _jsonError(409, 'TEST_ENDED', 'This test has ended.');
+      }
       if (body['takeOver'] == false && !holds) return moved;
       paper.phoneKey = body['phoneKey'] as String;
       paper.starts += 1;
       return _json(200, paper.started(id));
     }
+    if (paper.starts == 0) {
+      return _jsonError(409, 'NOT_STARTED', 'Start the ${isExam ? 'exam' : 'test'} first.');
+    }
+    final secondsLeft = body['secondsLeft'] as int?;
+    final inTime = !isExam && paper.lateButInTime(secondsLeft);
     if (call == Call.answer) {
       if (!holds) return moved;
-      if (paper.handedIn) return over;
+      if (paper.handedIn && !inTime) return over;
       final question = isExam ? body['paperId'] as int : int.parse(sum!);
       final answer = body[isExam ? 'answerGiven' : 'answer'] as num?;
       final before = paper.answers[question];
       if (before != null && before != answer) {
         return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
       }
-      if (!isExam) paper.arrived.add((question, body['secondsLeft'] as int));
+      if (!isExam) paper.arrived.add((question, secondsLeft!));
       if (answer == null) {
         paper.skipped.add(question);
       } else {
@@ -242,10 +272,11 @@ class FakeApiClient extends ApiClient {
       return _json(200, {'ok': true});
     }
     if (!paper.handedIn && !holds) return moved;
-    if (holds) {
+    if (!paper.handedIn || (holds && inTime)) {
       paper
         ..handedIn = true
-        ..handedInAt = body['secondsLeft'] as int?;
+        ..handedInAt = secondsLeft
+        ..timeUp = secondsLeft == 0;
     }
     return _json(200, isExam ? {'ok': true, 'timeUp': paper.timeUp} : paper.marks(id));
   }

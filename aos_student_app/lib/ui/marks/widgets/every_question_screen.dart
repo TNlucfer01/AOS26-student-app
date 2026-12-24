@@ -127,7 +127,7 @@ class _Nothing extends StatelessWidget {
     padding: const EdgeInsets.all(AppSizes.space6),
     child: Text(
       viewModel.count(null) == 0
-          ? 'The questions of this test were not kept.' // sent before the server kept them
+          ? 'The sums of this test were not kept.' // sent before the server kept them
           : viewModel.only == QuestionResult.wrong
           ? 'Nothing wrong. Every sum you answered is right.'
           : 'Nothing skipped. You answered every sum.',

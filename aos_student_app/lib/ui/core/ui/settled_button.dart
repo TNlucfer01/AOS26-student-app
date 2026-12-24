@@ -11,6 +11,9 @@ import 'package:material_ui/material_ui.dart';
 class SettledButton extends StatefulWidget {
   const SettledButton({super.key, required this.builder});
 
+  /// How long it ignores taps.
+  static const settles = Duration(milliseconds: 400);
+
   /// Builds the button. Its onPressed goes through `settled`.
   final Widget Function(VoidCallback? Function(VoidCallback? onPressed) settled) builder;
 
@@ -19,7 +22,7 @@ class SettledButton extends StatefulWidget {
 }
 
 class _SettledButtonState extends State<SettledButton> {
-  final _justAppeared = Timer(const Duration(milliseconds: 400), () {});
+  final _justAppeared = Timer(SettledButton.settles, () {});
 
   @override
   void dispose() {

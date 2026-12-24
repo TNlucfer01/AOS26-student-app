@@ -181,7 +181,7 @@ class _BeforeTheExam extends StatelessWidget {
               const Divider(height: 1),
               FactRow(
                 Icons.assignment_outlined,
-                '${competition.questionCount} sums · $minutes minutes',
+                '${competition.questionCount} sum${competition.questionCount == 1 ? '' : 's'} · $minutes minutes',
                 'Your paper, for ${competition.levelName}',
               ),
             ],

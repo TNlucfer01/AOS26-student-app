@@ -230,8 +230,7 @@ void main() {
 
     // Back in the app with internet: it loaded again, so the note goes.
     services.api.offline = false;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.textContaining("You're offline"), findsNothing);
   });

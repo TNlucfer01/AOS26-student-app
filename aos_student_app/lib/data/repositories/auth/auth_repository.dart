@@ -5,12 +5,11 @@
 // server ends it when the student is archived or the academy's login is
 // paused, and then the app shows the login page with the server's words.
 
-import 'package:flutter/foundation.dart';
-
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_exception.dart';
 import '../../services/api/api_session.dart';
 import '../../services/external_link_service.dart';
 import '../../services/last_loaded_storage_service.dart';
@@ -30,7 +29,7 @@ enum AuthStatus {
   offline,
 }
 
-class AuthRepository extends ChangeNotifier {
+class AuthRepository extends QuietNotifier {
   AuthRepository({
     required ApiClient apiClient,
     required TokenStorageService tokenStorage,
@@ -62,10 +61,10 @@ class AuthRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  ApiException? _endedReason;
+  LoginEnded? _endedReason;
 
   /// Why the server ended the last login, or null after a normal Log out.
-  ApiException? get endedReason => _endedReason;
+  LoginEnded? get endedReason => _endedReason;
 
   /// Reads the saved token and asks the server who it is. Call once when the
   /// app opens, and from Try again.
@@ -90,7 +89,7 @@ class AuthRepository extends ChangeNotifier {
         _student = value;
         _set(AuthStatus.loggedIn);
       case Failure(:final error):
-        if (error is ApiException && error.endsLogin) {
+        if (error is LoginEnded) {
           await _forget(error);
         } else {
           // Keep the token: only the server may end the login.
@@ -99,7 +98,7 @@ class AuthRepository extends ChangeNotifier {
     }
   }
 
-  /// Fails with an ApiException the login page shows.
+  /// Fails with an AppError the login page shows.
   Future<Result<void>> login({required String rollNumber, required String password}) async {
     switch (await _api.login(rollNumber: rollNumber, password: password)) {
       case Ok(:final value):
@@ -123,7 +122,6 @@ class AuthRepository extends ChangeNotifier {
   /// must not find this login still open.
   Future<Result<void>> logout() async {
     await _tokens.clear();
-    // Before clearing the saved copy, so a late answer can't save it again.
     _session.token = null;
     await _lastLoaded.clear();
     _end();
@@ -132,11 +130,11 @@ class AuthRepository extends ChangeNotifier {
 
   /// The server refused the token while the app was in use. start() handles
   /// its own refusal.
-  void _handleSessionEnded(ApiException reason) {
+  void _handleSessionEnded(LoginEnded reason) {
     if (_status == AuthStatus.loggedIn) _forget(reason);
   }
 
-  Future<void> _forget(ApiException reason) async {
+  Future<void> _forget(LoginEnded reason) async {
     _session.token = null;
     try {
       await _tokens.clear();
@@ -147,7 +145,7 @@ class AuthRepository extends ChangeNotifier {
     _end(reason);
   }
 
-  void _end([ApiException? reason]) {
+  void _end([LoginEnded? reason]) {
     _session.token = null;
     _student = null;
     _endedReason = reason;

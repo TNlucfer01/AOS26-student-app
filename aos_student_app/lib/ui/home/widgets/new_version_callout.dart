@@ -3,9 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/callout.dart';
+import '../../core/ui/spoken_error.dart';
 import '../view_models/home_viewmodel.dart';
 
 class NewVersionCallout extends StatelessWidget {
@@ -39,7 +40,7 @@ class NewVersionCallout extends StatelessWidget {
               ),
               if (viewModel.download.errorMessage case final error?) ...[
                 const SizedBox(height: AppSizes.space2),
-                Semantics(liveRegion: true, child: Text(error, style: AppText.error)),
+                SpokenError(error),
               ],
             ],
           ),

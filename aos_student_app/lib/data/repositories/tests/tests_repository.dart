@@ -4,11 +4,10 @@
 import 'dart:async';
 
 import '../../../domain/models/freshness.dart';
-import '../../../domain/models/handed_in.dart';
-import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_review.dart';
-import '../../../domain/models/unsent_answer.dart';
+import '../../../domain/models/what_now.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/last_loaded_storage_service.dart';
@@ -16,20 +15,23 @@ import '../auth/auth_repository.dart';
 import '../loaded_list.dart';
 import '../sittings/sitting_repository.dart';
 
-class TestsRepository extends SittingRepository {
+class TestsRepository extends QuietNotifier {
   TestsRepository({
-    required super.apiClient,
+    required ApiClient apiClient,
     required LastLoadedStorageService lastLoaded,
-    required super.unsentAnswers,
-    required super.phoneKey,
-    required super.auth,
+    required this._auth,
+    required this.sittings,
   }) : _api = apiClient,
-       _storage = lastLoaded,
-       _auth = auth;
+       _storage = lastLoaded {
+    sittings.onListChanged = reload;
+  }
 
   final ApiClient _api;
   final LastLoadedStorageService _storage;
   final AuthRepository _auth;
+
+  /// Taking one of them. It ends with this list.
+  final SittingRepository sittings;
 
   late final LoadedList<StudentTests> _list = LoadedList(
     session: _api.session,
@@ -39,7 +41,7 @@ class TestsRepository extends SittingRepository {
       null => null,
     },
     fetch: () async {
-      await sendUnsent(); // first, so the list counts them
+      await sittings.sendUnsent(); // first, so the list counts them
       return _api.getTests();
     },
     onAnswer: (answer) {
@@ -58,6 +60,9 @@ class TestsRepository extends SittingRepository {
   /// When [tests] came from the server.
   DateTime? get loadedAt => _list.loadedAt;
 
+  WhatNow whatNow(TestToTake test) =>
+      whatNowForTest(test, sitting: sittings.statusOf(test.id), offline: freshness is Offline);
+
   Freshness get freshness => _list.freshness;
 
   /// The server has been asked and hasn't answered yet.
@@ -65,38 +70,7 @@ class TestsRepository extends SittingRepository {
 
   Future<Result<void>> load() => _list.load();
 
-  @override
   Future<void> reload() => _list.reload();
-
-  @override
-  SittingKind get kind => SittingKind.test;
-
-  @override
-  Future<Result<RunningTest>> sendStart(
-    int id, {
-    required String phoneKey,
-    required bool takeOver,
-  }) => _api.startTest(id, phoneKey: phoneKey, takeOver: takeOver);
-
-  @override
-  Future<Result<void>> sendAnswer(UnsentAnswer step, String phoneKey) => _api.saveAnswer(
-    phoneKey: phoneKey,
-    testId: step.testId,
-    questionId: step.questionId!,
-    answer: step.answer,
-    timeTakenMs: step.timeTakenMs,
-    secondsLeft: step.secondsLeft,
-  );
-
-  @override
-  Future<Result<HandedIn>> sendHandIn(
-    int id, {
-    required String phoneKey,
-    required int secondsLeft,
-  }) async => switch (await _api.handIn(id, phoneKey: phoneKey, secondsLeft: secondsLeft)) {
-    Ok(:final value) => Result.ok(HandedIn(timeUp: value.timeUp, marks: value)),
-    Failure(:final error) => Result.failure(error),
-  };
 
   /// A handed-in test, question by question. Asked again each time, because
   /// the right answers come later.
@@ -105,6 +79,7 @@ class TestsRepository extends SittingRepository {
   @override
   void dispose() {
     _list.close();
+    sittings.dispose();
     super.dispose();
   }
 }

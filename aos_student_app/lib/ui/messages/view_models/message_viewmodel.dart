@@ -25,6 +25,7 @@ class MessageViewModel extends ChangeNotifier {
        _tests = testsRepository {
     _messages.addListener(notifyListeners);
     _tests.addListener(notifyListeners);
+    _tests.sittings.addListener(notifyListeners);
     load = Command0<void>(_load)..execute();
   }
 
@@ -46,7 +47,7 @@ class MessageViewModel extends ChangeNotifier {
     }
     if (!_aboutTest) return null;
     if (_toTake case final test?) {
-      return switch (_whatNow(test)) {
+      return switch (_tests.whatNow(test)) {
         WhatNow.start => MessageLink.openTest,
         WhatNow.goOn => MessageLink.continueTest,
         _ => null,
@@ -59,7 +60,7 @@ class MessageViewModel extends ChangeNotifier {
   /// Why a message about a test has no button, or null.
   String? get noLinkReason {
     if (!_aboutTest || link != null) return null;
-    if (_toTake case final test? when _whatNow(test) == WhatNow.handInWaits) {
+    if (_toTake case final test? when _tests.whatNow(test) == WhatNow.handInWaits) {
       return 'Handed in. Your answers are sent when the internet is back.';
     }
     if (_finished != null) return 'This test has ended.';
@@ -76,15 +77,8 @@ class MessageViewModel extends ChangeNotifier {
   /// Back from the test: how far it is may have changed.
   Future<void> reloadTests() => _tests.reload();
 
-  WhatNow _whatNow(TestToTake test) => whatNowForTest(
-    test,
-    handInWaits: _tests.handInWaits(test.id),
-    offline: _tests.freshness is Offline,
-  );
-
-  TestToTake? get _toTake => _tests.tests?.toTake.where((t) => t.id == message?.testId).firstOrNull;
-  FinishedTest? get _finished =>
-      _tests.tests?.finished.where((t) => t.id == message?.testId).firstOrNull;
+  TestToTake? get _toTake => _tests.tests?.toTakeWith(message?.testId);
+  FinishedTest? get _finished => _tests.tests?.finishedWith(message?.testId);
 
   Future<Result<void>> _load() async {
     await null; // the page is still being built, so nothing may change yet
@@ -102,6 +96,7 @@ class MessageViewModel extends ChangeNotifier {
   void dispose() {
     _messages.removeListener(notifyListeners);
     _tests.removeListener(notifyListeners);
+    _tests.sittings.removeListener(notifyListeners);
     load.dispose();
     super.dispose();
   }

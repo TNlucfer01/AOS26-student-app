@@ -1,26 +1,28 @@
-// AOS26: what a running test and a running exam share: start, answers that wait
-// on the phone, which phone holds it, and handing in. TestsRepository and
-// CompetitionsRepository each add their own calls to the server. "Test" in the
-// names here is either of them.
+// AOS26: sitting a test or an exam: start, answers that wait on the phone, which
+// phone holds it, and handing in. The lists of tests and of Competitions each
+// have one of these, with their own SittingServer. "Test" in the names here is
+// either of them.
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
+import '../../../domain/models/sitting_status.dart';
 import '../../../domain/models/unsent_answer.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
-import '../../services/api/api_exception.dart';
 import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
 import '../auth/auth_repository.dart';
 import 'answer_outbox.dart';
+import 'sitting_server.dart';
 
-abstract class SittingRepository extends ChangeNotifier {
+class SittingRepository extends QuietNotifier {
   SittingRepository({
     required ApiClient apiClient,
+    required this._server,
     required UnsentAnswersStorageService unsentAnswers,
     required this._phoneKey,
     required this._auth,
@@ -29,83 +31,61 @@ abstract class SittingRepository extends ChangeNotifier {
       apiClient: apiClient,
       kind: kind,
       sendOne: (step, phoneKey) async {
-        if (!step.isHandIn) return sendAnswer(step, phoneKey);
-        final result = await sendHandIn(
+        if (!step.isHandIn) return _server.answer(step, phoneKey: phoneKey);
+        final result = await _server.handIn(
           step.testId,
           phoneKey: phoneKey,
           secondsLeft: step.secondsLeft,
         );
-        if (result is Ok) unawaited(reload());
+        if (result is Ok) onListChanged();
         return result;
       },
       storage: unsentAnswers,
       phoneKey: _phoneKey,
-      studentId: () => studentId,
+      studentId: () => _auth.student?.id,
       onChanged: notifyListeners,
     );
   }
 
+  final SittingServer _server;
   final PhoneKeyStorageService _phoneKey;
   final AuthRepository _auth;
   late final AnswerOutbox _outbox;
 
-  SittingKind get kind;
+  SittingKind get kind => _server.kind;
 
-  /// The logged-in student, or null when it isn't known.
-  int? get studentId => _auth.student?.id;
+  /// Set by the list this belongs to: a start or a hand-in changed it on the
+  /// server.
+  void Function() onListChanged = () {};
 
-  @protected
-  Future<Result<RunningTest>> sendStart(int id, {required String phoneKey, required bool takeOver});
+  SittingStatus statusOf(int testId) => _outbox.statusOf(testId);
 
-  @protected
-  Future<Result<void>> sendAnswer(UnsentAnswer step, String phoneKey);
-
-  @protected
-  Future<Result<HandedIn>> sendHandIn(int id, {required String phoneKey, required int secondsLeft});
-
-  /// Loads the list again after something changed.
-  Future<void> reload();
-
-  @protected
+  /// Sends what waits on the phone, as far as it can.
   Future<void> sendUnsent() => _outbox.send();
 
-  /// Answers wait on this phone because there is no internet.
-  bool get noInternetForAnswers => _outbox.stuck;
+  /// Pages that sit a test say here whether its time runs.
+  final Set<bool Function()> _pages = {};
+  void pageOpened(bool Function() running) => _pages.add(running);
+  void pageClosed(bool Function() running) => _pages.remove(running);
 
-  bool hasUnsent(int testId) => _outbox.of(testId).isNotEmpty;
+  /// The student is on a sum now.
+  bool get answering => _pages.any((running) => running());
 
-  /// Hand in was pressed without internet and is still waiting.
-  bool handInWaits(int testId) => _outbox.of(testId).any((s) => s.isHandIn);
-
-  /// The server refused an answer: the test was handed in elsewhere.
-  bool wasHandedInElsewhere(int testId) => _outbox.wasRefused(testId);
-
-  /// The test was opened on another phone, which holds it now (SD-11). Until
-  /// it is opened here again.
-  bool onOtherPhone(int testId) => _outbox.hasMoved(testId);
-
-  /// It moved while this phone still had answers of it: those are lost.
-  bool lostAnswers(int testId) => _outbox.lostAnswers(testId);
-
-  static const _moved = ApiException(
-    status: 409,
-    code: ApiErrorCodes.testMoved,
-    message: 'This test moved to another phone.',
-  );
+  bool _hasUnsent(int testId) => _outbox.of(testId).isNotEmpty;
 
   /// Starts a test, or opens it again with the answers so far, those waiting
   /// on this phone too. Home then says Continue, also when the app is opened
   /// again without internet. This phone then holds the test. Without
   /// [takeOver] it only asks again for a test it holds already.
   Future<Result<RunningTest>> start(int testId, {required bool takeOver}) async {
-    if (hasUnsent(testId)) {
+    if (_hasUnsent(testId)) {
       await _outbox.send();
       // The student hears about the lost answers before the test moves back.
-      if (onOtherPhone(testId)) return const Result.failure(_moved);
+      if (statusOf(testId) is OnOtherPhone) return const Result.failure(TestMoved());
     }
     // Answers still waiting: ask first if the test is still on this phone.
-    final takesOver = takeOver && !hasUnsent(testId);
-    final result = await sendStart(testId, phoneKey: await _phoneKey.key, takeOver: takesOver);
+    final takesOver = takeOver && !_hasUnsent(testId);
+    final result = await _server.start(testId, phoneKey: await _phoneKey.key, takeOver: takesOver);
     if (result is! Ok<RunningTest>) {
       _noteMoved(testId, result);
       return result;
@@ -114,7 +94,7 @@ abstract class SittingRepository extends ChangeNotifier {
       _outbox.movedBack(testId);
       _timesOpened[testId] = (_timesOpened[testId] ?? 0) + 1;
     }
-    unawaited(reload());
+    onListChanged();
     return Result.ok(result.value.withUnsent(_outbox.of(testId)));
   }
 
@@ -123,7 +103,7 @@ abstract class SittingRepository extends ChangeNotifier {
   final Map<int, int> _timesOpened = {};
 
   void _noteMoved(int testId, Result<Object?> result) {
-    if (result case Failure(error: ApiException(code: ApiErrorCodes.testMoved))) {
+    if (result case Failure(error: TestMoved())) {
       unawaited(_outbox.dropMoved(testId));
       notifyListeners();
     }
@@ -138,7 +118,7 @@ abstract class SittingRepository extends ChangeNotifier {
     required int timeTakenMs,
     required int secondsLeft,
   }) async {
-    final studentId = this.studentId;
+    final studentId = _auth.student?.id;
     if (studentId == null) return; // logged out just now
     await _outbox.add(
       UnsentAnswer(
@@ -153,25 +133,25 @@ abstract class SittingRepository extends ChangeNotifier {
     unawaited(_outbox.send());
   }
 
-  /// Hands it in, after its answers. The lists then load again. Without internet the hand-in waits on the phone, and
-  /// this gives null: ask again when [hasUnsent] is false.
+  /// Hands it in, after its answers. Without internet the hand-in waits on the
+  /// phone, and this gives null: ask again when [statusOf] says it was sent.
   Future<Result<HandedIn?>> handIn(int testId, {required int secondsLeft}) async {
-    final unsent = hasUnsent(testId);
+    final unsent = _hasUnsent(testId);
     await _outbox.send();
-    if (unsent && onOtherPhone(testId)) return const Result.failure(_moved);
-    if (!hasUnsent(testId)) {
+    if (unsent && statusOf(testId) is OnOtherPhone) return const Result.failure(TestMoved());
+    if (!_hasUnsent(testId)) {
       final opened = _timesOpened[testId];
-      final result = await sendHandIn(
+      final result = await _server.handIn(
         testId,
         phoneKey: await _phoneKey.key,
         secondsLeft: secondsLeft,
       );
       _noteMoved(testId, result);
-      if (result is Ok) unawaited(reload());
-      if (result is! Failure<HandedIn> || !_isOffline(result.error)) return result;
+      if (result is Ok) onListChanged();
+      if (result is! Failure<HandedIn> || result.error is! NoInternet) return result;
       if (_timesOpened[testId] != opened) return result;
     }
-    if (studentId case final id? when !handInWaits(testId)) {
+    if (_auth.student?.id case final id? when statusOf(testId) is! HandInWaits) {
       await _outbox.add(
         UnsentAnswer.handIn(studentId: id, testId: testId, secondsLeft: secondsLeft),
       );
@@ -181,20 +161,8 @@ abstract class SittingRepository extends ChangeNotifier {
     return const Result.ok(null);
   }
 
-  static bool _isOffline(Exception error) =>
-      error is ApiException && error.code == ApiErrorCodes.offline;
-
-  bool _disposed = false;
-
-  /// A call may still be on its way when the app closes.
-  @override
-  void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
-  }
-
   @override
   void dispose() {
-    _disposed = true;
     _outbox.close();
     super.dispose();
   }

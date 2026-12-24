@@ -90,8 +90,7 @@ void main() {
   testWidgets('the right answers come without leaving the page', (tester) async {
     await openQuestions(tester);
     paper.answersOpen = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(inRow(2, find.text('Answer 238')), findsOneWidget);
 

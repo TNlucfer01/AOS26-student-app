@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,8 +33,7 @@ void main() {
   int? alertsHere() => services.api.phones[services.alerts.live];
 
   Future<void> comeBack(WidgetTester tester) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
   }
 
@@ -153,7 +153,7 @@ void main() {
   ) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    services.lastLoaded.text = null;
+    services.store.texts.remove(LastLoadedStorageService.name);
     services.api.offline = true;
     services.alerts.openedBy = 2;
     await reopenStudentApp(tester, services);

@@ -8,6 +8,7 @@ import 'config/dependencies.dart';
 import 'config/environment.dart';
 import 'data/repositories/alerts/alerts_repository.dart';
 import 'data/repositories/auth/auth_repository.dart';
+import 'data/repositories/sittings/dont_disturb.dart';
 import 'routing/router.dart';
 import 'routing/routes.dart';
 import 'ui/core/themes/app_theme.dart';
@@ -71,15 +72,8 @@ class _StudentAppState extends State<StudentApp> {
     if (navigator == null || _auth.status != AuthStatus.loggedIn) return;
     final messageId = _alerts.takePressed();
     if (messageId == null) return;
-    Route<dynamic>? top;
-    navigator.popUntil((route) {
-      top = route;
-      return true; // only looks, closes nothing
-    });
     // Never over a running test or exam: the message waits at the bell.
-    final name = top?.settings.name;
-    final inTest = Routes.takeTestIdIn(name) != null || Routes.sitExamIdIn(name) != null;
-    if (inTest && top?.popDisposition == RoutePopDisposition.doNotPop) return;
+    if (context.read<DontDisturb>().answering) return;
     navigator.pushNamed(Routes.message(messageId));
   }
 

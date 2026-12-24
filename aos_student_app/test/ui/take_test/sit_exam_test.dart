@@ -1,6 +1,8 @@
 // AOS26: sitting an exam (C-3 to C-5, S-9, S-10, ticket #24), the whole app on
 // the fake server. What it shares with a test is in take_test_screen_test.dart.
 
+import 'package:aos_student_app/data/services/unsent_answers_storage_service.dart';
+import 'package:aos_student_app/domain/models/running_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,7 +127,10 @@ void main() {
     await settle(tester);
     expect(find.text('Every answer that reached us in time counts.'), findsOneWidget);
     expect(paper.answers, {1: 72});
-    expect(services.unsent.texts.values, everyElement(anyOf(isNull, '[]')));
+    expect([
+      for (final kind in SittingKind.values)
+        services.store.texts[UnsentAnswersStorageService.nameOf(kind)],
+    ], everyElement(anyOf(isNull, '[]')));
     await press(tester, 'see-marks');
     expect(find.text('Exam handed in'), findsOneWidget);
   });

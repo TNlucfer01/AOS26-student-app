@@ -5,75 +5,63 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-
 import '../../../data/repositories/competitions/competitions_repository.dart';
 import '../../../data/repositories/sittings/sitting_repository.dart';
 import '../../../data/repositories/tests/tests_repository.dart';
-import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/handed_in.dart';
+import '../../../domain/models/sitting_status.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../utils/command.dart';
+import '../../../utils/countdown.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import 'sitting.dart';
 import 'sitting_rules.dart';
 import 'typed_answer.dart';
 
-class TakeTestViewModel extends ChangeNotifier {
-  TakeTestViewModel({
-    required TestsRepository testsRepository,
-    required int testId,
-    DateTime Function() now = DateTime.now,
-  }) : this._(
-         testsRepository,
-         testId,
-         now,
-         test: testsRepository.tests?.toTake.where((t) => t.id == testId).firstOrNull,
-         studentName: testsRepository.tests?.student.shortName ?? '',
-       );
+class TakeTestViewModel extends QuietNotifier {
+  TakeTestViewModel({required TestsRepository testsRepository, required int testId})
+    : this._(
+        testsRepository.sittings,
+        testId,
+        test: testsRepository.tests?.toTakeWith(testId),
+        studentName: testsRepository.tests?.student.shortName ?? '',
+      );
 
   TakeTestViewModel.exam({
     required CompetitionsRepository competitionsRepository,
     required int competitionId,
   }) : this._(
-         competitionsRepository,
+         competitionsRepository.sittings,
          competitionId,
-         DateTime.now,
-         examName: competitionsRepository.competitions
-             ?.where((c) => c.id == competitionId)
-             .firstOrNull
-             ?.name,
+         examName: competitionsRepository.find(competitionId)?.name,
        );
 
   TakeTestViewModel._(
     this._repository,
-    this.testId,
-    this._now, {
+    this.testId, {
     this.test,
     this._examName,
     this.studentName = '',
   }) {
     start = Command0<void>(_start);
     save = Command0<void>(_save);
-    handIn = Command0<void>(
-      () async => _justMoved && step == TakeTestStep.last ? const Result.ok(null) : _handIn(),
-    );
+    handIn = Command0<void>(_handIn);
     seeMarks = Command0<void>(_seeMarks);
     _repository.addListener(_onRepository);
-    // Start test may be where the button that opened this page was.
-    continuing ? start.execute() : _markMoved();
+    _repository.pageOpened(_isRunning);
+    if (continuing) start.execute();
   }
 
   final SittingRepository _repository;
+  bool _isRunning() => running;
 
   late final SittingRules rules = SittingRules.of(_repository.kind);
 
   final String? _examName;
   String get title => test?.name ?? _examName ?? rules.title;
-
-  /// The phone's clock; tests pass their own.
-  final DateTime Function() _now;
 
   /// The test, or the exam's Competition.
   final int testId;
@@ -101,9 +89,8 @@ class TakeTestViewModel extends ChangeNotifier {
   /// It opens without the rules: it was running already, or it is an exam.
   bool get continuing => !rules.rulesFirst || (test?.running ?? false);
 
-  Timer? _timer;
-  int _secondsLeft = 0;
-  int get secondsLeft => _secondsLeft;
+  Countdown? _countdown;
+  int get secondsLeft => _countdown?.secondsLeft ?? 0;
 
   /// Time is up, and the server hasn't answered the hand-in yet.
   bool get handingIn => _handedIn == null && (save.running || handIn.running);
@@ -114,30 +101,42 @@ class TakeTestViewModel extends ChangeNotifier {
   TestMarks? get marks => _handedIn?.marks;
 
   /// Answers can't be sent right now; they are safe on this phone (T-7).
-  bool get noInternet => _repository.noInternetForAnswers;
+  bool get noInternet => switch (_status) {
+    AnswersWait(:final noInternet) => noInternet,
+    _ => false,
+  };
+
+  SittingStatus get _status => _repository.statusOf(testId);
 
   /// Handed in, but it waits on this phone for the internet.
-  bool get handInWaits => _handedIn == null && _repository.handInWaits(testId);
+  bool get handInWaits => _handedIn == null && _status is HandInWaits;
 
   /// It moved to another phone before this one had sent all its answers.
-  bool get lostAnswers => _repository.lostAnswers(testId);
+  bool get lostAnswers => switch (_status) {
+    OnOtherPhone(:final lostAnswers) => lostAnswers,
+    _ => false,
+  };
 
   void _onRepository() {
-    if (step != TakeTestStep.marks && _repository.onOtherPhone(testId)) {
+    if (step != TakeTestStep.marks && _status is OnOtherPhone) {
       if (step != TakeTestStep.otherPhone) {
         // It can move back, so forget what was answered here: the server knows
         // what counts (SD-11).
-        _timer?.cancel();
+        _countdown?.stop();
         _waited = false;
         _sitting = Sitting(TakeTestStep.otherPhone);
-        _markMoved();
       }
       return notifyListeners();
     }
     // The server handed it in: show the marks.
-    final ended = running && _repository.wasHandedInElsewhere(testId);
+    final ended = running && _status is HandedInElsewhere;
     // The hand-in that waited has arrived.
-    final sent = _waited && !_repository.hasUnsent(testId);
+    final sent =
+        _waited &&
+        switch (_status) {
+          HandInWaits() || AnswersWait() || NotReadYet() => false,
+          AllSent() || HandedInElsewhere() || OnOtherPhone() => true,
+        };
     if ((ended || sent) && !handIn.running) {
       _waited = false;
       unawaited(handIn.execute());
@@ -160,31 +159,15 @@ class TakeTestViewModel extends ChangeNotifier {
     _change(() => _sitting.type(next));
   }
 
-  /// Runs [change] on the sitting. When another page or sum shows after it, a
-  /// double tap must not reach that one's button.
+  /// Runs [change] on the sitting and draws it.
   void _change(void Function() change) {
-    final before = (step, _sitting.questionNumber);
     change();
-    if (before != (step, _sitting.questionNumber)) _markMoved();
     notifyListeners();
-  }
-
-  /// The page (not the test) changed a moment ago. The second tap of a double tap would land
-  /// on the new page's button, which can be Skip or Hand in: it does nothing.
-  bool get _justMoved => _moved?.isActive ?? false;
-  Timer? _moved;
-
-  void _markMoved() {
-    _moved?.cancel();
-    _moved = Timer(const Duration(milliseconds: 400), () {});
   }
 
   Future<Result<void>> _start() async {
     final from = step;
-    if (from == TakeTestStep.rules && !continuing && _justMoved) return const Result.ok(null);
-    if (from == TakeTestStep.otherPhone) {
-      if (_justMoved) return const Result.ok(null);
-    } else if (_repository.onOtherPhone(testId)) {
+    if (from != TakeTestStep.otherPhone && _status is OnOtherPhone) {
       // Found out while no test was open: tell it first.
       _onRepository();
       return const Result.ok(null);
@@ -192,17 +175,22 @@ class TakeTestViewModel extends ChangeNotifier {
     final waited = Stopwatch()..start();
     // A phone that only woke up must not take the test back.
     final result = await _repository.start(testId, takeOver: !running);
-    if (_disposed || (step != from && step.index > TakeTestStep.last.index)) {
+    if (closed || (step != from && step.index > TakeTestStep.last.index)) {
       return const Result.ok(null);
     }
     switch (result) {
       case Ok(:final value):
         // The test's time also ran while the answer was on its way.
-        _startTimer(max(0, value.secondsLeft - waited.elapsed.inSeconds));
+        _countdown?.stop();
+        _countdown = Countdown(
+          max(0, value.secondsLeft - waited.elapsed.inSeconds),
+          onTick: notifyListeners,
+          onEnd: _timeUp,
+        );
         _change(() => _sitting.open(value));
         return const Result.ok(null);
       case Failure(:final error):
-        return _isHandedIn(error) ? _handIn() : Result.failure(error);
+        return error is TestOver ? _handIn() : Result.failure(error);
     }
   }
 
@@ -228,28 +216,7 @@ class TakeTestViewModel extends ChangeNotifier {
     _change(_sitting.leaveSkipped);
   }
 
-  void _startTimer(int seconds) {
-    _timer?.cancel();
-    _secondsLeft = seconds;
-    final startedAt = _now();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _countDown());
-    // The timer stops while the phone sleeps and the phone's clock doesn't, so
-    // the one that says more counts. Sleeping must not give extra time.
-    _elapsed = () => max(_timer!.tick, _now().difference(startedAt).inSeconds);
-    _timerStart = seconds;
-  }
-
-  int _timerStart = 0;
-  int Function() _elapsed = () => 0;
-
-  void _countDown() {
-    _secondsLeft = max(0, _timerStart - _elapsed());
-    if (_secondsLeft == 0) _timeUp();
-    notifyListeners();
-  }
-
   void _timeUp() {
-    _timer?.cancel();
     _sitting.step = TakeTestStep.timeUp;
     // The answer on its way goes first; _save() then hands in.
     if (!save.running) handIn.execute();
@@ -258,9 +225,8 @@ class TakeTestViewModel extends ChangeNotifier {
   Future<Result<void>> _save() async {
     final questionId = _sitting.question.id;
     final answer = _sitting.typed.value;
-    if (answer == null && _justMoved) return const Result.ok(null);
     // The phone may have just woken up, after the time ran out.
-    _countDown();
+    _countdown?.check();
     if (step == TakeTestStep.timeUp) {
       unawaited(handIn.execute());
       return const Result.ok(null);
@@ -270,9 +236,9 @@ class TakeTestViewModel extends ChangeNotifier {
       questionId: questionId,
       answer: answer,
       timeTakenMs: _sitting.timeOnQuestion,
-      secondsLeft: _secondsLeft,
+      secondsLeft: secondsLeft,
     );
-    if (_disposed) return const Result.ok(null);
+    if (closed) return const Result.ok(null);
     if (step == TakeTestStep.timeUp) unawaited(handIn.execute());
     if (step != TakeTestStep.question) return const Result.ok(null);
     _change(() => _sitting.saved(questionId, skipped: answer == null));
@@ -282,14 +248,14 @@ class TakeTestViewModel extends ChangeNotifier {
   /// Also right when the server has already done it: it only sends the marks.
   Future<Result<void>> _handIn() async {
     final from = step;
-    final result = await _repository.handIn(testId, secondsLeft: _secondsLeft);
-    if (_disposed || (step == TakeTestStep.otherPhone && from != step)) {
+    final result = await _repository.handIn(testId, secondsLeft: secondsLeft);
+    if (closed || (step == TakeTestStep.otherPhone && from != step)) {
       return const Result.ok(null);
     }
     switch (result) {
       case Ok(:final value):
         // An exam that waits can still come too late: the timer tells.
-        if (value != null || rules.lateAnswersCount) _timer?.cancel();
+        if (value != null || rules.lateAnswersCount) _countdown?.stop();
         if (value == null) {
           _waited = true;
           if (step != TakeTestStep.timeUp) _sitting.step = TakeTestStep.waiting;
@@ -312,22 +278,17 @@ class TakeTestViewModel extends ChangeNotifier {
     if (_handedIn == null) {
       if (await _handIn() case Failure(:final error)) return Result.failure(error);
     }
-    if (_disposed || _handedIn == null) return const Result.ok(null);
+    if (closed || _handedIn == null) return const Result.ok(null);
     _sitting.step = TakeTestStep.marks;
     notifyListeners();
     return const Result.ok(null);
   }
 
-  static bool _isHandedIn(Exception error) => error is ApiException && error.isHandedIn;
-
-  bool _disposed = false;
-
   @override
   void dispose() {
-    _disposed = true;
     _repository.removeListener(_onRepository);
-    _timer?.cancel();
-    _moved?.cancel();
+    _repository.pageClosed(_isRunning);
+    _countdown?.stop();
     start.dispose();
     save.dispose();
     handIn.dispose();

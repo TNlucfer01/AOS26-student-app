@@ -194,11 +194,7 @@ void main() {
   });
 
   testWidgets('12 Skipped sums fit a small phone, in the panel and at the end', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     givePaper([for (var i = 0; i < 13; i++) _add]);
     await start(tester);
     for (var i = 0; i < 12; i++) {
@@ -284,8 +280,7 @@ void main() {
     await start(tester);
     await tester.tap(find.byKey(const Key('key-7')));
     paper.secondsLeft = 300;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await settle(tester);
     expect(find.text('5:00'), findsOneWidget);
     // What was typed is still there.
@@ -475,8 +470,7 @@ void main() {
   void openOnOtherPhone(FakePaper paper) => paper.phoneKey = 'other phone';
 
   void wakeUp(WidgetTester tester) {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
   }
 
   const movedTitle = 'Your test moved to another phone';
@@ -643,11 +637,7 @@ void main() {
   });
 
   testWidgets('Level 8: the point key, and the longest sum fits a small phone', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     final paper = givePaper([_longest], level: 8);
     await start(tester);
     expect(find.text('−12.25'), findsOneWidget);
@@ -659,11 +649,7 @@ void main() {
   });
 
   testWidgets('no internet on a small phone: the longest sum still fits', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    useSmallPhone(tester);
     givePaper([_add, _longest], level: 8);
     await start(tester);
     services.api.offline = true;
@@ -681,8 +667,7 @@ void main() {
     await start(tester);
     anu.loginPaused = true;
     await answerSum(tester, '72');
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await settle(tester);
     await answerSum(tester, '238');
     anu.toTake = [fakeToTake(10, 'Weekly 16')];
@@ -703,8 +688,7 @@ void main() {
     givePaper([_add]);
     await start(tester);
     anu.archived = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
   });

@@ -3,11 +3,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
+import '../../core/ui/circle_icon.dart';
+import '../../core/ui/settled_button.dart';
 import '../view_models/take_test_viewmodel.dart';
-import '../../core/ui/page_with_button.dart';
+import 'outcome_page.dart';
 
 class OtherPhonePage extends StatelessWidget {
   const OtherPhonePage({super.key, required this.viewModel});
@@ -15,8 +17,7 @@ class OtherPhonePage extends StatelessWidget {
   final TakeTestViewModel viewModel;
 
   @override
-  Widget build(BuildContext context) => PageWithButton(
-    centered: true,
+  Widget build(BuildContext context) => OutcomePage(
     error: viewModel.start.errorMessage,
     button: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -27,36 +28,23 @@ class OtherPhonePage extends StatelessWidget {
           child: const Text('Done'),
         ),
         const SizedBox(height: AppSizes.space3),
-        OutlinedButton(
-          key: const Key('continue-here'),
-          onPressed: viewModel.start.running ? null : viewModel.start.execute,
-          child: BusyLabel(busy: viewModel.start.running, label: 'Continue here'),
+        SettledButton(
+          builder: (settled) => OutlinedButton(
+            key: const Key('continue-here'),
+            onPressed: settled(viewModel.start.running ? null : viewModel.start.execute),
+            child: BusyLabel(busy: viewModel.start.running, label: 'Continue here'),
+          ),
         ),
       ],
     ),
-    children: [
-      const CircleIcon(
-        Icons.smartphone,
-        background: AppColors.bgAccentMuted,
-        colour: AppColors.textAccentStrong,
-      ),
-      const SizedBox(height: AppSizes.space5),
-      Semantics(
-        liveRegion: true,
-        child: Text(
-          'Your ${viewModel.rules.noun} moved to another phone',
-          style: AppText.title,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      const SizedBox(height: AppSizes.space3),
-      Text(
-        viewModel.lostAnswers
-            ? "Answers that this phone hadn't sent are lost. The others are saved."
-            : 'It was opened there last. Your answers are saved.',
-        style: AppText.body.copyWith(color: AppColors.textSecondary),
-        textAlign: TextAlign.center,
-      ),
-    ],
+    icon: const CircleIcon(
+      Icons.smartphone,
+      background: AppColors.bgAccentMuted,
+      colour: AppColors.textAccentStrong,
+    ),
+    headline: 'Your ${viewModel.rules.noun} moved to another phone',
+    words: viewModel.lostAnswers
+        ? "Answers that this phone hadn't sent are lost. The others are saved."
+        : 'It was opened there last. Your answers are saved.',
   );
 }

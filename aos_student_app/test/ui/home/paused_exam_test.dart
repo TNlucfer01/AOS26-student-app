@@ -101,8 +101,7 @@ void main() {
     anu
       ..loginPaused = true
       ..examToday = 9;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    sleepAndWake(tester);
     await tester.pumpAndSettle();
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
     expect(find.text(_only), findsOneWidget);

@@ -1,28 +1,27 @@
-// AOS26: the student's Competitions, for the Competitions tab and Home, and the
-// exam they sit. All read this one copy. It asks again by itself when a Slot opens or closes, by
+// AOS26: the student's Competitions, for the Competitions tab and Home. All read this one copy. It asks again by itself when a Slot opens or closes, by
 // the server's clock, so a wrong clock on the phone changes nothing.
 
 import 'dart:async';
 
 import '../../../domain/models/freshness.dart';
-import '../../../domain/models/handed_in.dart';
-import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student_competition.dart';
-import '../../../domain/models/unsent_answer.dart';
+import '../../../domain/models/what_now.dart';
+import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../loaded_list.dart';
 import '../sittings/sitting_repository.dart';
 
-class CompetitionsRepository extends SittingRepository {
-  CompetitionsRepository({
-    required super.apiClient,
-    required super.unsentAnswers,
-    required super.phoneKey,
-    required super.auth,
-  }) : _api = apiClient;
+class CompetitionsRepository extends QuietNotifier {
+  CompetitionsRepository({required ApiClient apiClient, required this.sittings})
+    : _api = apiClient {
+    sittings.onListChanged = reload;
+  }
 
   final ApiClient _api;
+
+  /// Sitting an exam. It ends with this list.
+  final SittingRepository sittings;
 
   late final LoadedList<List<StudentCompetition>> _list = LoadedList(
     session: _api.session,
@@ -31,7 +30,7 @@ class CompetitionsRepository extends SittingRepository {
       return null;
     },
     fetch: () async {
-      await sendUnsent(); // first, so the list counts them
+      await sittings.sendUnsent(); // first, so the list counts them
       return _api.getCompetitions();
     },
     onAnswer: _waitForChange,
@@ -41,6 +40,17 @@ class CompetitionsRepository extends SittingRepository {
   /// The newest exam day first; null before the first load.
   List<StudentCompetition>? get competitions => _list.value;
 
+  StudentCompetition? find(int id) => competitions?.where((c) => c.id == id).firstOrNull;
+
+  WhatNow whatNow(StudentCompetition exam) =>
+      whatNowForExam(exam, sitting: sittings.statusOf(exam.id));
+
+  /// The exams to sit now.
+  List<StudentCompetition> get openExams => [
+    for (final exam in competitions ?? const <StudentCompetition>[])
+      if (whatNow(exam).canOpen) exam,
+  ];
+
   Freshness get freshness => _list.freshness;
 
   /// The server has been asked and hasn't answered yet.
@@ -48,7 +58,6 @@ class CompetitionsRepository extends SittingRepository {
 
   Future<Result<void>> load() => _list.load();
 
-  @override
   Future<void> reload() => _list.reload();
 
   /// Rings when the next Slot opens or closes.
@@ -71,38 +80,10 @@ class CompetitionsRepository extends SittingRepository {
   }
 
   @override
-  SittingKind get kind => SittingKind.exam;
-
-  @override
-  Future<Result<RunningTest>> sendStart(
-    int id, {
-    required String phoneKey,
-    required bool takeOver,
-  }) => _api.startExam(id, phoneKey: phoneKey, takeOver: takeOver);
-
-  @override
-  Future<Result<void>> sendAnswer(UnsentAnswer step, String phoneKey) => _api.saveExamAnswer(
-    phoneKey: phoneKey,
-    competitionId: step.testId,
-    questionId: step.questionId!,
-    answer: step.answer,
-    timeTakenMs: step.timeTakenMs,
-  );
-
-  @override
-  Future<Result<HandedIn>> sendHandIn(
-    int id, {
-    required String phoneKey,
-    required int secondsLeft,
-  }) async => switch (await _api.handInExam(id, phoneKey: phoneKey)) {
-    Ok(value: final timeUp) => Result.ok(HandedIn(timeUp: timeUp, marks: null)),
-    Failure(:final error) => Result.failure(error),
-  };
-
-  @override
   void dispose() {
     _change?.cancel();
     _list.close();
+    sittings.dispose();
     super.dispose();
   }
 }

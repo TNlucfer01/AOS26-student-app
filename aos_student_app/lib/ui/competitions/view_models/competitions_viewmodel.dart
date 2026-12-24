@@ -1,8 +1,6 @@
 // AOS26: the student's Competitions, for the tab (C-1, C-8) and for the page
 // of one (C-2, C-7).
 
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/competitions/competitions_repository.dart';
@@ -20,6 +18,7 @@ class CompetitionsViewModel extends ChangeNotifier {
        _tests = testsRepository {
     load = Command0<void>(_repository.load)..execute();
     _repository.addListener(notifyListeners);
+    _repository.sittings.addListener(notifyListeners);
     _tests.addListener(notifyListeners);
   }
 
@@ -31,10 +30,6 @@ class CompetitionsViewModel extends ChangeNotifier {
 
   late final Command0<void> load;
 
-  /// The second tap of a double tap on the page before would start the exam.
-  bool get justOpened => _opened.isActive;
-  final Timer _opened = Timer(const Duration(milliseconds: 400), () {});
-
   bool get loaded => _repository.competitions != null;
 
   /// Slots to come or open now, the soonest first.
@@ -43,10 +38,9 @@ class CompetitionsViewModel extends ChangeNotifier {
   /// The newest first.
   List<StudentCompetition> get finished => _where((e) => !_isComingUp(e));
 
-  StudentCompetition? find(int id) => _where((e) => e.id == id).firstOrNull;
+  StudentCompetition? find(int id) => _repository.find(id);
 
-  WhatNow whatNow(StudentCompetition competition) =>
-      whatNowForExam(competition, handInWaits: _repository.handInWaits(competition.id));
+  WhatNow whatNow(StudentCompetition competition) => _repository.whatNow(competition);
 
   Freshness get freshness => _repository.freshness;
 
@@ -62,9 +56,9 @@ class CompetitionsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _repository.removeListener(notifyListeners);
+    _repository.sittings.removeListener(notifyListeners);
     _tests.removeListener(notifyListeners);
     load.dispose();
-    _opened.cancel();
     super.dispose();
   }
 }

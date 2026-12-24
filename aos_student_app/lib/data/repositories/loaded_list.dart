@@ -5,7 +5,6 @@ import 'dart:async';
 
 import '../../domain/models/freshness.dart';
 import '../../utils/result.dart';
-import '../services/api/api_exception.dart';
 import '../services/api/api_session.dart';
 
 class LoadedList<T> {

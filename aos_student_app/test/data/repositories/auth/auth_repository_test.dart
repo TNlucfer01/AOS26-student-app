@@ -2,29 +2,29 @@
 // keeps it when the server is only away.
 
 import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
-import 'package:aos_student_app/data/services/api/api_exception.dart';
+import 'package:aos_student_app/data/services/last_loaded_storage_service.dart';
+import 'package:aos_student_app/data/services/token_storage_service.dart';
 import 'package:aos_student_app/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/fakes/services/fake_external_link_service.dart';
-import '../../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
-import '../../../../testing/fakes/services/fake_token_storage_service.dart';
+import '../../../../testing/fakes/services/fake_text_store.dart';
 
 void main() {
   late FakeApiClient api;
-  late FakeTokenStorageService tokens;
+  late FakeTextStore store;
 
   AuthRepository newRepository() => AuthRepository(
     apiClient: api,
-    tokenStorage: tokens,
-    lastLoaded: FakeLastLoadedStorageService(),
+    tokenStorage: TokenStorageService(store),
+    lastLoaded: LastLoadedStorageService(store),
     links: FakeExternalLinkService(),
   );
 
   setUp(() {
     api = FakeApiClient();
-    tokens = FakeTokenStorageService();
+    store = FakeTextStore();
   });
 
   test('no saved token: logged out', () async {
@@ -45,24 +45,24 @@ void main() {
   });
 
   test('server away: offline, and the token is kept', () async {
-    tokens.token = 'token-1';
+    store.texts[TokenStorageService.name] = 'token-1';
     api.offline = true;
     final auth = newRepository();
     await auth.start();
     expect(auth.status, AuthStatus.offline);
-    expect(tokens.token, 'token-1');
+    expect(store.token, 'token-1');
   });
 
   test('a token the server no longer knows is forgotten', () async {
-    tokens.token = 'token-99';
+    store.texts[TokenStorageService.name] = 'token-99';
     final auth = newRepository();
     await auth.start();
     expect(auth.status, AuthStatus.loggedOut);
-    expect(tokens.token, isNull);
+    expect(store.token, isNull);
   });
 
   test('storage that cannot be read shows the login page', () async {
-    tokens.broken = true;
+    store.broken = true;
     final auth = newRepository();
     await auth.start();
     expect(auth.status, AuthStatus.loggedOut);
@@ -75,7 +75,14 @@ void main() {
     await api.getMe();
     await pumpEventQueue();
     expect(auth.status, AuthStatus.loggedOut);
-    expect(auth.endedReason?.code, ApiErrorCodes.studentArchived);
-    expect(tokens.token, isNull);
+    expect(auth.endedReason?.message, contains('academy'));
+    expect(store.token, isNull);
+  });
+
+  test('the app closes during Log in: the late answer does no harm', () async {
+    final auth = newRepository();
+    final login = auth.login(rollNumber: 'AB10042', password: 'anu password');
+    auth.dispose();
+    await login;
   });
 }

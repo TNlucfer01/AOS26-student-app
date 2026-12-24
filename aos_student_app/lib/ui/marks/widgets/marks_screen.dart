@@ -4,7 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
+import '../../core/command_error.dart';
 import '../../core/ui/load_view.dart';
 import '../view_models/marks_viewmodel.dart';
 import 'marks_page.dart';

@@ -6,8 +6,9 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/tests/tests_repository.dart';
-import '../../../data/services/api/api_exception.dart';
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
@@ -32,26 +33,16 @@ class TestsViewModel extends ChangeNotifier {
   StudentTests? get tests => _repository.tests;
   DateTime? get loadedAt => _repository.loadedAt;
 
-  bool get failed => _repository.problem != null;
-
-  /// [tests] may be out of date, so the page says when they are from. A load
-  /// that follows another within a minute doesn't count.
-  bool get mayBeOld =>
-      failed ||
-      _repository.refreshing &&
-          DateTime.now().difference(loadedAt ?? DateTime.now()) >= const Duration(minutes: 1);
-
-  /// It failed because the server can't be reached.
-  bool get offline => switch (_repository.problem) {
-    ApiException(code: ApiErrorCodes.offline) => true,
-    _ => false,
-  };
+  Freshness get freshness => _repository.freshness;
 
   /// The phone has answers of [test] that the server doesn't have yet.
   bool hasUnsent(TestToTake test) => _repository.hasUnsent(test.id);
 
-  /// The student handed [test] in without internet.
-  bool handInWaits(TestToTake test) => _repository.handInWaits(test.id);
+  WhatNow whatNow(TestToTake test) => whatNowForTest(
+    test,
+    handInWaits: _repository.handInWaits(test.id),
+    offline: freshness is Offline,
+  );
 
   /// Tests that moved to another phone before this one had sent its answers.
   List<String> get lostAnswersIn => [

@@ -35,10 +35,7 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => OwnedViewModel(
-        create: (c) => ProfileViewModel(
-          authRepository: c.read<AuthRepository>(),
-          testsRepository: c.read<TestsRepository>(),
-        ),
+        create: (c) => ProfileViewModel(authRepository: c.read<AuthRepository>()),
         builder: (vm) => ProfileScreen(viewModel: vm),
       ),
     );

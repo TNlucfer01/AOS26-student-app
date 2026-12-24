@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_tests.dart';
 
 void main() {
@@ -43,7 +44,7 @@ void main() {
   });
 
   testWidgets('offline before anything loaded: Try again', (tester) async {
-    services.api.testsBroken = true;
+    services.api.on(Call.tests).fault = Fault.broken;
     await openTests(tester);
     expect(find.text("That didn't load"), findsOneWidget);
     services.api.offline = true;
@@ -52,7 +53,7 @@ void main() {
 
     services.api
       ..offline = false
-      ..testsBroken = false;
+      ..on(Call.tests).fault = null;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text('No tests yet'), findsOneWidget);
   });

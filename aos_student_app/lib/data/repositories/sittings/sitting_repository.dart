@@ -15,6 +15,7 @@ import '../../services/api/api_client.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
+import '../auth/auth_repository.dart';
 import 'answer_outbox.dart';
 
 abstract class SittingRepository extends ChangeNotifier {
@@ -22,6 +23,7 @@ abstract class SittingRepository extends ChangeNotifier {
     required ApiClient apiClient,
     required UnsentAnswersStorageService unsentAnswers,
     required this._phoneKey,
+    required this._auth,
   }) {
     _outbox = AnswerOutbox(
       apiClient: apiClient,
@@ -44,12 +46,13 @@ abstract class SittingRepository extends ChangeNotifier {
   }
 
   final PhoneKeyStorageService _phoneKey;
+  final AuthRepository _auth;
   late final AnswerOutbox _outbox;
 
   SittingKind get kind;
 
   /// The logged-in student, or null when it isn't known.
-  int? get studentId;
+  int? get studentId => _auth.student?.id;
 
   @protected
   Future<Result<RunningTest>> sendStart(int id, {required String phoneKey, required bool takeOver});
@@ -181,9 +184,6 @@ abstract class SittingRepository extends ChangeNotifier {
   static bool _isOffline(Exception error) =>
       error is ApiException && error.code == ApiErrorCodes.offline;
 
-  /// The app closed.
-  @protected
-  bool get disposed => _disposed;
   bool _disposed = false;
 
   /// A call may still be on its way when the app closes.

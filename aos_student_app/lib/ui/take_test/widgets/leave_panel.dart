@@ -18,18 +18,9 @@ class LeavePanel extends StatelessWidget {
       onClose: stay,
       title: Semantics(
         liveRegion: true,
-        child: Text('Leave the ${viewModel.isExam ? 'exam' : 'test'}?', style: AppText.title),
+        child: Text('Leave the ${viewModel.rules.noun}?', style: AppText.title),
       ),
-      body: [
-        Text(
-          viewModel.isExam
-              ? 'The timer keeps running, and you can come back until the time ends. Answers count '
-                    'only if they reach us before that.'
-              : 'The timer keeps running. Your answers are saved, and you can come back until the '
-                    'time ends.',
-          style: AppText.body,
-        ),
-      ],
+      body: [Text(viewModel.rules.leaveWords, style: AppText.body)],
       buttons: [
         FilledButton(key: const Key('stay'), onPressed: stay, child: const Text('Keep going')),
         OutlinedButton(

@@ -11,7 +11,6 @@ import '../../core/ui/busy_label.dart';
 import '../../core/ui/rule_row.dart';
 import '../view_models/take_test_viewmodel.dart';
 import '../../core/ui/page_with_button.dart';
-import 'waiting_page.dart';
 
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key, required this.viewModel});
@@ -49,9 +48,9 @@ class RulesPage extends StatelessWidget {
         const Text('How it works', style: AppText.heading),
         const SizedBox(height: AppSizes.space4),
         ...takingRules,
-        const RuleRow(
+        RuleRow(
           Icons.wifi_off_outlined,
-          'If the internet stops, keep going. $sendInTimeWords',
+          'If the internet stops, keep going. ${viewModel.rules.sendInTime}',
         ),
         const RuleRow(Icons.check, 'You see your marks as soon as you hand in.'),
       ],
@@ -60,7 +59,7 @@ class RulesPage extends StatelessWidget {
 
   Widget _ends(DateTime endsAt) {
     final (:clock, :half) = timeParts(endsAt);
-    return isSameDay(endsAt, DateTime.now())
+    return isToday(endsAt)
         ? _Fact(clock, '$half, ends')
         : _Fact(formatDayMonth(endsAt), '${formatTime(endsAt)}, ends');
   }

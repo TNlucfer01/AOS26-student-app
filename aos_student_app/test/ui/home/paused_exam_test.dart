@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 import '../../../testing/models/fake_competitions.dart';
+import '../../../testing/models/fake_messages.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -88,5 +89,23 @@ void main() {
       find.text("Your academy's login is paused. Please contact your academy."),
       findsOneWidget,
     );
+  });
+
+  testWidgets('coming back to the app while the pause starts: the list says why', (tester) async {
+    anu
+      ..loginPaused = false
+      ..messages = [fakeMessage(1, 'Weekly 15 is ready')];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    await tapVisible(tester, const Key('messages'));
+    anu
+      ..loginPaused = true
+      ..examToday = 9;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Weekly 15 is ready'), findsOneWidget);
+    expect(find.text(_only), findsOneWidget);
+    expect(find.textContaining("That didn't load"), findsNothing);
   });
 }

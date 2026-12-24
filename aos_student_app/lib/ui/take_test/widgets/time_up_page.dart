@@ -7,15 +7,14 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/busy_label.dart';
 import '../view_models/take_test_viewmodel.dart';
 import '../../core/ui/page_with_button.dart';
-import 'waiting_page.dart';
 
 class TimeUpPage extends StatelessWidget {
   const TimeUpPage({super.key, required this.viewModel});
 
   final TakeTestViewModel viewModel;
 
-  /// An exam has no marks to wait for, so the student can go.
-  bool get _canGo => viewModel.isExam && viewModel.handInWaits;
+  /// No marks to wait for, so the student can go.
+  bool get _canGo => !viewModel.rules.marksAtOnce && viewModel.handInWaits;
 
   @override
   Widget build(BuildContext context) => PageWithButton(
@@ -30,11 +29,7 @@ class TimeUpPage extends StatelessWidget {
           : viewModel.seeMarks.execute,
       child: BusyLabel(
         busy: viewModel.seeMarks.running || viewModel.handingIn,
-        label: _canGo
-            ? 'Done'
-            : viewModel.isExam
-            ? 'Continue'
-            : 'See my marks',
+        label: _canGo ? 'Done' : viewModel.rules.timeUpButton,
       ),
     ),
     children: [
@@ -52,13 +47,11 @@ class TimeUpPage extends StatelessWidget {
       Text(
         viewModel.handingIn
             ? 'Handing in your answers.'
-            : viewModel.isExam
-            ? 'Every answer that reached us in time counts.'
             : viewModel.handedIn
-            ? 'Your answers were handed in for you.'
+            ? viewModel.rules.timeUpHandedIn
             : viewModel.handInWaits
-            ? 'Your answers will be sent when the internet is back. $sendInTimeWords'
-            : 'Every answer you saved counts. Press See my marks to try again.',
+            ? viewModel.rules.timeUpWaits
+            : viewModel.rules.timeUpNotSent,
         style: AppText.body.copyWith(color: AppColors.textSecondary),
         textAlign: TextAlign.center,
       ),

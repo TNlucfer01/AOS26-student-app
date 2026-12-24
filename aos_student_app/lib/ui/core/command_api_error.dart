@@ -2,6 +2,7 @@
 // Lives under ui/core/ so utils/command.dart knows nothing about the server.
 
 import '../../data/services/api/api_exception.dart';
+import '../../domain/models/freshness.dart';
 import '../../utils/command.dart';
 
 extension CommandApiError on Command<Object?> {
@@ -11,12 +12,11 @@ extension CommandApiError on Command<Object?> {
     _ => null,
   };
 
-  /// The last run failed because the server can't be reached.
-  bool get offline => apiError?.code == ApiErrorCodes.offline;
-
-  /// Why this page is shut while the academy's login is paused, or null.
-  String? get shutReason =>
-      apiError?.code == ApiErrorCodes.onlyRunningTest ? apiError!.message : null;
+  /// For a page that shows what this command loaded, while it has nothing yet.
+  Freshness get freshness => switch (error) {
+    final error? => whyNotLoaded(error),
+    null => const Loading(),
+  };
 
   /// The server's message for the last failure, a fallback for unexpected
   /// errors, or null if the command has not failed.

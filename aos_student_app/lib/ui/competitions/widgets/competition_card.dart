@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_competition.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
@@ -10,13 +11,14 @@ import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
 
 class CompetitionCard extends StatelessWidget {
-  const CompetitionCard(this.competition, {super.key});
+  const CompetitionCard(this.competition, {super.key, required this.now});
 
   final StudentCompetition competition;
+  final WhatNow now;
 
   @override
   Widget build(BuildContext context) {
-    final StudentCompetition(:id, :name, :state, :opensAt, :closesAt) = competition;
+    final StudentCompetition(:id, :name, :opensAt, :closesAt) = competition;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.space3),
       child: AppCard(
@@ -33,26 +35,24 @@ class CompetitionCard extends StatelessWidget {
                 children: [
                   Text(name, style: AppText.label),
                   const SizedBox(height: AppSizes.space1),
-                  Text(switch (state) {
-                    CompetitionState.coming ||
-                    CompetitionState.open => 'Your slot: ${formatSlot(opensAt, closesAt)}',
-                    CompetitionState.handedIn => 'Handed in',
-                    CompetitionState.resultsOut => _result(competition) ?? 'Handed in',
-                    CompetitionState.absent => 'You missed the slot',
+                  Text(switch (now) {
+                    WhatNow.handInWaits => 'Handed in. It is sent when the internet is back.',
+                    WhatNow.handedIn => 'Handed in',
+                    WhatNow.resultsOut => _result(competition) ?? 'Handed in',
+                    WhatNow.missed => 'You missed the slot',
+                    _ => 'Your slot: ${formatSlot(opensAt, closesAt)}',
                   }, style: AppText.secondary),
                   const SizedBox(height: AppSizes.space2),
-                  switch (state) {
-                    CompetitionState.coming => Pill(_inDays(opensAt), tone: PillTone.brand),
-                    CompetitionState.open => const Pill('Open now', tone: PillTone.accent),
-                    CompetitionState.handedIn => const Pill(
-                      'Waiting for results',
-                      tone: PillTone.accent,
+                  switch (now) {
+                    WhatNow.notYet => Pill(_inDays(opensAt), tone: PillTone.brand),
+                    WhatNow.handInWaits => const Pill(
+                      'Waits on this phone',
+                      tone: PillTone.warning,
                     ),
-                    CompetitionState.resultsOut => const Pill(
-                      'Results out',
-                      tone: PillTone.success,
-                    ),
-                    CompetitionState.absent => const Pill('Absent'),
+                    WhatNow.handedIn => const Pill('Waiting for results', tone: PillTone.accent),
+                    WhatNow.resultsOut => const Pill('Results out', tone: PillTone.success),
+                    WhatNow.missed => const Pill('Absent'),
+                    _ => const Pill('Open now', tone: PillTone.accent),
                   },
                 ],
               ),
@@ -70,7 +70,7 @@ class CompetitionCard extends StatelessWidget {
     null => null,
   };
 
-  static String _inDays(DateTime opensAt) => switch (daysUntil(opensAt, DateTime.now())) {
+  static String _inDays(DateTime opensAt) => switch (daysFromToday(opensAt)) {
     <= 0 => 'Today',
     1 => 'Tomorrow',
     final days => 'In $days days',

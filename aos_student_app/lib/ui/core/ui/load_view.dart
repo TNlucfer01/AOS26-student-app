@@ -3,66 +3,51 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../utils/command.dart';
-import '../command_api_error.dart';
+import '../../../domain/models/freshness.dart';
 import '../themes/app_theme.dart';
 import 'empty_state.dart';
 
 class LoadView extends StatelessWidget {
-  const LoadView({
-    super.key,
-    required this.loading,
-    required this.offline,
-    required this.onRetry,
-    this.shut,
-  });
+  const LoadView(this.freshness, {super.key, required this.onRetry});
 
-  final bool loading;
-
-  /// It failed because the server can't be reached.
-  final bool offline;
+  final Freshness freshness;
   final VoidCallback onRetry;
 
-  /// Why it is shut while the academy's login is paused, or null.
-  final String? shut;
-
   @override
-  Widget build(BuildContext context) {
-    if (loading) return const _Loading();
-    if (shut case final reason?) {
-      return EmptyState(icon: Icons.lock_outline, title: 'This page is shut now', body: reason);
-    }
-    return offline
-        ? EmptyState(
-            icon: Icons.wifi_off_outlined,
-            title: "You're offline",
-            body: 'Check your internet and try again.',
-            onRetry: onRetry,
-          )
-        : EmptyState(
-            icon: Icons.warning_amber_rounded,
-            title: "That didn't load",
-            body: 'Something went wrong on our side. Your marks are safe.',
-            onRetry: onRetry,
-          );
-  }
+  Widget build(BuildContext context) => switch (freshness) {
+    Loading() => const _Loading(),
+    Shut(:final reason) => EmptyState(
+      icon: Icons.lock_outline,
+      title: 'This page is shut now',
+      body: reason,
+    ),
+    Offline() => EmptyState(
+      icon: Icons.wifi_off_outlined,
+      title: "You're offline",
+      body: 'Check your internet and try again.',
+      onRetry: onRetry,
+    ),
+    // With something loaded, the page shows that instead of this.
+    LoadFailed() || Fresh() || MayBeOld() => EmptyState(
+      icon: Icons.warning_amber_rounded,
+      title: "That didn't load",
+      body: 'Something went wrong on our side. Your marks are safe.',
+      onRetry: onRetry,
+    ),
+  };
 }
 
-/// The same for a whole page opened on top of the tabs, from its [load].
+/// The same for a whole page.
 class LoadPage extends StatelessWidget {
-  const LoadPage({super.key, required this.load});
+  const LoadPage(this.freshness, {super.key, required this.onRetry});
 
-  final Command0<void> load;
+  final Freshness freshness;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(AppSizes.space4),
-    child: LoadView(
-      loading: load.running,
-      offline: load.offline,
-      shut: load.shutReason,
-      onRetry: load.execute,
-    ),
+    child: LoadView(freshness, onRetry: onRetry),
   );
 }
 

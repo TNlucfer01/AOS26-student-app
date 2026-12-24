@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/message.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/load_view.dart';
@@ -44,7 +45,7 @@ class MessageScreen extends StatelessWidget {
                     body: 'It may be for another child who used this phone.',
                   ),
                 )
-              : LoadPage(load: viewModel.load),
+              : LoadPage(viewModel.load.freshness, onRetry: viewModel.load.execute),
         );
       }
       return PageWithButton(

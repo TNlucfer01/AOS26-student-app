@@ -14,6 +14,9 @@ import '../../core/ui/title_row.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'test_cards.dart';
 
+const _savedHere =
+    'Your answers are saved on this phone. They will be sent when the internet is back.';
+
 class RunningTestCard extends StatefulWidget {
   const RunningTestCard(this.test, {super.key, required this.viewModel});
 
@@ -55,8 +58,7 @@ class _RunningTestCardState extends State<RunningTestCard> {
   Widget build(BuildContext context) {
     final test = widget.test;
     final secondsLeft = widget.viewModel.secondsLeftOf(test);
-    final offline = widget.viewModel.offline;
-    final handedIn = widget.viewModel.handInWaits(test);
+    final canOpen = widget.viewModel.whatNow(test).canOpen;
     return AppCard(
       color: AppColors.bgWarningSubtle,
       child: Column(
@@ -64,35 +66,53 @@ class _RunningTestCardState extends State<RunningTestCard> {
         children: [
           TitleRow(
             title: Text(test.name, style: AppText.title),
-            end: handedIn
-                ? const Pill('Handed in')
-                : TimeLeft(secondsLeft, words: ' left', colour: AppColors.textWarningStrong),
+            end: TimeLeft(secondsLeft, words: ' left', colour: AppColors.textWarningStrong),
           ),
           const SizedBox(height: AppSizes.space2),
           Text(switch (test.nextQuestion) {
-            _ when handedIn || widget.viewModel.hasUnsent(test) =>
-              'Your answers are saved on this phone. They will be sent when the internet is back.',
+            _ when widget.viewModel.hasUnsent(test) => _savedHere,
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
             null => 'You went through all ${test.questionCount} questions. Your answers are saved.',
             final next =>
               'You stopped at question $next of ${test.questionCount}. Your answers are saved.',
           }, style: AppText.body),
-          if (!handedIn) ...[
-            const SizedBox(height: AppSizes.space4),
-            FilledButton(
-              key: Key('continue-test-${test.id}'),
-              onPressed: offline ? null : () => openTest(context, widget.viewModel, test),
-              child: Text(
-                offline
-                    ? "Continue when you're online"
-                    : secondsLeft == 0
-                    ? 'See my marks'
-                    : 'Continue test',
-              ),
+          const SizedBox(height: AppSizes.space4),
+          FilledButton(
+            key: Key('continue-test-${test.id}'),
+            onPressed: canOpen ? () => openTest(context, widget.viewModel, test) : null,
+            child: Text(
+              !canOpen
+                  ? "Continue when you're online"
+                  : secondsLeft == 0
+                  ? 'See my marks'
+                  : 'Continue test',
             ),
-          ],
+          ),
         ],
       ),
     );
   }
+}
+
+/// Handed in without internet: it is sent by itself later.
+class HandedInTestCard extends StatelessWidget {
+  const HandedInTestCard(this.test, {super.key});
+
+  final TestToTake test;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    color: AppColors.bgWarningSubtle,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TitleRow(
+          title: Text(test.name, style: AppText.title),
+          end: const Pill('Handed in'),
+        ),
+        const SizedBox(height: AppSizes.space2),
+        const Text(_savedHere, style: AppText.body),
+      ],
+    ),
+  );
 }

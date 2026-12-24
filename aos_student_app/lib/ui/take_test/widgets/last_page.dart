@@ -18,7 +18,7 @@ class LastPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skipped = viewModel.skippedNumbers;
+    final skipped = viewModel.sitting.skippedNumbers;
     return PageWithButton(
       centered: true,
       error: viewModel.handIn.errorMessage,
@@ -38,8 +38,8 @@ class LastPage extends StatelessWidget {
         const SizedBox(height: AppSizes.space3),
         Text(
           skipped.isEmpty
-              ? 'All ${viewModel.questionCount} answered'
-              : '${viewModel.answeredCount} answered · ${skipped.length} skipped',
+              ? 'All ${viewModel.sitting.questionCount} answered'
+              : '${viewModel.sitting.answeredCount} answered · ${skipped.length} skipped',
           style: AppText.heading.copyWith(color: AppColors.textSecondary),
           textAlign: TextAlign.center,
         ),
@@ -62,7 +62,7 @@ class LastPage extends StatelessWidget {
           const SizedBox(height: AppSizes.space4),
         ],
         if (viewModel.noInternet) ...[
-          NoInternetNote(isExam: viewModel.isExam),
+          NoInternetNote(viewModel.rules.noInternet),
           const SizedBox(height: AppSizes.space4),
         ],
         const Text(

@@ -1,12 +1,16 @@
 // AOS26: the test's timer on a phone that slept (ticket #10).
 
+import 'package:aos_student_app/data/repositories/auth/auth_repository.dart';
 import 'package:aos_student_app/data/repositories/tests/tests_repository.dart';
+import 'package:aos_student_app/ui/take_test/view_models/sitting.dart';
 import 'package:aos_student_app/ui/take_test/view_models/take_test_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../testing/fakes/services/fake_api_client.dart';
+import '../../../testing/fakes/services/fake_external_link_service.dart';
 import '../../../testing/fakes/services/fake_last_loaded_storage_service.dart';
 import '../../../testing/fakes/services/fake_phone_key_storage_service.dart';
+import '../../../testing/fakes/services/fake_token_storage_service.dart';
 import '../../../testing/fakes/services/fake_unsent_answers_storage_service.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -19,15 +23,24 @@ void main() {
   setUp(() async {
     api = FakeApiClient();
     final anu = api.students.first;
-    api.session.token = 'token-${anu.id}';
     anu.toTake = [fakeToTake(9, 'Weekly 15')];
     const add = (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72);
     paper = anu.papers[9] = FakePaper('Weekly 15', [add, add], secondsLeft: 300);
+    final lastLoaded = FakeLastLoadedStorageService();
+    final auth = AuthRepository(
+      apiClient: api,
+      tokenStorage: FakeTokenStorageService(),
+      lastLoaded: lastLoaded,
+      links: FakeExternalLinkService(),
+    );
+    addTearDown(auth.dispose);
+    await auth.login(rollNumber: anu.rollNumber, password: anu.password);
     final repository = TestsRepository(
       apiClient: api,
-      lastLoaded: FakeLastLoadedStorageService(),
+      lastLoaded: lastLoaded,
       unsentAnswers: FakeUnsentAnswersStorageService(),
       phoneKey: FakePhoneKeyStorageService(),
+      auth: auth,
     );
     addTearDown(repository.dispose);
     await repository.load();
@@ -60,7 +73,7 @@ void main() {
     now = now.add(const Duration(minutes: 2));
     await answer();
     expect(viewModel.secondsLeft, 180);
-    expect(viewModel.answeredCount, 1);
+    expect(viewModel.sitting.answeredCount, 1);
   });
 
   test('a clock set back gives no extra time', () async {

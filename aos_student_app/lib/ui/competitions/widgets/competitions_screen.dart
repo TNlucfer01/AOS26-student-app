@@ -3,7 +3,6 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/limited_note.dart';
@@ -27,7 +26,9 @@ class CompetitionsScreen extends StatelessWidget {
     body: ListenableBuilder(
       listenable: Listenable.merge([viewModel, viewModel.load]),
       builder: (context, _) {
-        if (!viewModel.loaded) return LoadPage(load: viewModel.load);
+        if (!viewModel.loaded) {
+          return LoadPage(viewModel.freshness, onRetry: viewModel.load.execute);
+        }
         final CompetitionsViewModel(:comingUp, :finished) = viewModel;
         return RefreshIndicator(
           onRefresh: viewModel.load.execute,
@@ -36,12 +37,7 @@ class CompetitionsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(AppSizes.space4),
             children: [
               if (viewModel.limited case final words?) LimitedNote(words),
-              if (viewModel.failed)
-                NotNewest(
-                  'The exam times may have changed.',
-                  offline: viewModel.offline,
-                  shut: viewModel.load.shutReason,
-                ),
+              NotNewest(viewModel.freshness, 'The exam times may have changed.'),
               if (comingUp.isEmpty && finished.isEmpty)
                 const EmptyState(
                   icon: Icons.emoji_events_outlined,
@@ -49,9 +45,11 @@ class CompetitionsScreen extends StatelessWidget {
                   body: 'Your academy enters you. The exam day and your slot will show here.',
                 ),
               if (comingUp.isNotEmpty) const SectionTitle('Coming up', first: true),
-              for (final competition in comingUp) CompetitionCard(competition),
+              for (final competition in comingUp)
+                CompetitionCard(competition, now: viewModel.whatNow(competition)),
               if (finished.isNotEmpty) SectionTitle('Finished', first: comingUp.isEmpty),
-              for (final competition in finished) CompetitionCard(competition),
+              for (final competition in finished)
+                CompetitionCard(competition, now: viewModel.whatNow(competition)),
             ],
           ),
         );

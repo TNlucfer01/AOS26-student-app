@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../marks/widgets/marks_page.dart';
+import '../view_models/sitting.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'continue_page.dart';
 import 'exam_handed_in_page.dart';
@@ -61,7 +62,7 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
         child: Stack(
           children: [
             _page(viewModel),
-            if (viewModel.askingToLeave) LeavePanel(viewModel: viewModel),
+            if (viewModel.sitting.askingToLeave) LeavePanel(viewModel: viewModel),
           ],
         ),
       ),
@@ -76,7 +77,9 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     TakeTestStep.timeUp => TimeUpPage(viewModel: viewModel),
     TakeTestStep.waiting => WaitingPage(viewModel: viewModel),
     TakeTestStep.otherPhone => OtherPhonePage(viewModel: viewModel),
-    TakeTestStep.marks when viewModel.isExam => ExamHandedInPage(title: viewModel.title),
+    TakeTestStep.marks when !viewModel.rules.marksAtOnce => ExamHandedInPage(
+      title: viewModel.title,
+    ),
     TakeTestStep.marks => MarksPage(
       testId: viewModel.testId,
       marks: viewModel.marks!,

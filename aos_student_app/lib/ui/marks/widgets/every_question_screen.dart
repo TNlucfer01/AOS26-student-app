@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/test_review.dart';
 import '../../../utils/dates.dart';
+import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/load_view.dart';
 import '../../core/ui/pill.dart';
@@ -54,7 +55,7 @@ class _EveryQuestionScreenState extends State<EveryQuestionScreen> {
             ],
           ),
         ),
-        null => LoadPage(load: viewModel.load),
+        null => LoadPage(viewModel.load.freshness, onRetry: viewModel.load.execute),
       },
     ),
   );
@@ -72,7 +73,7 @@ class _AnswersLater extends StatelessWidget {
     final when = at == null
         ? ''
         : ', soon after ${formatTime(at)} '
-              '${isSameDay(at, DateTime.now()) ? 'today' : 'on ${formatDayMonth(at)}'}';
+              '${isToday(at) ? 'today' : 'on ${formatDayMonth(at)}'}';
     return Container(
       color: AppColors.bgBrandSubtle,
       padding: const EdgeInsets.all(AppSizes.space4),

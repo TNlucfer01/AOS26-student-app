@@ -10,6 +10,7 @@ import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/services/api/api_exception.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/student.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 import '../../tests/view_models/tests_viewmodel.dart';
@@ -21,7 +22,8 @@ class HomeViewModel extends TestsViewModel {
     required MessagesRepository messagesRepository,
     required CompetitionsRepository competitionsRepository,
     required AppUpdateRepository appUpdateRepository,
-  }) : _atLogin = authRepository.student!,
+  }) : _auth = authRepository,
+       _atLogin = authRepository.student!,
        _messages = messagesRepository,
        _competitions = competitionsRepository,
        _update = appUpdateRepository {
@@ -33,9 +35,12 @@ class HomeViewModel extends TestsViewModel {
   final MessagesRepository _messages;
   final CompetitionsRepository _competitions;
   final AppUpdateRepository _update;
+  final AuthRepository _auth;
+
+  /// Shows while Log out closes the page.
   final Student _atLogin;
 
-  Student get student => tests?.student ?? _atLogin;
+  Student get student => _auth.student ?? _atLogin;
 
   @override
   Future<Result<void>> loadPage() {
@@ -48,7 +53,7 @@ class HomeViewModel extends TestsViewModel {
   /// The exams to sit now.
   List<StudentCompetition> get openExams =>
       _competitions.competitions
-          ?.where((c) => c.state == CompetitionState.open && !_competitions.handInWaits(c.id))
+          ?.where((c) => whatNowForExam(c, handInWaits: _competitions.handInWaits(c.id)).canOpen)
           .toList() ??
       const [];
 

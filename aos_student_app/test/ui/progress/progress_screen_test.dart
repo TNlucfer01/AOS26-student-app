@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -147,15 +148,15 @@ void main() {
   });
 
   testWidgets('loading, could not load, and no internet', (tester) async {
-    final held = services.api.testsHeld = Completer<void>();
-    services.api.testsBroken = true;
+    final held = services.api.on(Call.tests).held = Completer<void>();
+    services.api.on(Call.tests).fault = Fault.broken;
     await openProgress(tester);
     expect(find.bySemanticsLabel('Loading'), findsOneWidget);
     held.complete();
     await tester.pumpAndSettle();
     expect(find.text("That didn't load"), findsOneWidget);
     services.api
-      ..testsBroken = false
+      ..on(Call.tests).fault = null
       ..offline = true;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text("You're offline"), findsOneWidget);

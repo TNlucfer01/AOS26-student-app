@@ -3,10 +3,11 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/freshness.dart';
 import '../../../domain/models/student_competition.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
-import '../../core/command_api_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/accent_card.dart';
 import '../../core/ui/app_card.dart';
@@ -32,38 +33,34 @@ class CompetitionScreen extends StatelessWidget {
     listenable: Listenable.merge([viewModel, viewModel.load]),
     builder: (context, _) {
       final competition = viewModel.find(competitionId);
-      final notNewest = viewModel.loaded && viewModel.failed
-          ? NotNewest(
-              competition?.state == CompetitionState.handedIn
-                  ? 'The results may be out.'
-                  : 'The exam times may have changed.',
-              offline: viewModel.offline,
-              shut: viewModel.load.shutReason,
-            )
-          : null;
-      return switch (competition?.state) {
-        CompetitionState.coming ||
-        CompetitionState.open when !viewModel.handInWaits(competitionId) => _BeforeTheExam(
+      final now = competition == null ? null : viewModel.whatNow(competition);
+      final notNewest = NotNewest(
+        viewModel.freshness,
+        now == WhatNow.handedIn ? 'The results may be out.' : 'The exam times may have changed.',
+      );
+      return switch (now) {
+        WhatNow.notYet || WhatNow.start || WhatNow.goOn => _BeforeTheExam(
           competition!,
+          open: now!.canOpen,
           notNewest: notNewest,
           justOpened: () => viewModel.justOpened,
           onRefresh: viewModel.load.execute,
         ),
-        CompetitionState.resultsOut when competition?.result != null => ExamResultPage(
+        WhatNow.resultsOut when competition?.result != null => ExamResultPage(
           competition!,
           onRefresh: viewModel.load.execute,
         ),
-        final state => Scaffold(
+        _ => Scaffold(
           appBar: AppBar(title: Text(competition?.name ?? 'Competition')),
           body: RefreshIndicator(
             onRefresh: viewModel.load.execute,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                if (state != null) SliverToBoxAdapter(child: notNewest),
+                if (now != null) SliverToBoxAdapter(child: notNewest),
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: _news(state, competition)),
+                  child: Center(child: _news(now, competition)),
                 ),
               ],
             ),
@@ -73,13 +70,13 @@ class CompetitionScreen extends StatelessWidget {
     },
   );
 
-  Widget _news(CompetitionState? state, StudentCompetition? competition) => switch (state) {
-    CompetitionState.open => const EmptyState(
+  Widget _news(WhatNow? now, StudentCompetition? competition) => switch (now) {
+    WhatNow.handInWaits => const EmptyState(
       icon: Icons.wifi_off_outlined,
       title: 'Your exam waits on this phone',
       body: 'It is sent when the internet is back. Only answers that reach us before the time ends count.',
     ),
-    CompetitionState.absent => EmptyState(
+    WhatNow.missed => EmptyState(
       icon: Icons.calendar_today_outlined,
       title: 'You missed this exam',
       body:
@@ -88,10 +85,8 @@ class CompetitionScreen extends StatelessWidget {
           'marks or rank.',
     ),
     // Only the newest list can say that it is gone.
-    null when !viewModel.loaded || viewModel.failed || viewModel.load.running => LoadView(
-      loading: viewModel.load.running || !viewModel.failed,
-      offline: viewModel.offline,
-      shut: viewModel.load.shutReason,
+    null when viewModel.refreshing || viewModel.freshness is! Fresh => LoadView(
+      viewModel.refreshing ? const Loading() : viewModel.freshness,
       onRetry: viewModel.load.execute,
     ),
     null => const EmptyState(
@@ -110,6 +105,7 @@ class CompetitionScreen extends StatelessWidget {
 class _BeforeTheExam extends StatelessWidget {
   const _BeforeTheExam(
     this.competition, {
+    required this.open,
     required this.notNewest,
     required this.onRefresh,
     required this.justOpened,
@@ -117,15 +113,17 @@ class _BeforeTheExam extends StatelessWidget {
 
   final StudentCompetition competition;
 
-  /// Says that the times may be old, or null.
-  final Widget? notNewest;
+  /// The Slot is open.
+  final bool open;
+
+  /// Says when the times may be old.
+  final Widget notNewest;
   final Future<void> Function() onRefresh;
   final bool Function() justOpened;
 
   @override
   Widget build(BuildContext context) {
-    final StudentCompetition(:name, :state, :opensAt, :closesAt, :minutes) = competition;
-    final open = state == CompetitionState.open;
+    final StudentCompetition(:name, :opensAt, :closesAt, :minutes) = competition;
     return PageWithButton(
       title: name,
       onRefresh: onRefresh,
@@ -144,7 +142,7 @@ class _BeforeTheExam extends StatelessWidget {
               child: Text('Opens ${formatDayMonth(opensAt)}, ${formatTime(opensAt)}'),
             ),
       children: [
-        ?notNewest,
+        notNewest,
         if (open) _SlotOpen(competition),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: AppSizes.space4),

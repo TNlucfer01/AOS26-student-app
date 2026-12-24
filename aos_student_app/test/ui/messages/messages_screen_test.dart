@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
+import '../../../testing/fakes/services/fake_api_client.dart';
 import '../../../testing/models/fake_messages.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
@@ -152,7 +153,8 @@ void main() {
 
     services.api
       ..offline = false
-      ..savesOffline = true;
+      ..on(Call.answer).fault = Fault.offline
+      ..on(Call.handIn).fault = Fault.offline;
     await pressBack(tester);
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('message-1'));
@@ -202,12 +204,12 @@ void main() {
 
     services.api
       ..offline = false
-      ..messagesBroken = true;
+      ..on(Call.messages).fault = Fault.broken;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text("That didn't load"), findsOneWidget);
 
-    final held = services.api.messagesHeld = Completer<void>();
-    services.api.messagesBroken = false;
+    final held = services.api.on(Call.messages).held = Completer<void>();
+    services.api.on(Call.messages).fault = null;
     anu.messages = [fakeMessage(1, 'Weekly 15 is ready')];
     await tester.tap(find.byKey(const Key('load-retry')));
     await tester.pump();
@@ -253,7 +255,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     await logOut(tester);
-    services.api.messagesBroken = true;
+    services.api.on(Call.messages).fault = Fault.broken;
     await logIn(tester, 'AB10043', 'ravi password');
     expect(bell('1'), findsNothing);
     await tapVisible(tester, const Key('messages'));

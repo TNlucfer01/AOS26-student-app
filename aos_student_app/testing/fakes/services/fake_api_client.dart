@@ -43,6 +43,40 @@ class _DispatchClient extends http.BaseClient {
   }
 }
 
+/// The calls the app makes. A test and an exam share the last three.
+enum Call {
+  login,
+  me,
+  version,
+  phone,
+  messages,
+  seen,
+  competitions,
+  tests,
+  review,
+  start,
+  answer,
+  handIn,
+}
+
+enum Fault {
+  /// No internet.
+  offline,
+
+  /// A server error.
+  broken,
+
+  /// The server does it, but its answer never reaches the phone.
+  lost,
+}
+
+class Trouble {
+  Fault? fault;
+
+  /// Makes the call wait until this completes.
+  Completer<void>? held;
+}
+
 class FakeApiClient extends ApiClient {
   FakeApiClient() : this._(_DispatchClient());
 
@@ -59,228 +93,161 @@ class FakeApiClient extends ApiClient {
   /// The newest version of the app set on the server; none by default.
   String? newestVersion;
 
-  /// Set to make asking for the newest version fail with a server error.
-  bool newestVersionBroken = false;
+  final Map<Call, Trouble> _troubles = {};
 
-  /// Set to make loading the messages fail with a server error.
-  bool messagesBroken = false;
+  /// What is wrong with one kind of call:
+  /// `api.on(Call.tests).fault = Fault.broken`.
+  Trouble on(Call call) => _troubles.putIfAbsent(call, Trouble.new);
 
-  /// Set to make loading the messages wait until it completes.
-  Completer<void>? messagesHeld;
-
-  /// Set to make loading the Competitions fail with a server error.
-  bool competitionsBroken = false;
-
-  /// Set to make loading the Competitions wait until it completes.
-  Completer<void>? competitionsHeld;
-
-  /// Set to make loading the tests fail with a server error.
-  bool testsBroken = false;
-
-  /// Set to make loading the tests wait until it completes.
-  Completer<void>? testsHeld;
-
-  /// Set to make saving an answer wait until it completes.
-  Completer<void>? answersHeld;
-
-  /// Set to make only answers and hand-ins fail as if there was no internet.
-  bool savesOffline = false;
-
-  /// Set to make handing in wait until it completes, and then time out.
-  Completer<void>? handInLost;
   int loginCalls = 0;
 
   /// The student each phone gets alerts for, by the phone's token.
   final Map<String, int> phones = {};
 
   Future<http.Response> _handle(http.Request request) async {
-    if (request.url.path == '/api/student/tests') await testsHeld?.future;
-    if (request.url.path == '/api/student/messages') await messagesHeld?.future;
-    if (request.url.path == '/api/student/competitions') await competitionsHeld?.future;
-    if (request.method == 'PUT') await answersHeld?.future;
-    final handIn = request.url.path.endsWith('/hand-in');
-    if (handInLost case final lost? when handIn) {
-      await lost.future;
-      throw const SocketException('No answer');
+    final path = request.url.pathSegments.skip(2).toList(); // after /api/student
+    final call = switch ((request.method, path)) {
+      ('POST', ['auth', 'login']) => Call.login,
+      ('GET', ['auth', 'me']) => Call.me,
+      ('GET', ['app-version']) => Call.version,
+      ('PUT', ['phone']) => Call.phone,
+      ('GET', ['messages']) => Call.messages,
+      ('POST', ['messages', _, 'seen']) => Call.seen,
+      ('GET', ['competitions']) => Call.competitions,
+      ('GET', ['tests']) => Call.tests,
+      ('GET', ['tests', _]) => Call.review,
+      ('POST', ['tests' || 'competitions', _, 'start']) => Call.start,
+      ('PUT', ['tests', _, 'answers', _]) || ('POST', ['competitions', _, 'answer']) => Call.answer,
+      ('POST', ['tests', _, 'hand-in'] || ['competitions', _, 'submit']) => Call.handIn,
+      _ => null,
+    };
+    if (call == null) {
+      return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
     }
-    if (savesOffline && (handIn || request.method == 'PUT')) {
-      throw const SocketException('No internet');
+    final trouble = on(call);
+    await trouble.held?.future;
+    if (offline || trouble.fault == Fault.offline) throw const SocketException('No internet');
+    if (trouble.fault == Fault.broken) {
+      return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
     }
-    if (offline) throw const SocketException('No internet');
-    switch ('${request.method} ${request.url.path}') {
-      case 'POST /api/student/auth/login':
-        return _login(jsonDecode(request.body) as Map<String, dynamic>);
-      case 'GET /api/student/app-version' when newestVersionBroken:
-        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-      case 'GET /api/student/messages' when messagesBroken:
-        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-      case 'GET /api/student/competitions' when competitionsBroken:
-        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-      case 'GET /api/student/tests' when testsBroken:
-        return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
-      case 'GET /api/student/auth/me' || 'GET /api/student/tests' || 'GET /api/student/app-version':
-        final token = request.headers['Authorization'];
-        final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-        if (student == null) return _expired();
-        if (_stopped(student) case final refusal?) return refusal;
-        if (request.url.path.endsWith('/app-version')) {
-          if (student.loginPaused) return _onlyRunningTest(student);
-          return _json(200, {
-            'newest': newestVersion == null
-                ? null
-                : {'version': newestVersion, 'downloadUrl': 'https://fake.test/app'},
-          });
+    final body = request.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    final answer = call == Call.login ? _login(body) : _answer(call, path, body, request);
+    if (trouble.fault == Fault.lost) throw const SocketException('No answer');
+    return answer;
+  }
+
+  http.Response _answer(
+    Call call,
+    List<String> path,
+    Map<String, dynamic> body,
+    http.Request request,
+  ) {
+    final token = request.headers['Authorization'];
+    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
+    if (student == null) return _expired();
+    final id = int.tryParse(path.elementAtOrNull(1) ?? '');
+    final isExam = path.first == 'competitions';
+    final paper = (isExam ? student.examPapers : student.papers)[id];
+    if (_refusal(student, call, id, isExam ? null : paper) case final refusal?) return refusal;
+    switch (call) {
+      case Call.me:
+        return _json(200, {'student': _student(student)});
+      case Call.version:
+        return _json(200, {
+          'newest': newestVersion == null
+              ? null
+              : {'version': newestVersion, 'downloadUrl': 'https://fake.test/app'},
+        });
+      case Call.phone:
+        phones[body['token'] as String] = student.id;
+        return _json(200, {'ok': true});
+      case Call.messages:
+        return _json(200, {'messages': student.messages});
+      case Call.seen:
+        if (student.messages.every((m) => m['id'] != id)) {
+          return _jsonError(404, 'NOT_FOUND', 'No such message.');
         }
+        student.messages = [
+          for (final m in student.messages) m['id'] == id ? {...m, 'seen': true} : m,
+        ];
+        student.opened.add(id!);
+        return _json(200, {'ok': true});
+      case Call.competitions:
+        return _json(200, {'competitions': student.competitions});
+      case Call.tests:
         return _json(200, {
           'student': _student(student),
-          if (request.url.path.endsWith('/tests')) ...{
-            'toTake': [
-              for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
-            ],
-            'finished': student.finished,
-            'levels': student.levels,
-            'limited': student.loginPaused ? _limitedWords(student) : null,
-          },
+          'toTake': [
+            for (final test in student.toTake) {...test, ...?student.papers[test['id']]?.running},
+          ],
+          'finished': student.finished,
+          'levels': student.levels,
+          'limited': student.loginPaused ? _limitedWords(student) : null,
         });
-      case 'PUT /api/student/phone':
-        final token = request.headers['Authorization'];
-        final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-        if (student == null) return _expired();
-        if (_stopped(student) case final refusal?) return refusal;
-        phones[(jsonDecode(request.body) as Map<String, dynamic>)['token'] as String] = student.id;
-        return _json(200, {'ok': true});
-      default:
-        if (request.url.path.startsWith('/api/student/messages')) return _messages(request);
-        if (request.url.path.startsWith('/api/student/competitions')) return _competitions(request);
-        if (_paperIn(request) case (final id, final paper, final student)?) {
-          if (_stopped(student, paper) case final refusal?) return refusal;
-          return request.method == 'GET'
-              ? _json(200, paper.review(id))
-              : _takeTest(request, id, paper);
+      case Call.login:
+        throw StateError('Needs no student.');
+      case Call.review || Call.start || Call.answer || Call.handIn:
+        if (paper == null) {
+          return isExam
+              ? _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.')
+              : _jsonError(404, 'NOT_FOUND', 'No such test.');
         }
-        return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
+        if (call == Call.review) return _json(200, paper.review(id!));
+        return _sit(call, id!, paper, body, isExam: isExam, sum: path.elementAtOrNull(3));
     }
   }
 
-  http.Response _messages(http.Request request) {
-    final token = request.headers['Authorization'];
-    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-    if (student == null) return _expired();
-    if (_stopped(student) case final refusal?) return refusal;
-    if (student.loginPaused) return _onlyRunningTest(student);
-    if (request.method == 'GET') return _json(200, {'messages': student.messages});
-    final id = int.parse(request.url.pathSegments[3]);
-    if (student.messages.every((m) => m['id'] != id)) {
-      return _jsonError(404, 'NOT_FOUND', 'No such message.');
-    }
-    student.messages = [
-      for (final m in student.messages) m['id'] == id ? {...m, 'seen': true} : m,
-    ];
-    student.opened.add(id);
-    return _json(200, {'ok': true});
-  }
-
-  http.Response _competitions(http.Request request) {
-    final token = request.headers['Authorization'];
-    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-    if (student == null) return _expired();
-    if (_stopped(student) case final refusal?) return refusal;
-    final today = student.examToday;
-    final isList = request.method == 'GET';
-    if (student.loginPaused) {
-      if (today == null) return _onlyRunningTest(student);
-      if (!isList && request.url.pathSegments[3] != '$today') return _onlyRunningTest(student);
-    }
-    if (isList) {
-      return _json(200, {'competitions': student.competitions});
-    }
-    final paper = student.examPapers[int.parse(request.url.pathSegments[3])];
-    if (paper == null) return _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.');
-    return _sitExam(request, paper);
-  }
-
-  /// No late answers: an exam that is handed in takes none, whatever the phone
-  /// says about the time.
-  http.Response _sitExam(http.Request request, FakePaper paper) {
-    final over = _jsonError(409, ApiErrorCodes.examSubmitted, 'Your exam is already submitted.');
-    final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This exam moved to another phone.');
-    final body = jsonDecode(request.body) as Map<String, dynamic>;
-    final holds = paper.phoneKey == body['phoneKey'];
-    switch (request.url.pathSegments[4]) {
-      case 'start':
-        if (paper.handedIn) return over;
-        if (body['takeOver'] == false && !holds) return moved;
-        paper.phoneKey = body['phoneKey'] as String;
-        paper.starts += 1;
-        return _json(200, paper.started(0));
-      case 'answer':
-        if (!holds) return moved;
-        if (paper.handedIn) return over;
-        final question = body['paperId'] as int;
-        final before = paper.answers[question];
-        if (before != null && before != body['answerGiven']) {
-          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
-        }
-        if (body['answerGiven'] case final num answer) {
-          paper.answers[question] = answer;
-        } else {
-          paper.skipped.add(question);
-        }
-        return _json(200, {'ok': true});
-      default:
-        if (!paper.handedIn && !holds) return moved;
-        paper.handedIn = true;
-        return _json(200, {'ok': true, 'timeUp': paper.timeUp});
-    }
-  }
-
-  /// The logged-in student, and their paper that a /tests/:id/... call is about.
-  (int, FakePaper, FakeStudent)? _paperIn(http.Request request) {
-    final id = int.tryParse(request.url.pathSegments.elementAtOrNull(3) ?? '');
-    final token = request.headers['Authorization'];
-    final student = students.where((s) => 'Bearer token-${s.id}' == token).firstOrNull;
-    final paper = student?.papers[id];
-    return paper == null ? null : (id!, paper, student!);
-  }
-
-  http.Response _takeTest(http.Request request, int id, FakePaper paper) {
-    final handedIn = _jsonError(
+  /// The rules of a paper. An exam says it in other words, and gives no marks.
+  http.Response _sit(
+    Call call,
+    int id,
+    FakePaper paper,
+    Map<String, dynamic> body, {
+    required bool isExam,
+    required String? sum,
+  }) {
+    final over = isExam
+        ? _jsonError(409, ApiErrorCodes.examSubmitted, 'Your exam is already submitted.')
+        : _jsonError(409, ApiErrorCodes.alreadyHandedIn, 'This test is already handed in.');
+    final moved = _jsonError(
       409,
-      ApiErrorCodes.alreadyHandedIn,
-      'This test is already handed in.',
+      ApiErrorCodes.testMoved,
+      'This ${isExam ? 'exam' : 'test'} moved to another phone.',
     );
-    final body = jsonDecode(request.body) as Map<String, dynamic>;
     final holds = paper.phoneKey == body['phoneKey'];
-    final moved = _jsonError(409, ApiErrorCodes.testMoved, 'This test moved to another phone.');
-    switch (request.url.pathSegments[4]) {
-      case 'start':
-        if (paper.handedIn) return handedIn;
-        if (body['takeOver'] == false && !holds) return moved;
-        paper.phoneKey = body['phoneKey'] as String;
-        paper.starts += 1;
-        return _json(200, paper.started(id));
-      case 'answers':
-        if (!holds) return moved;
-        if (paper.handedIn) return handedIn;
-        final question = int.parse(request.url.pathSegments[5]);
-        final answer = body['answer'] as num?;
-        final before = paper.answers[question];
-        if (before != null && before != answer) {
-          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
-        }
-        paper.arrived.add((question, body['secondsLeft'] as int));
-        if (answer == null) {
-          paper.skipped.add(question);
-        } else {
-          paper.answers[question] = answer;
-        }
-        return _json(200, {'ok': true});
-      default:
-        if (!holds) return paper.handedIn ? _json(200, paper.marks(id)) : moved;
-        paper.handedIn = true;
-        paper.handedInAt = body['secondsLeft'] as int;
-        return _json(200, paper.marks(id));
+    if (call == Call.start) {
+      if (paper.handedIn) return over;
+      if (body['takeOver'] == false && !holds) return moved;
+      paper.phoneKey = body['phoneKey'] as String;
+      paper.starts += 1;
+      return _json(200, paper.started(id));
     }
+    if (call == Call.answer) {
+      if (!holds) return moved;
+      if (paper.handedIn) return over;
+      final question = isExam ? body['paperId'] as int : int.parse(sum!);
+      final answer = body[isExam ? 'answerGiven' : 'answer'] as num?;
+      final before = paper.answers[question];
+      if (before != null && before != answer) {
+        return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+      }
+      if (!isExam) paper.arrived.add((question, body['secondsLeft'] as int));
+      if (answer == null) {
+        paper.skipped.add(question);
+      } else {
+        paper.answers[question] = answer;
+      }
+      return _json(200, {'ok': true});
+    }
+    if (!paper.handedIn && !holds) return moved;
+    if (holds) {
+      paper
+        ..handedIn = true
+        ..handedInAt = body['secondsLeft'] as int?;
+    }
+    return _json(200, isExam ? {'ok': true, 'timeUp': paper.timeUp} : paper.marks(id));
   }
 
   http.Response _login(Map<String, dynamic> body) {
@@ -309,15 +276,24 @@ class FakeApiClient extends ApiClient {
     return _json(200, {'token': 'token-${student.id}', 'student': _student(student)});
   }
 
-  /// What the server's student access check refuses, for a call about [paper]
+  /// What the server's student access check refuses, for a call about [test]
   /// or none. Here a started test stays open for good; take it out of the
   /// student's papers when its time is over.
-  http.Response? _stopped(FakeStudent student, [FakePaper? paper]) {
+  http.Response? _refusal(FakeStudent student, Call call, int? id, FakePaper? test) {
     if (student.archived) return _archived();
     if (!student.loginPaused) return null;
-    if (!_insideTest(student) && student.examToday == null) return _paused();
-    if (paper == null || paper.starts > 0) return null;
-    return _onlyRunningTest(student);
+    final examToday = student.examToday;
+    if (!_insideTest(student) && examToday == null) return _paused();
+    final open = switch (call) {
+      Call.login || Call.me || Call.phone || Call.tests => true,
+      Call.version || Call.messages || Call.seen => false,
+      Call.competitions => examToday != null,
+      Call.review ||
+      Call.start ||
+      Call.answer ||
+      Call.handIn => test != null ? test.starts > 0 : examToday != null && id == examToday,
+    };
+    return open ? null : _onlyRunningTest(student);
   }
 
   bool _insideTest(FakeStudent student) => student.papers.values.any((p) => p.starts > 0);

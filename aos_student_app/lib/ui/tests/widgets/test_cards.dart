@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_tests.dart';
+import '../../../domain/models/what_now.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
@@ -31,11 +32,11 @@ class TestToTakeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = viewModel.whatNow(test);
+    if (now == WhatNow.handInWaits) return HandedInTestCard(test);
     if (test.running) return RunningTestCard(test, viewModel: viewModel);
-    // A test can only start with internet (H-5).
-    final offline = viewModel.offline;
     final endsAt = test.endsAt;
-    final today = endsAt != null && isSameDay(endsAt, DateTime.now());
+    final today = endsAt != null && isToday(endsAt);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,8 +63,8 @@ class TestToTakeCard extends StatelessWidget {
           FilledButton(
             key: Key('open-test-${test.id}'),
             style: first ? null : AppTheme.softButton,
-            onPressed: offline ? null : () => openTest(context, viewModel, test),
-            child: Text(offline ? "Start when you're online" : 'Start test'),
+            onPressed: now.canOpen ? () => openTest(context, viewModel, test) : null,
+            child: Text(now.canOpen ? 'Start test' : "Start when you're online"),
           ),
         ],
       ),

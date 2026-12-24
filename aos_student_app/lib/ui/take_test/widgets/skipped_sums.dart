@@ -30,13 +30,13 @@ class SkippedPanel extends StatelessWidget {
       body: [
         const Text('Press a number to answer it.', style: AppText.secondary),
         const SizedBox(height: AppSizes.space3),
-        SkippedNumbers(viewModel.skippedNumbers, onOpen: viewModel.openSkipped),
+        SkippedNumbers(viewModel.sitting.skippedNumbers, onOpen: viewModel.openSkipped),
       ],
       buttons: [
         OutlinedButton(
           key: const Key('close-skipped'),
           onPressed: close,
-          child: Text(backToWords(viewModel.questionNumber)),
+          child: Text(backToWords(viewModel.sitting.questionNumber)),
         ),
       ],
     );

@@ -45,7 +45,9 @@ class _EveryQuestionScreenState extends State<EveryQuestionScreen> {
       body: LoadedView(
         viewModel: viewModel,
         edgeToEdge: true,
-        mayDiffer: 'The right answers may be here now.',
+        mayDiffer: viewModel.value?.answersOpen ?? false
+            ? null
+            : 'The right answers may be here now.',
         safe: 'Your marks are safe.',
         builder: (review) => [
           if (!review.answersOpen) _AnswersLater(review.answersExpectedAt),

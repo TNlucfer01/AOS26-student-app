@@ -1,17 +1,101 @@
-// AOS26: one sitting of a test or an exam: which page and sum show, what is
-// typed, answered and Skipped, and the time on each sum. It knows no server and
-// no timer; the view model passes on taps and answers. When the test moves to
-// another phone, a new sitting takes this one's place.
+// AOS26: one Sitting: which page and sum show, what is typed, answered and
+// Skipped, the time on each sum, and how it ends. It knows no server and no
+// timer: the view model tells it what happened, and it decides the page. When
+// it moves to another phone, a new one takes this one's place.
 
+import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
 import 'typed_answer.dart';
 
 enum TakeTestStep { rules, question, last, timeUp, waiting, marks, otherPhone }
 
-class Sitting {
-  Sitting([this.step = TakeTestStep.rules]);
+/// How far handing in is.
+enum HandInState {
+  notYet,
 
-  TakeTestStep step;
+  /// The server hasn't answered yet.
+  sending,
+
+  /// Still on this phone; it is sent by itself.
+  waits,
+
+  /// The server said no.
+  refused,
+  done,
+}
+
+class Sitting {
+  /// With [lateAnswersCount] a hand-in that waits can still arrive after the
+  /// time is up (SD-6).
+  Sitting({required this._lateAnswersCount}) : _step = TakeTestStep.rules;
+
+  /// It is on another phone now.
+  Sitting.moved({required this._lateAnswersCount}) : _step = TakeTestStep.otherPhone;
+
+  final bool _lateAnswersCount;
+
+  TakeTestStep get step => _step;
+  TakeTestStep _step;
+
+  HandInState get handIn => _handIn;
+  HandInState _handIn = HandInState.notYet;
+
+  /// What the server said after the hand-in.
+  HandedIn? get handedIn => _handedIn;
+  HandedIn? _handedIn;
+
+  /// The server may still give the paper. Not once the sitting has ended.
+  bool get canOpen => switch (step) {
+    TakeTestStep.rules ||
+    TakeTestStep.question ||
+    TakeTestStep.last ||
+    TakeTestStep.otherPhone => true,
+    TakeTestStep.timeUp || TakeTestStep.waiting || TakeTestStep.marks => false,
+  };
+
+  /// The time ran out. True when it must be handed in now.
+  bool timeRanOut() {
+    if (_handIn == HandInState.done) return false;
+    final waits = _handIn == HandInState.waits;
+    if (waits && _lateAnswersCount) return false;
+    _step = TakeTestStep.timeUp;
+    if (!waits) _handIn = HandInState.sending;
+    return !waits;
+  }
+
+  /// The hand-in is on its way.
+  void handInSent() {
+    if (_handIn != HandInState.done) _handIn = HandInState.sending;
+  }
+
+  /// It couldn't be sent, and stays on this phone.
+  void handInWaits() {
+    if (_handIn == HandInState.done) return;
+    _handIn = HandInState.waits;
+    if (step != TakeTestStep.timeUp) _step = TakeTestStep.waiting;
+  }
+
+  /// The server said no. A student who was waiting can press Hand in again.
+  void handInRefused() {
+    if (_handIn == HandInState.done) return;
+    _handIn = HandInState.refused;
+    if (step == TakeTestStep.waiting) _step = TakeTestStep.last;
+  }
+
+  /// The server has it, now or after a wait.
+  void handInArrived(HandedIn answer) {
+    if (_handIn == HandInState.done) return;
+    final byTheClock = answer.timeUp && (running || step == TakeTestStep.waiting);
+    _handIn = HandInState.done;
+    _handedIn = answer;
+    if (step == TakeTestStep.timeUp) return;
+    _step = byTheClock ? TakeTestStep.timeUp : TakeTestStep.marks;
+  }
+
+  /// From Time's up to the marks, when they are here.
+  void seeMarks() {
+    if (_handIn == HandInState.done) _step = TakeTestStep.marks;
+  }
 
   /// A sum is open, or all are done and it is not handed in yet.
   bool get running => step == TakeTestStep.question || step == TakeTestStep.last;
@@ -105,7 +189,7 @@ class Sitting {
   void openSkipped(int number) {
     _showingSkipped = false;
     _goingBack = true;
-    step = TakeTestStep.question;
+    _step = TakeTestStep.question;
     _show(number - 1);
   }
 
@@ -120,10 +204,10 @@ class Sitting {
     _showingSkipped = showingSkipped;
     final next = _nextIndex;
     if (next == -1) {
-      step = TakeTestStep.last;
+      _step = TakeTestStep.last;
       _onQuestion.stop();
     } else {
-      step = TakeTestStep.question;
+      _step = TakeTestStep.question;
       _show(next);
     }
   }

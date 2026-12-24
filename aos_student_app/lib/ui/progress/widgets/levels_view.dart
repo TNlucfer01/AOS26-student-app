@@ -4,9 +4,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/held_level.dart';
+import '../../../domain/models/wire.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
+import '../../core/ui/empty_state.dart';
 import '../../core/ui/level_rod.dart';
 import '../../core/ui/pill.dart';
 import '../../core/ui/title_row.dart';
@@ -14,11 +16,15 @@ import '../../core/ui/title_row.dart';
 class LevelsView extends StatelessWidget {
   const LevelsView(this.levels, {super.key});
 
-  /// Newest first, never empty.
+  /// Newest first.
   final List<HeldLevel> levels;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => levels.isEmpty
+      ? const EmptyState(icon: Icons.stairs_outlined, title: 'No levels yet', body: updateTheApp)
+      : _history();
+
+  Widget _history() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppCard(

@@ -3,7 +3,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../utils/command.dart';
+import '../../../domain/models/app_error.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/error_message.dart';
 import '../view_models/offline_viewmodel.dart';

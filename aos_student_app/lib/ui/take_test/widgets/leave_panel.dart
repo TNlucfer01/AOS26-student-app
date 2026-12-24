@@ -16,10 +16,7 @@ class LeavePanel extends StatelessWidget {
     void stay() => viewModel.askToLeave(false);
     return BottomPanel(
       onClose: stay,
-      title: Semantics(
-        liveRegion: true,
-        child: Text('Leave the ${viewModel.rules.noun}?', style: AppText.title),
-      ),
+      title: 'Leave the ${viewModel.rules.noun}?',
       body: [Text(viewModel.rules.leaveWords, style: AppText.body)],
       buttons: [
         FilledButton(key: const Key('stay'), onPressed: stay, child: const Text('Keep going')),

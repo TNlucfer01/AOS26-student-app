@@ -7,6 +7,7 @@ import '../../../domain/models/freshness.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_review.dart';
 import '../../../domain/models/what_now.dart';
+import '../../../utils/dates.dart';
 import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
@@ -23,7 +24,9 @@ class TestsRepository extends QuietNotifier {
     required this.sittings,
   }) : _api = apiClient,
        _storage = lastLoaded {
-    sittings.onListChanged = reload;
+    sittings
+      ..onListChanged = list.reload
+      ..addListener(notifyListeners);
   }
 
   final ApiClient _api;
@@ -33,7 +36,7 @@ class TestsRepository extends QuietNotifier {
   /// Taking one of them. It ends with this list.
   final SittingRepository sittings;
 
-  late final LoadedList<StudentTests> _list = LoadedList(
+  late final LoadedList<StudentTests> list = LoadedList(
     session: _api.session,
     // Just opened or just logged in: show the phone's own copy meanwhile.
     onNewLogin: (token) async => switch (await _storage.read(token)) {
@@ -46,39 +49,59 @@ class TestsRepository extends QuietNotifier {
     },
     onAnswer: (answer) {
       if (answer case Ok(:final value)) {
-        _auth.updateStudent(value.student);
+        _auth.updateStudent(value.student, limited: value.limited);
         unawaited(
-          _storage.write(_api.session.token!, LastLoaded(tests: value, at: _list.loadedAt!)),
+          _storage.write(_api.session.token!, LastLoaded(tests: value, at: list.loadedAt!)),
         );
       }
     },
+    secondsToChange: _secondsToChange,
     onChanged: notifyListeners,
   );
 
-  StudentTests? get tests => _list.value;
+  /// A running test's time is up, or one can't be started any more.
+  static int? _secondsToChange(StudentTests tests) {
+    final changes = [
+      for (final test in tests.toTake)
+        if (test.secondsLeft case final seconds?)
+          seconds
+        else if (test.endsAt?.difference(phoneNow()).inSeconds case final seconds?)
+          // Passed by the phone's clock, but not by the server's: ask now and then.
+          seconds >= 0 ? seconds + 1 : 30,
+    ]..sort();
+    return changes.firstOrNull;
+  }
 
-  /// When [tests] came from the server.
-  DateTime? get loadedAt => _list.loadedAt;
+  StudentTests? get tests => list.value;
 
-  WhatNow whatNow(TestToTake test) =>
-      whatNowForTest(test, sitting: sittings.statusOf(test.id), offline: freshness is Offline);
+  WhatNow whatNow(TestToTake test) => whatNowForTest(
+    test,
+    sitting: sittings.statusOf(sittings.idOf(test.id)),
+    offline: list.freshness is Offline,
+  );
 
-  Freshness get freshness => _list.freshness;
+  /// Why the login can open so little now, or null. See [AuthRepository.limited].
+  String? get limited => _auth.limited;
 
-  /// The server has been asked and hasn't answered yet.
-  bool get refreshing => _list.refreshing;
+  final Map<int, LoadedList<TestReview>> _reviews = {};
 
-  Future<Result<void>> load() => _list.load();
-
-  Future<void> reload() => _list.reload();
-
-  /// A handed-in test, question by question. Asked again each time, because
-  /// the right answers come later.
-  Future<Result<TestReview>> getReview(int testId) => _api.getTestReview(testId);
+  /// A handed-in test, question by question, one copy for every page that shows
+  /// it. The pages load it again, because the right answers come later.
+  LoadedList<TestReview> review(int testId) => _reviews.putIfAbsent(
+    testId,
+    () => LoadedList(
+      session: _api.session,
+      fetch: () => _api.getTestReview(testId),
+      onChanged: notifyListeners,
+    ),
+  );
 
   @override
   void dispose() {
-    _list.close();
+    list.close();
+    for (final review in _reviews.values) {
+      review.close();
+    }
     sittings.dispose();
     super.dispose();
   }

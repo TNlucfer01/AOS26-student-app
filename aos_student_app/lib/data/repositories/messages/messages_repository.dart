@@ -3,7 +3,7 @@
 
 import 'dart:async';
 
-import '../../../domain/models/freshness.dart';
+import '../../../domain/models/found.dart';
 import '../../../domain/models/message.dart';
 import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
@@ -15,7 +15,7 @@ class MessagesRepository extends QuietNotifier {
 
   final ApiClient _api;
 
-  late final LoadedList<List<Message>> _list = LoadedList(
+  late final LoadedList<List<Message>> list = LoadedList(
     session: _api.session,
     onNewLogin: (_) async {
       _opened.clear();
@@ -36,17 +36,13 @@ class MessagesRepository extends QuietNotifier {
   final Set<int> _opened = {};
 
   /// Newest first; null before the first load.
-  List<Message>? get messages => _list.value;
+  List<Message>? get messages => list.value;
 
-  Freshness get freshness => _list.freshness;
-
-  Message? find(int id) => messages?.where((m) => m.id == id).firstOrNull;
+  Found<Message> find(int id) => list.find((all) => all.where((m) => m.id == id).firstOrNull);
 
   bool isNew(Message message) => !message.seen && !_opened.contains(message.id);
 
   int get newCount => messages?.where(isNew).length ?? 0;
-
-  Future<Result<void>> load() => _list.load();
 
   /// The family reads [message], so the academy sees Seen.
   Future<void> open(Message message) async {
@@ -58,7 +54,7 @@ class MessagesRepository extends QuietNotifier {
 
   @override
   void dispose() {
-    _list.close();
+    list.close();
     super.dispose();
   }
 }

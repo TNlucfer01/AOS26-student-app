@@ -22,7 +22,7 @@ class EveryQuestionViewModel extends MarksViewModel {
   int count(QuestionResult? result) => _having(result).length;
 
   List<ReviewedQuestion> _having(QuestionResult? result) => [
-    for (final q in review?.questions ?? const <ReviewedQuestion>[])
+    for (final q in value?.questions ?? const <ReviewedQuestion>[])
       if (result == null || q.result == result) q,
   ];
 }

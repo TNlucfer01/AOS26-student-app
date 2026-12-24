@@ -9,14 +9,19 @@ class BottomPanel extends StatelessWidget {
   const BottomPanel({
     super.key,
     required this.title,
+    this.titleEnd,
     required this.onClose,
     required this.body,
     required this.buttons,
   });
 
-  final Widget title;
+  /// A screen reader says it when the panel opens.
+  final String title;
 
-  /// A tap beside the panel.
+  /// Beside the title, such as the time left.
+  final Widget? titleEnd;
+
+  /// A tap beside the panel, or the phone's back button.
   final VoidCallback onClose;
 
   /// Scrolls when it doesn't fit; the buttons stay in reach.
@@ -24,43 +29,56 @@ class BottomPanel extends StatelessWidget {
   final List<Widget> buttons;
 
   @override
-  Widget build(BuildContext context) => BlockSemantics(
-    child: Stack(
-      children: [
-        ModalBarrier(color: AppColors.bgNavy.withValues(alpha: 0.55), onDismiss: onClose),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Material(
-            color: AppColors.bgSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLarge)),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSizes.space4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    title,
-                    const SizedBox(height: AppSizes.space2),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: body,
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) onClose();
+    },
+    child: BlockSemantics(child: _panel()),
+  );
+
+  Widget _panel() => Stack(
+    children: [
+      ModalBarrier(color: AppColors.bgNavy.withValues(alpha: 0.55), onDismiss: onClose),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: Material(
+          color: AppColors.bgSurface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLarge)),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSizes.space4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(title, style: AppText.title),
                         ),
                       ),
-                    ),
-                    for (final button in buttons) ...[
-                      const SizedBox(height: AppSizes.space3),
-                      button,
+                      ?titleEnd,
                     ],
+                  ),
+                  const SizedBox(height: AppSizes.space2),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+                    ),
+                  ),
+                  for (final button in buttons) ...[
+                    const SizedBox(height: AppSizes.space3),
+                    button,
                   ],
-                ),
+                ],
               ),
             ),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }

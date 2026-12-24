@@ -4,6 +4,7 @@
 
 import 'running_test.dart';
 import 'test_marks.dart';
+import 'wire.dart';
 
 class TestReview {
   const TestReview({
@@ -37,7 +38,17 @@ class TestReview {
   }
 }
 
-enum QuestionResult { right, wrong, skipped }
+enum QuestionResult {
+  right,
+  wrong,
+  skipped,
+
+  /// One a newer server sends and this app doesn't know.
+  unknown;
+
+  static const _words = {'right': right, 'wrong': wrong, 'skipped': skipped};
+  static QuestionResult fromWire(Object? word) => readWord(_words, word, unknown: unknown);
+}
 
 class ReviewedQuestion {
   const ReviewedQuestion({
@@ -68,6 +79,7 @@ class ReviewedQuestion {
     ].join(' '),
     QuestionType.multiply => numbers.map(formatNumber).join(' × '),
     QuestionType.divide => numbers.map(formatNumber).join(' ÷ '),
+    QuestionType.unknown => updateTheApp,
   };
 
   factory ReviewedQuestion.fromJson(Map<String, dynamic> json) => ReviewedQuestion(
@@ -75,7 +87,7 @@ class ReviewedQuestion {
     type: QuestionType.fromWire(json['type']),
     numbers: [for (final n in json['numbers'] as List) n as num],
     answerGiven: json['answerGiven'] as num?,
-    result: QuestionResult.values.byName(json['result'] as String),
+    result: QuestionResult.fromWire(json['result']),
     rightAnswer: json['rightAnswer'] as num?,
   );
 }

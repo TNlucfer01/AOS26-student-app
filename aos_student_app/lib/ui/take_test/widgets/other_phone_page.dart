@@ -5,9 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/busy_label.dart';
 import '../../core/ui/circle_icon.dart';
-import '../../core/ui/settled_button.dart';
+import '../../core/ui/command_button.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'outcome_page.dart';
 
@@ -28,12 +27,13 @@ class OtherPhonePage extends StatelessWidget {
           child: const Text('Done'),
         ),
         const SizedBox(height: AppSizes.space3),
-        SettledButton(
-          builder: (settled) => OutlinedButton(
-            key: const Key('continue-here'),
-            onPressed: settled(viewModel.start.running ? null : viewModel.start.execute),
-            child: BusyLabel(busy: viewModel.start.running, label: 'Continue here'),
-          ),
+        CommandButton(
+          buttonKey: const Key('continue-here'),
+          label: 'Continue here',
+          busy: viewModel.start.running,
+          onPressed: viewModel.start.execute,
+          outlined: true,
+          settles: true,
         ),
       ],
     ),

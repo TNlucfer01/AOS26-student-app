@@ -1,5 +1,5 @@
-// AOS26: Home (H-1, H-3 to H-7): the exam that is open, the test to take, the last result, the Level
-// and whether a new version of the app is ready.
+// AOS26: Home (H-1, H-3 to H-7): the exam that is open, the test to take, the last
+// result, the Level and whether a new version of the app is ready.
 
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
@@ -25,10 +25,8 @@ class HomeViewModel extends TestsViewModel {
        _atLogin = authRepository.student!,
        _competitions = competitionsRepository,
        _update = appUpdateRepository {
-    download = Command0<void>(_download);
-    _update.addListener(notifyListeners);
-    _competitions.addListener(notifyListeners);
-    _competitions.sittings.addListener(notifyListeners);
+    follow(_update);
+    follow(_competitions);
   }
 
   final CompetitionsRepository _competitions;
@@ -56,20 +54,11 @@ class HomeViewModel extends TestsViewModel {
   bool get newVersionReady => _update.downloadPage != null && !_dontDisturb.timeRuns;
 
   /// Opens the page to download the new version from.
-  late final Command0<void> download;
+  late final Command0<void> download = command(Command0<void>(_download));
 
   Future<Result<void>> _download() async {
     final page = _update.downloadPage!;
     if (await _update.open(page)) return const Result.ok(null);
     return Result.failure(CantOpenLink(instead: 'In your browser, go to $page'));
-  }
-
-  @override
-  void dispose() {
-    _update.removeListener(notifyListeners);
-    _competitions.removeListener(notifyListeners);
-    _competitions.sittings.removeListener(notifyListeners);
-    download.dispose();
-    super.dispose();
   }
 }

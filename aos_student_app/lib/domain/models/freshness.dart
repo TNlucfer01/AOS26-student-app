@@ -40,8 +40,17 @@ class LoadFailed extends Freshness {
 }
 
 /// What a page says when loading failed with [error].
-Freshness whyNotLoaded(Exception error) => switch (error) {
+Freshness whyNotLoaded(AppError error) => switch (error) {
   NoInternet() => const Offline(),
   ShutForNow(:final message) => Shut(message),
-  _ => const LoadFailed(),
+  ServerTrouble() ||
+  LoginEnded() ||
+  WrongLogin() ||
+  LoginLocked() ||
+  WrongField() ||
+  TestMoved() ||
+  TestOver() ||
+  CantOpenLink() ||
+  Unexpected() ||
+  Refused() => const LoadFailed(),
 };

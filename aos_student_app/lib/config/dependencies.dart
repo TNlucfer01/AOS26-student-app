@@ -5,7 +5,6 @@
 // storage). Repositories hold the app's data and are what view models use.
 // Tests swap the services for the fakes in testing/fakes.
 
-import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -36,83 +35,93 @@ List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
   Provider<PhoneAlertService>(create: (_) => FirebasePhoneAlertService()),
 ];
 
-/// Repositories, and what they keep on the phone, built from whichever services
-/// are provided above them.
-List<SingleChildWidget> repositories() => [
-  Provider(create: (context) => TokenStorageService(context.read<TextStore>())),
-  Provider(create: (context) => LastLoadedStorageService(context.read<TextStore>())),
-  Provider(create: (context) => PhoneKeyStorageService(context.read<TextStore>())),
-  Provider(create: (context) => UnsentAnswersStorageService(context.read<TextStore>())),
-  ChangeNotifierProvider<AuthRepository>(
-    create: (context) => AuthRepository(
-      apiClient: context.read<ApiClient>(),
-      tokenStorage: context.read<TokenStorageService>(),
-      lastLoaded: context.read<LastLoadedStorageService>(),
-      links: context.read<ExternalLinkService>(),
-    )..start(),
-  ),
-  ChangeNotifierProvider<AlertsRepository>(
-    create: (context) => AlertsRepository(
-      apiClient: context.read<ApiClient>(),
-      alerts: context.read<PhoneAlertService>(),
-      auth: context.read<AuthRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider<AppUpdateRepository>(
-    create: (context) => AppUpdateRepository(
-      apiClient: context.read<ApiClient>(),
-      links: context.read<ExternalLinkService>(),
-    ),
-  ),
-  ChangeNotifierProvider<MessagesRepository>(
-    create: (context) => MessagesRepository(apiClient: context.read<ApiClient>()),
-  ),
-  ChangeNotifierProvider<CompetitionsRepository>(
-    create: (context) => CompetitionsRepository(
-      apiClient: context.read<ApiClient>(),
-      sittings: _sittings(context, ExamsOnServer(context.read<ApiClient>())),
-    ),
-  ),
-  ChangeNotifierProvider<TestsRepository>(
-    create: (context) => TestsRepository(
-      apiClient: context.read<ApiClient>(),
-      lastLoaded: context.read<LastLoadedStorageService>(),
-      auth: context.read<AuthRepository>(),
-      sittings: _sittings(context, TestsOnServer(context.read<ApiClient>())),
-    ),
-  ),
-  Provider<DontDisturb>(
-    create: (context) => DontDisturb(
-      tests: context.read<TestsRepository>(),
-      competitions: context.read<CompetitionsRepository>(),
-    ),
-  ),
-  Provider<Refresh>(
-    create: (context) => Refresh(
-      auth: context.read<AuthRepository>(),
-      joined: [
-        Joined(context.read<TestsRepository>().load),
-        Joined(context.read<MessagesRepository>().load),
-        Joined(context.read<CompetitionsRepository>().load),
-        Joined(
-          context.read<AppUpdateRepository>().check,
-          on: const [Moment.homeLoads, Moment.cameBack],
-        ),
-        // After a Log out without internet the phone's alerts still have to stop.
-        Joined(
-          context.read<AlertsRepository>().sync,
-          on: const [Moment.cameBack],
-          loggedOutToo: true,
-        ),
-      ],
-    ),
-  ),
-];
+/// Every repository, wired together from the 4 services. The app gives them to
+/// its pages through [repositories]; a test without widgets makes its own.
+class Repositories {
+  Repositories({
+    required this.api,
+    required this._store,
+    required this._links,
+    required this._alerts,
+  });
 
-SittingRepository _sittings(BuildContext context, SittingServer server) => SittingRepository(
-  apiClient: context.read<ApiClient>(),
-  server: server,
-  unsentAnswers: context.read<UnsentAnswersStorageService>(),
-  phoneKey: context.read<PhoneKeyStorageService>(),
-  auth: context.read<AuthRepository>(),
-);
+  final ApiClient api;
+  final TextStore _store;
+  final ExternalLinkService _links;
+  final PhoneAlertService _alerts;
+
+  late final _lastLoaded = LastLoadedStorageService(_store);
+  late final _unsentAnswers = UnsentAnswersStorageService(_store);
+  late final _phoneKey = PhoneKeyStorageService(_store);
+
+  late final auth = AuthRepository(
+    apiClient: api,
+    tokenStorage: TokenStorageService(_store),
+    lastLoaded: _lastLoaded,
+    links: _links,
+  );
+  late final alerts = AlertsRepository(apiClient: api, alerts: _alerts, auth: auth);
+  late final appUpdate = AppUpdateRepository(apiClient: api, links: _links);
+  late final messages = MessagesRepository(apiClient: api);
+  late final competitions = CompetitionsRepository(
+    apiClient: api,
+    sittings: _sittings(ExamsOnServer(api)),
+  );
+  late final tests = TestsRepository(
+    apiClient: api,
+    lastLoaded: _lastLoaded,
+    auth: auth,
+    sittings: _sittings(TestsOnServer(api)),
+  );
+  late final dontDisturb = DontDisturb(tests: tests, competitions: competitions);
+  late final refresh = Refresh(
+    auth: auth,
+    joined: [
+      Joined(tests.list.load),
+      Joined(messages.list.load),
+      Joined(competitions.list.load),
+      Joined(appUpdate.check, on: const [Moment.homeLoads, Moment.cameBack]),
+      // After a Log out without internet the phone's alerts still have to stop.
+      Joined(alerts.sync, on: const [Moment.cameBack], loggedOutToo: true),
+    ],
+  );
+
+  SittingRepository _sittings(SittingServer server) => SittingRepository(
+    apiClient: api,
+    server: server,
+    unsentAnswers: _unsentAnswers,
+    phoneKey: _phoneKey,
+    auth: auth,
+  );
+
+  void dispose() {
+    tests.dispose();
+    competitions.dispose();
+    messages.dispose();
+    appUpdate.dispose();
+    alerts.dispose();
+    auth.dispose();
+  }
+}
+
+/// The repositories for the pages, built from whichever services are provided
+/// above them. [Repositories] closes them all.
+List<SingleChildWidget> repositories() => [
+  Provider<Repositories>(
+    create: (context) => Repositories(
+      api: context.read<ApiClient>(),
+      store: context.read<TextStore>(),
+      links: context.read<ExternalLinkService>(),
+      alerts: context.read<PhoneAlertService>(),
+    )..auth.start(),
+    dispose: (_, all) => all.dispose(),
+  ),
+  ListenableProvider<AuthRepository>(create: (c) => c.read<Repositories>().auth),
+  ListenableProvider<AlertsRepository>(create: (c) => c.read<Repositories>().alerts),
+  ListenableProvider<AppUpdateRepository>(create: (c) => c.read<Repositories>().appUpdate),
+  ListenableProvider<MessagesRepository>(create: (c) => c.read<Repositories>().messages),
+  ListenableProvider<CompetitionsRepository>(create: (c) => c.read<Repositories>().competitions),
+  ListenableProvider<TestsRepository>(create: (c) => c.read<Repositories>().tests),
+  Provider<DontDisturb>(create: (c) => c.read<Repositories>().dontDisturb),
+  Provider<Refresh>(create: (c) => c.read<Repositories>().refresh),
+];

@@ -4,21 +4,31 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/what_now.dart';
+import '../../../domain/models/wire.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
 
 class CompetitionCard extends StatelessWidget {
-  const CompetitionCard(this.competition, {super.key, required this.now});
+  const CompetitionCard(
+    this.competition, {
+    super.key,
+    required this.now,
+    required this.waitingWords,
+  });
 
   final StudentCompetition competition;
   final WhatNow now;
 
+  /// While its hand-in is still on this phone.
+  final String waitingWords;
+
   @override
   Widget build(BuildContext context) {
-    final StudentCompetition(:id, :name, :opensAt, :closesAt) = competition;
+    final StudentCompetition(:id, :name, :opensAt) = competition;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.space3),
       child: AppCard(
@@ -35,13 +45,11 @@ class CompetitionCard extends StatelessWidget {
                 children: [
                   Text(name, style: AppText.label),
                   const SizedBox(height: AppSizes.space1),
-                  Text(switch (now) {
-                    WhatNow.handInWaits => 'Handed in. It is sent when the internet is back.',
-                    WhatNow.handedIn => 'Handed in',
-                    WhatNow.resultsOut => _result(competition) ?? 'Handed in',
-                    WhatNow.missed => 'You missed the slot',
-                    _ => 'Your slot: ${formatSlot(opensAt, closesAt)}',
-                  }, style: AppText.secondary),
+                  Text(
+                    _line(formatScore),
+                    semanticsLabel: _line(sayScore),
+                    style: AppText.secondary,
+                  ),
                   const SizedBox(height: AppSizes.space2),
                   switch (now) {
                     WhatNow.notYet => Pill(_inDays(opensAt), tone: PillTone.brand),
@@ -52,7 +60,11 @@ class CompetitionCard extends StatelessWidget {
                     WhatNow.handedIn => const Pill('Waiting for results', tone: PillTone.accent),
                     WhatNow.resultsOut => const Pill('Results out', tone: PillTone.success),
                     WhatNow.missed => const Pill('Absent'),
-                    _ => const Pill('Open now', tone: PillTone.accent),
+                    WhatNow.unknown => const Pill('New'),
+                    WhatNow.start ||
+                    WhatNow.goOn ||
+                    WhatNow.startWhenOnline ||
+                    WhatNow.goOnWhenOnline => const Pill('Open now', tone: PillTone.accent),
                   },
                 ],
               ),
@@ -64,9 +76,22 @@ class CompetitionCard extends StatelessWidget {
     );
   }
 
-  static String? _result(StudentCompetition competition) => switch (competition.result) {
+  String _line(String Function(int score, int outOf) marks) => switch (now) {
+    WhatNow.handInWaits => 'Handed in. $waitingWords',
+    WhatNow.handedIn => 'Handed in',
+    WhatNow.resultsOut => _result(marks) ?? 'Handed in',
+    WhatNow.missed => 'You missed the slot',
+    WhatNow.unknown => updateTheApp,
+    WhatNow.notYet ||
+    WhatNow.start ||
+    WhatNow.goOn ||
+    WhatNow.startWhenOnline ||
+    WhatNow.goOnWhenOnline => 'Your slot: ${formatSlot(competition.opensAt, competition.closesAt)}',
+  };
+
+  String? _result(String Function(int score, int outOf) marks) => switch (competition.result) {
     ExamResult(:final score, :final outOf, :final rankInLevel) =>
-      '$score/$outOf · rank $rankInLevel in ${competition.levelName}',
+      '${marks(score, outOf)} · rank $rankInLevel in ${competition.levelName}',
     null => null,
   };
 

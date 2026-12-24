@@ -4,16 +4,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/student_competition.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/accent_card.dart';
 import '../../core/ui/app_card.dart';
 import 'fact_row.dart';
 
 class ExamResultPage extends StatelessWidget {
-  const ExamResultPage(this.competition, {super.key, required this.onRefresh});
+  const ExamResultPage(this.competition, {super.key, required this.note, required this.onRefresh});
 
   /// One whose results are out.
   final StudentCompetition competition;
+
+  /// Says when it may be old.
+  final Widget note;
   final Future<void> Function() onRefresh;
 
   @override
@@ -27,6 +31,7 @@ class ExamResultPage extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSizes.space4),
           children: [
+            note,
             AccentCard(
               children: [
                 const Icon(
@@ -50,9 +55,19 @@ class ExamResultPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSizes.space4),
               child: Column(
                 children: [
-                  FactRow(Icons.check, '$score/$outOf', 'Marks', spoken: '$score out of $outOf'),
+                  FactRow(
+                    Icons.check,
+                    formatScore(score, outOf),
+                    'Marks',
+                    spoken: sayScore(score, outOf),
+                  ),
                   const Divider(height: 1),
-                  FactRow(Icons.schedule, formatMinutesSeconds(timeTakenSeconds), 'Time taken'),
+                  FactRow(
+                    Icons.schedule,
+                    formatMinutesSeconds(timeTakenSeconds),
+                    'Time taken',
+                    spoken: sayMinutesSeconds(timeTakenSeconds),
+                  ),
                   const Divider(height: 1),
                   FactRow(
                     Icons.calendar_today_outlined,

@@ -2,7 +2,6 @@
 // { error: { code, message, field, ...extra facts } }, into one of the app's own.
 
 import '../../../domain/models/app_error.dart';
-import '../../../utils/command.dart';
 
 AppError readError(Map<String, dynamic> error) {
   final message = error['message'] as String? ?? defaultErrorMessage;

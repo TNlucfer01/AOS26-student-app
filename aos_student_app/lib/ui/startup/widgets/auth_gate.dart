@@ -95,7 +95,7 @@ class _AuthGateState extends State<AuthGate> {
           ChangeNotifierProvider(
             create: (c) => CompetitionsViewModel(
               competitionsRepository: c.read<CompetitionsRepository>(),
-              testsRepository: c.read<TestsRepository>(),
+              auth: c.read<AuthRepository>(),
             ),
           ),
           ChangeNotifierProvider(

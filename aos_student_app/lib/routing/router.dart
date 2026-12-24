@@ -55,7 +55,7 @@ final _pages = <String, Widget Function(int id)>{
   '/competitions/:id': (id) => OwnedViewModel(
     create: (c) => CompetitionsViewModel(
       competitionsRepository: c.read<CompetitionsRepository>(),
-      testsRepository: c.read<TestsRepository>(),
+      auth: c.read<AuthRepository>(),
     ),
     builder: (vm) => CompetitionScreen(viewModel: vm, competitionId: id),
   ),

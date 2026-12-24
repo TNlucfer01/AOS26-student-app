@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ui/circle_icon.dart';
+import '../view_models/sitting_rules.dart';
 import 'outcome_page.dart';
 
 class ExamHandedInPage extends StatelessWidget {
@@ -21,8 +22,6 @@ class ExamHandedInPage extends StatelessWidget {
     ),
     icon: const CircleIcon(Icons.check),
     headline: 'Exam handed in',
-    words:
-        'Your marks and rank show on the Competitions tab when Markitech releases the results. '
-        "You'll get a message.",
+    words: SittingRules.resultsLater,
   );
 }

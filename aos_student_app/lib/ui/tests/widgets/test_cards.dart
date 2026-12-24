@@ -7,6 +7,7 @@ import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/what_now.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/pill.dart';
@@ -14,11 +15,9 @@ import '../../core/ui/title_row.dart';
 import '../view_models/tests_viewmodel.dart';
 import 'running_test_card.dart';
 
-/// Opens [test]. Coming back loads again, for the next question.
-Future<void> openTest(BuildContext context, TestsViewModel viewModel, TestToTake test) async {
-  await Navigator.pushNamed(context, Routes.takeTest(test.id));
-  if (context.mounted) await viewModel.reload();
-}
+/// The list loads again by itself when the test's page closes.
+void openTest(BuildContext context, TestToTake test) =>
+    Navigator.pushNamed(context, Routes.takeTest(test.id));
 
 class TestToTakeCard extends StatelessWidget {
   const TestToTakeCard(this.test, {super.key, required this.viewModel, this.first = true});
@@ -33,8 +32,20 @@ class TestToTakeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = viewModel.whatNow(test);
-    if (now == WhatNow.handInWaits) return HandedInTestCard(test);
-    if (test.running) return RunningTestCard(test, viewModel: viewModel);
+    return switch (now) {
+      WhatNow.handInWaits ||
+      WhatNow.handedIn ||
+      WhatNow.resultsOut => HandedInTestCard(test, viewModel: viewModel),
+      WhatNow.goOn || WhatNow.goOnWhenOnline => RunningTestCard(test, viewModel: viewModel),
+      WhatNow.start ||
+      WhatNow.startWhenOnline ||
+      WhatNow.notYet ||
+      WhatNow.missed ||
+      WhatNow.unknown => _toStart(context, now),
+    };
+  }
+
+  Widget _toStart(BuildContext context, WhatNow now) {
     final endsAt = test.endsAt;
     final today = endsAt != null && isToday(endsAt);
     return AppCard(
@@ -63,7 +74,7 @@ class TestToTakeCard extends StatelessWidget {
           FilledButton(
             key: Key('open-test-${test.id}'),
             style: first ? null : AppTheme.softButton,
-            onPressed: now.canOpen ? () => openTest(context, viewModel, test) : null,
+            onPressed: now.canOpen ? () => openTest(context, test) : null,
             child: Text(now.canOpen ? 'Start test' : "Start when you're online"),
           ),
         ],
@@ -84,9 +95,17 @@ class FinishedTestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final endedAt = test.endedAt;
     final seconds = test.timeTakenSeconds;
+    String facts(String Function(int seconds) time) => [
+      if (endedAt != null) formatDayMonth(endedAt),
+      if (inMarks) ?test.levelName,
+      if (test.missed)
+        'ended'
+      else if (seconds != null)
+        '${time(seconds)}${inMarks ? '' : ' taken'}',
+    ].join(' · ');
     final marks = Text(
-      '${test.score ?? 0}/${test.outOf ?? 0}',
-      semanticsLabel: '${test.score ?? 0} out of ${test.outOf ?? 0}',
+      formatScore(test.score ?? 0, test.outOf ?? 0),
+      semanticsLabel: sayScore(test.score ?? 0, test.outOf ?? 0),
       style: AppText.stat.copyWith(color: AppColors.textBrand),
     );
     return InkWell(
@@ -101,14 +120,8 @@ class FinishedTestRow extends StatelessWidget {
               Text(test.name, style: AppText.label),
               const SizedBox(height: AppSizes.space1),
               Text(
-                [
-                  if (endedAt != null) formatDayMonth(endedAt),
-                  if (inMarks) ?test.levelName,
-                  if (test.missed)
-                    'ended'
-                  else if (seconds != null)
-                    '${formatMinutesSeconds(seconds)}${inMarks ? '' : ' taken'}',
-                ].join(' · '),
+                facts(formatMinutesSeconds),
+                semanticsLabel: facts(sayMinutesSeconds),
                 style: AppText.secondary,
               ),
             ],

@@ -21,42 +21,36 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([viewModel, viewModel.call, viewModel.whatsapp, viewModel.logout]),
-    builder: (context, _) => PopScope(
-      canPop: !viewModel.askingToLogOut,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) viewModel.askToLogOut(false);
-      },
-      child: Stack(
-        children: [
-          PageWithButton(
-            title: 'Profile',
-            button: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Another child? Log out, then log in with their roll number.',
-                  style: AppText.secondary,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSizes.space3),
-                OutlinedButton(
-                  key: const Key('logout'),
-                  style: AppTheme.dangerButton,
-                  onPressed: () => viewModel.askToLogOut(true),
-                  child: const Text('Log out'),
-                ),
-              ],
-            ),
+    listenable: viewModel,
+    builder: (context, _) => Stack(
+      children: [
+        PageWithButton(
+          title: 'Profile',
+          button: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Child(viewModel.student),
-              const SizedBox(height: AppSizes.space4),
-              _Academy(viewModel),
+              const Text(
+                'Another child? Log out, then log in with their roll number.',
+                style: AppText.secondary,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSizes.space3),
+              OutlinedButton(
+                key: const Key('logout'),
+                style: AppTheme.dangerButton,
+                onPressed: () => viewModel.askToLogOut(true),
+                child: const Text('Log out'),
+              ),
             ],
           ),
-          if (viewModel.askingToLogOut) _LogOutPanel(viewModel),
-        ],
-      ),
+          children: [
+            _Child(viewModel.student),
+            const SizedBox(height: AppSizes.space4),
+            _Academy(viewModel),
+          ],
+        ),
+        if (viewModel.askingToLogOut) _LogOutPanel(viewModel),
+      ],
     ),
   );
 }
@@ -156,7 +150,7 @@ class _LogOutPanel extends StatelessWidget {
     void stay() => viewModel.askToLogOut(false);
     return BottomPanel(
       onClose: stay,
-      title: Semantics(liveRegion: true, child: const Text('Log out?', style: AppText.title)),
+      title: 'Log out?',
       body: [
         Text(
           "You'll need the roll number and password to log in again.",

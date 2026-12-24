@@ -13,10 +13,8 @@ import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/message.dart';
 import '../../../domain/models/newest_version.dart';
-import '../../../domain/models/running_test.dart';
 import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
-import '../../../domain/models/test_marks.dart';
 import '../../../domain/models/test_review.dart';
 import '../../../utils/result.dart';
 import 'api_errors.dart';
@@ -35,15 +33,9 @@ class ApiClient {
   // The free Render server can take a while to wake up.
   static const _timeout = Duration(seconds: 60);
 
-  // In a test it is awake, and the outbox sends the answer again.
-  static const _answerTimeout = Duration(seconds: 15);
-
   /// POST /api/student/auth/login
   Future<Result<LoginResponse>> login({required String rollNumber, required String password}) =>
-      _post('/auth/login', {
-        'rollNumber': rollNumber,
-        'password': password,
-      }, LoginResponse.fromJson);
+      post('/auth/login', {'rollNumber': rollNumber, 'password': password}, LoginResponse.fromJson);
 
   /// GET /api/student/auth/me: the student for the current token.
   Future<Result<Student>> getMe() =>
@@ -62,12 +54,12 @@ class ApiClient {
 
   /// POST /api/student/messages/:id/seen: the family opened it.
   Future<Result<void>> markMessageSeen(int id) =>
-      _post('/messages/$id/seen', const <String, dynamic>{}, (json) => json['ok'] as bool);
+      post('/messages/$id/seen', const <String, dynamic>{}, (json) => json['ok'] as bool);
 
   /// PUT /api/student/phone: this phone gets the student's alerts now, and no
   /// other student's. [token] is its Firebase token.
   Future<Result<void>> registerPhone(String token) =>
-      _put('/phone', {'token': token}, (json) => json['ok'] as bool, timeout: _timeout);
+      put('/phone', {'token': token}, (json) => json['ok'] as bool);
 
   /// GET /api/student/competitions: their paid competitions, the newest exam day
   /// first.
@@ -85,78 +77,6 @@ class ApiClient {
   /// GET /api/student/tests/:id: a handed-in test, question by question.
   Future<Result<TestReview>> getTestReview(int id) => _get('/tests/$id', TestReview.fromJson);
 
-  /// POST /api/student/tests/:id/start. Again gives the same test back.
-  /// [phoneKey] then holds it. Without [takeOver] it must hold it already.
-  Future<Result<RunningTest>> startTest(
-    int id, {
-    required String phoneKey,
-    required bool takeOver,
-  }) =>
-      _post('/tests/$id/start', {'phoneKey': phoneKey, 'takeOver': takeOver}, RunningTest.fromJson);
-
-  /// PUT /api/student/tests/:id/answers/:questionId. No [answer] is a Skip.
-  Future<Result<void>> saveAnswer({
-    required String phoneKey,
-    required int testId,
-    required int questionId,
-    required num? answer,
-    required int timeTakenMs,
-    required int secondsLeft,
-  }) => _put(
-    '/tests/$testId/answers/$questionId',
-    {
-      'phoneKey': phoneKey,
-      'answer': answer,
-      'timeTakenMs': timeTakenMs,
-      'secondsLeft': secondsLeft,
-    },
-    // Only our server says ok. A Wi-Fi login page must not count as saved.
-    (json) => json['ok'] as bool,
-    timeout: _answerTimeout,
-  );
-
-  /// POST /api/student/tests/:id/hand-in. Again gives the same marks back.
-  Future<Result<TestMarks>> handIn(int id, {required String phoneKey, required int secondsLeft}) =>
-      _post('/tests/$id/hand-in', {
-        'phoneKey': phoneKey,
-        'secondsLeft': secondsLeft,
-      }, (json) => TestMarks.fromJson(json['marks'] as Map<String, dynamic>));
-
-  /// POST /api/student/competitions/:id/start, like [startTest].
-  Future<Result<RunningTest>> startExam(
-    int id, {
-    required String phoneKey,
-    required bool takeOver,
-  }) => _post('/competitions/$id/start', {
-    'phoneKey': phoneKey,
-    'takeOver': takeOver,
-  }, RunningTest.fromJson);
-
-  /// POST /api/student/competitions/:id/answer, like [saveAnswer]. It counts by
-  /// when it arrives (SD-6), so the time left isn't sent.
-  Future<Result<void>> saveExamAnswer({
-    required String phoneKey,
-    required int competitionId,
-    required int questionId,
-    required num? answer,
-    required int timeTakenMs,
-  }) => _post(
-    '/competitions/$competitionId/answer',
-    {
-      'phoneKey': phoneKey,
-      'paperId': questionId,
-      'answerGiven': answer,
-      'timeTakenMs': timeTakenMs,
-    },
-    (json) => json['ok'] as bool,
-    timeout: _answerTimeout,
-  );
-
-  /// POST /api/student/competitions/:id/submit. True when the time ran out, so
-  /// it was handed in for the student.
-  Future<Result<bool>> handInExam(int id, {required String phoneKey}) =>
-      _post('/competitions/$id/submit', {'phoneKey': phoneKey}, (json) => json['timeUp'] as bool);
-
   // ---------------------------------------------------------------------------
 
   Uri _uri(String path) => Uri.parse('$baseUrl/api/student$path');
@@ -170,7 +90,9 @@ class ApiClient {
   Future<Result<T>> _get<T>(String path, T Function(Map<String, dynamic>) parse) =>
       _send((headers) => _client.get(_uri(path), headers: headers), parse);
 
-  Future<Result<T>> _post<T>(
+  /// Sends [body] to a page under /api/student. The calls of a Sitting come
+  /// from sitting_server.dart, which knows their pages and keys.
+  Future<Result<T>> post<T>(
     String path,
     Object body,
     T Function(Map<String, dynamic>) parse, {
@@ -181,11 +103,11 @@ class ApiClient {
     timeout: timeout,
   );
 
-  Future<Result<T>> _put<T>(
+  Future<Result<T>> put<T>(
     String path,
     Object body,
     T Function(Map<String, dynamic>) parse, {
-    required Duration timeout,
+    Duration timeout = _timeout,
   }) => _send(
     (headers) => _client.put(_uri(path), headers: headers, body: jsonEncode(body)),
     parse,

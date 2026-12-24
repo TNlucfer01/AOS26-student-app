@@ -47,25 +47,23 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        viewModel,
-        viewModel.start,
-        viewModel.save,
-        viewModel.handIn,
-        viewModel.seeMarks,
-      ]),
-      builder: (context, _) => PopScope(
-        canPop: !viewModel.running,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped) viewModel.back();
-        },
-        child: Stack(
-          children: [
-            _page(viewModel),
-            if (viewModel.sitting.askingToLeave) LeavePanel(viewModel: viewModel),
-          ],
-        ),
-      ),
+      listenable: viewModel,
+      builder: (context, _) {
+        final Sitting(:askingToLeave, :showingSkipped) = viewModel.sitting;
+        return PopScope(
+          canPop: !viewModel.running,
+          onPopInvokedWithResult: (popped, _) {
+            // An open panel closes itself.
+            if (!popped && !askingToLeave && !showingSkipped) viewModel.askToLeave(true);
+          },
+          child: Stack(
+            children: [
+              _page(viewModel),
+              if (askingToLeave) LeavePanel(viewModel: viewModel),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -81,8 +79,8 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
       title: viewModel.title,
     ),
     TakeTestStep.marks => MarksPage(
-      testId: viewModel.testId,
-      marks: viewModel.marks!,
+      testId: viewModel.id.paperId,
+      marks: viewModel.sitting.handedIn!.marks!,
       headline: 'You finished, ${viewModel.studentName}!',
     ),
   };

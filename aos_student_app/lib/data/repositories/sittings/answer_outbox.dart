@@ -1,41 +1,46 @@
-// AOS26: sends what the student does in a test or an exam to the server, in order. Each
+// AOS26: sends what the student does in a Sitting to the server, in order. Each
 // step is kept on the phone first and leaves only once the server has it, so a
-// dropped connection or a closed app loses nothing (SD-6).
+// dropped connection or a closed app loses nothing (SD-6). A hand-in travels
+// the same way as an answer.
 
 import 'dart:async';
 
 import '../../../domain/models/app_error.dart';
-import '../../../domain/models/running_test.dart';
+import '../../../domain/models/handed_in.dart';
+import '../../../domain/models/sitting_id.dart';
 import '../../../domain/models/sitting_status.dart';
 import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
-import '../../services/api/api_client.dart';
+import '../../services/api/api_session.dart';
 import '../../services/phone_key_storage_service.dart';
 import '../../services/unsent_answers_storage_service.dart';
+import 'sitting_server.dart';
 
 class AnswerOutbox {
   AnswerOutbox({
-    required ApiClient apiClient,
-    required this._kind,
-    required this._sendOne,
+    required this._session,
+    required this._server,
     required this._storage,
     required this._phoneKey,
     required this._studentId,
     required this._onChanged,
-  }) : _api = apiClient {
-    _ready = _storage.read(_kind).then((saved) {
+    required this._onHandedIn,
+  }) {
+    _ready = _storage.read(_server.kind).then((saved) {
       _steps.insertAll(0, saved);
       _read = true;
       _onChanged();
     });
   }
 
-  final ApiClient _api;
-  final SittingKind _kind;
-  final Future<Result<void>> Function(UnsentAnswer step, String phoneKey) _sendOne;
+  final ApiSession _session;
+  final SittingServer _server;
   final UnsentAnswersStorageService _storage;
   final PhoneKeyStorageService _phoneKey;
   final void Function() _onChanged;
+
+  /// The server has a hand-in now.
+  final void Function() _onHandedIn;
 
   /// Who is logged in now, asked at every send: another child may have logged
   /// in since the last try.
@@ -53,46 +58,61 @@ class AnswerOutbox {
   /// The last try found no internet, and there is still something to send.
   bool _stuck = false;
 
-  /// Brothers and sisters can sit the same exam, so whose it is counts too.
-  (int?, int) _mine(int testId) => (_studentId(), testId);
+  final Set<SittingId> _refused = {};
+  final Map<SittingId, bool> _moved = {};
+  final Map<SittingId, HandedIn> _handedIn = {};
 
-  final Set<(int?, int)> _refused = {};
-  final Map<(int?, int), bool> _moved = {};
+  /// Why the server said no to a hand-in, for the one who pressed it.
+  final Map<SittingId, AppError> _handInRefused = {};
 
-  /// What counts most comes first: a test that moved can't be handed in here,
-  /// and a hand-in that waits is the newest the student did.
-  SittingStatus statusOf(int testId) {
+  /// What counts most comes first: handed in is for good, and a hand-in that
+  /// waits is newer than the move to another phone, which drops them all.
+  SittingStatus statusOf(SittingId sitting) {
     if (!_read) return const NotReadYet();
-    if (_moved[_mine(testId)] case final lost?) return OnOtherPhone(lostAnswers: lost);
-    final steps = of(testId);
-    if (steps.any((s) => s.isHandIn)) return const HandInWaits();
-    if (_refused.contains(_mine(testId))) return const HandedInElsewhere();
+    if (_handedIn[sitting] case final answer?) return HandedInHere(answer);
+    final steps = of(sitting);
+    if (steps.any((s) => s.isHandIn)) return HandInWaits(noInternet: _stuck);
+    if (_moved[sitting] case final lost?) return OnOtherPhone(lostAnswers: lost);
+    if (_refused.contains(sitting)) return const HandedInElsewhere();
     return steps.isEmpty ? const AllSent() : AnswersWait(noInternet: _stuck);
   }
 
   /// It is on this phone again.
-  void movedBack(int testId) => _moved.remove(_mine(testId));
+  void movedBack(SittingId sitting) => _moved.remove(sitting);
 
-  /// The server refuses all of this test's steps from now on. They go at once,
-  /// so none is sent after the test moves back.
-  Future<void> dropMoved(int testId) async {
-    final steps = of(testId);
-    _moved[_mine(testId)] = (_moved[_mine(testId)] ?? false) || steps.any((s) => s.answer != null);
+  /// The server refuses all steps of [sitting] from now on. They go at once,
+  /// so none is sent after it moves back.
+  Future<void> dropMoved(SittingId sitting) async {
+    final steps = of(sitting);
+    _moved[sitting] = (_moved[sitting] ?? false) || steps.any((s) => s.answer != null);
     _steps.removeWhere(steps.contains);
-    await _storage.write(_kind, _steps);
+    _onChanged();
+    await _write();
   }
 
-  /// Those of the student who is logged in.
-  List<UnsentAnswer> of(int testId) {
-    final student = _studentId();
-    return [..._steps.where((s) => s.studentId == student && s.testId == testId)];
-  }
+  List<UnsentAnswer> of(SittingId sitting) => [..._steps.where((s) => s.sitting == sitting)];
+
+  Future<void> _write() => _storage.write(_server.kind, _steps);
 
   /// Keeps [step] on the phone. It is sent by the next [send].
   Future<void> add(UnsentAnswer step) async {
     await _ready;
     _steps.add(step);
-    await _storage.write(_kind, _steps);
+    await _write();
+  }
+
+  /// Hands [sitting] in, after its answers. It fails only when the server says
+  /// no; otherwise [statusOf] says whether it arrived or still waits.
+  Future<Result<void>> handIn(SittingId sitting, {required int secondsLeft}) async {
+    await _ready;
+    if (!of(sitting).any((s) => s.isHandIn)) {
+      await add(UnsentAnswer.handIn(sitting: sitting, secondsLeft: secondsLeft));
+    }
+    await send();
+    return switch (_handInRefused.remove(sitting)) {
+      final refused? => Result.failure(refused),
+      null => const Result.ok(null),
+    };
   }
 
   /// Sends the steps of the student who is logged in. Ends when all are sent
@@ -100,51 +120,66 @@ class AnswerOutbox {
   Future<void> send() => _sending ??= _send();
 
   Future<void> _send() async {
-    final token = _api.session.token;
+    final token = _session.token;
     try {
       await _ready;
       final phoneKey = await _phoneKey.key;
-      while (!_closed && _api.session.token == token) {
+      while (!_closed && _session.token == token) {
         final student = _studentId();
-        final step = _steps.where((s) => s.studentId == student).firstOrNull;
+        final step = _steps.where((s) => s.sitting.studentId == student).firstOrNull;
         if (step == null) {
           _setStuck(false);
           return;
         }
-        final result = await _sendOne(step, phoneKey);
+        final Result<Object?> result = step.isHandIn
+            ? await _server.handIn(step, phoneKey: phoneKey)
+            : await _server.answer(step, phoneKey: phoneKey);
         // Another child may have logged in while we waited.
-        if (_closed || _api.session.token != token) return;
-        // Dropped meanwhile, because the test moved: this reply is old news.
+        if (_closed || _session.token != token) return;
+        // Dropped meanwhile, because it moved: this reply is old news.
         if (!_steps.contains(step)) continue;
-        if (result case Failure(:final error) when _mayWorkLater(error)) {
-          _tryAgain?.cancel();
-          _tryAgain = Timer(_tryAgainAfter, send);
-          _setStuck(true);
-          return;
-        }
-        if (result case Failure(error: TestOver())) {
-          _refused.add(_mine(step.testId));
-        }
-        if (result case Failure(error: TestMoved())) {
-          await dropMoved(step.testId);
+        switch (result) {
+          case Ok(:final value):
+            if (value is HandedIn) _handedIn[step.sitting] = value;
+          case Failure(:final error):
+            if (_mayWorkLater(error)) {
+              _tryAgain?.cancel();
+              _tryAgain = Timer(_tryAgainAfter, send);
+              _setStuck(true);
+              return;
+            }
+            if (error is TestMoved) {
+              await dropMoved(step.sitting);
+            } else if (step.isHandIn) {
+              _handInRefused[step.sitting] = error;
+            } else if (error is TestOver) {
+              _refused.add(step.sitting);
+            }
         }
         _steps.remove(step);
-        await _storage.write(_kind, _steps);
+        await _write();
         _onChanged();
+        if (step.isHandIn && result is Ok) _onHandedIn();
       }
     } finally {
       _sending = null;
       // A brother or sister logged in meanwhile: now theirs.
-      final now = _api.session.token;
+      final now = _session.token;
       if (!_closed && now != null && now != token) unawaited(send());
     }
   }
 
   /// False when the server really said no: sending it again can't help.
-  static bool _mayWorkLater(Exception error) => switch (error) {
-    NoInternet() || ServerTrouble() || LoginEnded() => true,
-    AppError() => false,
-    _ => true,
+  static bool _mayWorkLater(AppError error) => switch (error) {
+    NoInternet() || ServerTrouble() || LoginEnded() || Unexpected() => true,
+    ShutForNow() ||
+    WrongLogin() ||
+    LoginLocked() ||
+    WrongField() ||
+    TestMoved() ||
+    TestOver() ||
+    CantOpenLink() ||
+    Refused() => false,
   };
 
   void _setStuck(bool stuck) {

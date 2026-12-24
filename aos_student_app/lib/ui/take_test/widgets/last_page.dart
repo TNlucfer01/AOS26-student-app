@@ -4,9 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/busy_label.dart';
 import '../../core/ui/circle_icon.dart';
-import '../../core/ui/settled_button.dart';
+import '../../core/ui/command_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'no_internet_note.dart';
@@ -23,12 +22,12 @@ class LastPage extends StatelessWidget {
     final skipped = viewModel.sitting.skippedNumbers;
     return OutcomePage(
       error: viewModel.handIn.errorMessage,
-      button: SettledButton(
-        builder: (settled) => FilledButton(
-          key: const Key('hand-in'),
-          onPressed: settled(viewModel.handIn.running ? null : viewModel.handIn.execute),
-          child: BusyLabel(busy: viewModel.handIn.running, label: 'Hand in'),
-        ),
+      button: CommandButton(
+        buttonKey: const Key('hand-in'),
+        label: 'Hand in',
+        busy: viewModel.handIn.running,
+        onPressed: viewModel.handIn.execute,
+        settles: true,
       ),
       icon: const CircleIcon(
         Icons.check,

@@ -1,6 +1,8 @@
 // AOS26: one Competition the academy entered and paid for, as this student
 // sees it: their Slot, and where it is now.
 
+import 'wire.dart';
+
 enum CompetitionState {
   /// The Slot is still to come.
   coming('coming'),
@@ -13,12 +15,18 @@ enum CompetitionState {
   resultsOut('results_out'),
 
   /// The Slot passed without a start.
-  absent('absent');
+  absent('absent'),
+
+  /// One a newer server sends and this app doesn't know.
+  unknown(null);
 
   const CompetitionState(this.wire);
 
   /// The server's word.
-  final String wire;
+  final String? wire;
+
+  static final _words = {for (final state in values) ?state.wire: state};
+  static CompetitionState fromWire(Object? word) => readWord(_words, word, unknown: unknown);
 }
 
 /// What the student got, once the results are out.
@@ -103,7 +111,7 @@ class StudentCompetition {
   factory StudentCompetition.fromJson(Map<String, dynamic> json) => StudentCompetition(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,
-    state: CompetitionState.values.firstWhere((s) => s.wire == json['state']),
+    state: CompetitionState.fromWire(json['state']),
     opensAt: DateTime.parse(json['opensAt'] as String),
     closesAt: DateTime.parse(json['closesAt'] as String),
     startBy: DateTime.parse(json['startBy'] as String),

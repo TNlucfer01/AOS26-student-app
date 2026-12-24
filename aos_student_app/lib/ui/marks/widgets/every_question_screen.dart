@@ -4,10 +4,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/test_review.dart';
+import '../../../domain/models/wire.dart';
 import '../../../utils/dates.dart';
-import '../../core/command_error.dart';
 import '../../core/themes/app_theme.dart';
-import '../../core/ui/load_view.dart';
+import '../../core/ui/loaded_view.dart';
 import '../../core/ui/pill.dart';
 import '../view_models/every_question_viewmodel.dart';
 
@@ -39,24 +39,21 @@ class _EveryQuestionScreenState extends State<EveryQuestionScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([viewModel, viewModel.load]),
+    listenable: viewModel,
     builder: (context, _) => Scaffold(
       appBar: AppBar(title: Text(viewModel.name)),
-      body: switch (viewModel.review) {
-        final review? => RefreshIndicator(
-          onRefresh: viewModel.load.execute,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              if (!review.answersOpen) _AnswersLater(review.answersExpectedAt),
-              _Chips(viewModel: viewModel),
-              if (viewModel.questions.isEmpty) _Nothing(viewModel),
-              for (final question in viewModel.questions) _QuestionRow(question),
-            ],
-          ),
-        ),
-        null => LoadPage(viewModel.load.freshness, onRetry: viewModel.load.execute),
-      },
+      body: LoadedView(
+        viewModel: viewModel,
+        edgeToEdge: true,
+        mayDiffer: 'The right answers may be here now.',
+        safe: 'Your marks are safe.',
+        builder: (review) => [
+          if (!review.answersOpen) _AnswersLater(review.answersExpectedAt),
+          _Chips(viewModel: viewModel),
+          if (viewModel.questions.isEmpty) _Nothing(viewModel),
+          for (final question in viewModel.questions) _QuestionRow(question),
+        ],
+      ),
     ),
   );
 }
@@ -208,6 +205,11 @@ class _QuestionRow extends StatelessWidget {
                 Icons.remove,
                 color: AppColors.textSecondary,
                 semanticLabel: 'skipped',
+              ),
+              QuestionResult.unknown => const Icon(
+                Icons.system_update,
+                color: AppColors.textSecondary,
+                semanticLabel: updateTheApp,
               ),
             },
           ],

@@ -6,12 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/page_with_button.dart';
 
 class MarksPage extends StatelessWidget {
-  const MarksPage({super.key, required this.testId, required this.marks, required this.headline});
+  const MarksPage({
+    super.key,
+    required this.testId,
+    required this.marks,
+    required this.headline,
+    this.note,
+    this.onRefresh,
+  });
 
   final int testId;
   final TestMarks marks;
@@ -19,12 +27,19 @@ class MarksPage extends StatelessWidget {
   /// Above the marks, such as "You finished, Anu!".
   final String headline;
 
+  /// Above everything, when the marks may be old.
+  final Widget? note;
+
+  /// Pulling down loads them again.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final TestMarks(:name, :score, :outOf, :wrong, :skipped, :accuracyPercent, :timeTakenSeconds) =
         marks;
     return PageWithButton(
       title: name,
+      onRefresh: onRefresh,
       button: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -43,6 +58,7 @@ class MarksPage extends StatelessWidget {
         ],
       ),
       children: [
+        ?note,
         AppCard(
           padding: const EdgeInsets.all(AppSizes.space5),
           child: Column(
@@ -54,14 +70,16 @@ class MarksPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.space2),
               Text(
-                '$score/$outOf',
-                semanticsLabel: '$score out of $outOf',
+                formatScore(score, outOf),
+                semanticsLabel: sayScore(score, outOf),
                 style: AppText.huge.copyWith(color: AppColors.textBrand),
               ),
               const SizedBox(height: AppSizes.space2),
               Text(
                 // floor: 99.6 must not read as all right.
                 '${accuracyPercent.floor()}% right · ${formatMinutesSeconds(timeTakenSeconds)} taken',
+                semanticsLabel:
+                    '${accuracyPercent.floor()}% right, ${sayMinutesSeconds(timeTakenSeconds)} taken',
                 style: AppText.heading,
                 textAlign: TextAlign.center,
               ),

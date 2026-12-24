@@ -3,21 +3,20 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../../../../data/repositories/auth/auth_repository.dart';
 import '../../../../domain/models/app_error.dart';
 import '../../../../utils/command.dart';
 import '../../../../utils/result.dart';
 import '../../../core/command_error.dart';
+import '../../../core/view_model.dart';
 
 typedef Credentials = ({String rollNumber, String password});
 
-class LoginViewModel extends ChangeNotifier {
+class LoginViewModel extends ViewModel {
   LoginViewModel({required AuthRepository authRepository})
     : _auth = authRepository,
       _endedMessage = authRepository.endedReason?.message {
-    login = Command1<void, Credentials>(_login);
+    login = command(Command1<void, Credentials>(_login));
   }
 
   final AuthRepository _auth;
@@ -66,7 +65,6 @@ class LoginViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _unlock?.cancel();
-    login.dispose();
     super.dispose();
   }
 }

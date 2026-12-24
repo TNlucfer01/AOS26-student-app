@@ -26,7 +26,7 @@ class TimeLeft extends StatelessWidget {
   Widget build(BuildContext context) {
     final colour = seconds < lastMinute ? AppColors.textDangerStrong : this.colour;
     return Semantics(
-      label: '${seconds ~/ 60} minutes ${seconds % 60} seconds left',
+      label: '${sayMinutesSeconds(seconds)} left',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,

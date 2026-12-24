@@ -2,7 +2,11 @@
 // codes become one of these in data/services/api/api_errors.dart, so no page
 // knows a code.
 
-import '../../utils/command.dart';
+/// When there are no better words.
+const defaultErrorMessage = 'Something went wrong. Please try again.';
+
+/// When the server can't be reached at all.
+const offlineErrorMessage = "Can't reach Abacus Online. Check your internet and try again.";
 
 sealed class AppError implements Exception {
   const AppError(this.message);
@@ -66,6 +70,11 @@ class TestOver extends AppError {
 /// No app on the phone can open the link.
 class CantOpenLink extends AppError {
   const CantOpenLink({required String instead}) : super("That didn't open. $instead");
+}
+
+/// Something on the phone itself failed, such as its storage.
+class Unexpected extends AppError {
+  const Unexpected() : super(defaultErrorMessage);
 }
 
 /// The server said no for another reason: asking again can't help.

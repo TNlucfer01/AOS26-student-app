@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/bead.dart';
-import '../../core/ui/busy_label.dart';
+import '../../core/ui/command_button.dart';
 import '../../core/ui/settled_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
@@ -141,18 +141,14 @@ class _MainButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final TakeTestViewModel(:save, :sitting) = viewModel;
     if (save.running || sitting.typed.text.isNotEmpty) {
-      return FilledButton(
-        key: const Key('save-next'),
+      return CommandButton(
+        buttonKey: const Key('save-next'),
+        label: sitting.goingBack ? 'Save & go back' : 'Save & next',
+        busy: save.running,
         // Nothing typed any more: the next sum is there, but not drawn yet.
-        onPressed: save.running
-            ? null
-            : () {
-                if (sitting.typed.text.isNotEmpty) save.execute();
-              },
-        child: BusyLabel(
-          busy: save.running,
-          label: sitting.goingBack ? 'Save & go back' : 'Save & next',
-        ),
+        onPressed: () {
+          if (sitting.typed.text.isNotEmpty) save.execute();
+        },
       );
     }
     if (sitting.goingBack) {

@@ -15,5 +15,6 @@ class DontDisturb {
 
   /// A test runs or an exam is open, also while its page is closed.
   bool get timeRuns =>
-      (_tests.tests?.toTake.any((t) => t.running) ?? false) || _competitions.openExams.isNotEmpty;
+      (_tests.tests?.toTake.any((t) => _tests.whatNow(t).timeRuns) ?? false) ||
+      _competitions.openExams.isNotEmpty;
 }

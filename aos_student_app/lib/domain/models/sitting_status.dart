@@ -1,8 +1,17 @@
-// AOS26: where the student's answers to one test or exam are. It is exactly one
-// of these, so pages switch on it and can't forget a case.
+// AOS26: where the answers of one Sitting are. It is exactly one of these, so
+// pages switch on it and can't forget a case.
+
+import 'handed_in.dart';
 
 sealed class SittingStatus {
-  const SittingStatus();
+  const SittingStatus({this.noInternet = false});
+
+  /// Something waits on this phone and the last try to send it failed.
+  /// Otherwise it is on its way.
+  final bool noInternet;
+
+  /// The server has it as handed in.
+  bool get over => this is HandedInHere || this is HandedInElsewhere;
 }
 
 /// The app just opened: the phone's storage has not been read yet.
@@ -17,15 +26,19 @@ class AllSent extends SittingStatus {
 
 /// Answers wait on this phone.
 class AnswersWait extends SittingStatus {
-  const AnswersWait({required this.noInternet});
-
-  /// The last try found no internet. Otherwise they are on their way.
-  final bool noInternet;
+  const AnswersWait({required super.noInternet});
 }
 
 /// Hand in was pressed and is still on this phone.
 class HandInWaits extends SittingStatus {
-  const HandInWaits();
+  const HandInWaits({required super.noInternet});
+}
+
+/// The server has the hand-in of this phone, and answered.
+class HandedInHere extends SittingStatus {
+  const HandedInHere(this.answer);
+
+  final HandedIn answer;
 }
 
 /// The server refused an answer: it was handed in already.

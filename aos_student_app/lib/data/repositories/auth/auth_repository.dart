@@ -56,10 +56,19 @@ class AuthRepository extends QuietNotifier {
   Student? get student => _student;
 
   /// The tests bring newer facts, such as a new Level or a corrected name.
-  void updateStudent(Student newer) {
+  /// The same answer says whether the login is limited.
+  void updateStudent(Student newer, {required String? limited}) {
     _student = newer;
+    _limited = limited;
     notifyListeners();
   }
+
+  String? _limited;
+
+  /// Why the login can open so little now (the academy's login is paused), in
+  /// the server's words; null when it can open everything. Only a new answer of
+  /// the server says so, never the copy saved on the phone.
+  String? get limited => _limited;
 
   LoginEnded? _endedReason;
 
@@ -148,6 +157,7 @@ class AuthRepository extends QuietNotifier {
   void _end([LoginEnded? reason]) {
     _session.token = null;
     _student = null;
+    _limited = null;
     _endedReason = reason;
     _set(AuthStatus.loggedOut);
   }

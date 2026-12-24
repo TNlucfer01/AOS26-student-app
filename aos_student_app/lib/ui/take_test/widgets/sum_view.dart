@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/running_test.dart';
+import '../../../domain/models/wire.dart';
 import '../../core/themes/app_theme.dart';
 
 class SumView extends StatelessWidget {
@@ -27,6 +28,7 @@ class SumView extends StatelessWidget {
           ),
           QuestionType.multiply => Text('${numbers[0]} × ${numbers[1]}', style: AppText.huge),
           QuestionType.divide => Text('${numbers[0]} ÷ ${numbers[1]}', style: AppText.huge),
+          QuestionType.unknown => const Text(updateTheApp, style: AppText.heading),
         },
       ),
     );
@@ -47,5 +49,6 @@ class SumView extends StatelessWidget {
     ].join(', '),
     QuestionType.multiply => '${numbers[0]} times ${numbers[1]}',
     QuestionType.divide => '${numbers[0]} divided by ${numbers[1]}',
+    QuestionType.unknown => updateTheApp,
   };
 }

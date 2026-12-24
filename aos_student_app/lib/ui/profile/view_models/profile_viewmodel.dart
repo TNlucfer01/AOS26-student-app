@@ -1,8 +1,6 @@
 // AOS26: Profile (U-1, U-2): who is logged in, Call and WhatsApp for the
 // academy, and Log out, which asks first.
 
-import 'package:flutter/foundation.dart';
-
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student.dart';
@@ -10,17 +8,20 @@ import '../../../utils/command.dart';
 import '../../../utils/phone.dart';
 import '../../../utils/result.dart';
 import '../../core/command_error.dart';
+import '../../core/view_model.dart';
 
-class ProfileViewModel extends ChangeNotifier {
+class ProfileViewModel extends ViewModel {
   ProfileViewModel({required AuthRepository authRepository})
     : _auth = authRepository,
       _atLogin = authRepository.student! {
-    _auth.addListener(notifyListeners);
-    call = Command0<void>(() => _open(callLink(student.academyPhone), student.academyPhone));
-    whatsapp = Command0<void>(
-      () => _open(whatsappLink(student.academyWhatsapp), student.academyWhatsapp),
+    follow(_auth);
+    call = command(
+      Command0<void>(() => _open(callLink(student.academyPhone), student.academyPhone)),
     );
-    logout = Command0<void>(authRepository.logout);
+    whatsapp = command(
+      Command0<void>(() => _open(whatsappLink(student.academyWhatsapp), student.academyWhatsapp)),
+    );
+    logout = command(Command0<void>(authRepository.logout));
   }
 
   final AuthRepository _auth;
@@ -53,14 +54,5 @@ class ProfileViewModel extends ChangeNotifier {
     whatsapp.clearResult();
     if (await _auth.openLink(link)) return const Result.ok(null);
     return Result.failure(CantOpenLink(instead: "The academy's number is ${formatPhone(number)}."));
-  }
-
-  @override
-  void dispose() {
-    _auth.removeListener(notifyListeners);
-    call.dispose();
-    whatsapp.dispose();
-    logout.dispose();
-    super.dispose();
   }
 }

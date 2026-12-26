@@ -67,6 +67,87 @@ void main() {
     expect(paper.handedIn, isTrue);
   });
 
+  group('answers that wait go together', () {
+    const add = (type: 'add_sub', numbers: [45, 12, -8, 23], answer: 72);
+
+    test('105 of them and Hand in are three requests, in order', () async {
+      paper = api.students.first.papers[9] = FakePaper('Long', List.filled(105, add));
+      await sittings.start(id, takeOver: true);
+      final slow = api.on(Call.answer).held = Completer<void>();
+      await answer(1); // on its way while the student goes on
+      for (var question = 2; question <= 105; question++) {
+        await answer(question);
+      }
+      final handingIn = sittings.handIn(id, secondsLeft: 50);
+      slow.complete();
+      await handingIn;
+      expect(api.on(Call.answer).times, 3, reason: '1, then 100, then 4');
+      expect(api.on(Call.handIn).times, 1);
+      expect(
+        [for (final (question, _) in paper.arrived) question],
+        [for (var question = 1; question <= 105; question++) question],
+      );
+      expect((sittings.statusOf(id) as HandedInHere).answer.marks!.score, 105);
+    });
+
+    test('one the server refuses stops no other', () async {
+      await sittings.start(id, takeOver: true);
+      api.offline = true;
+      await answer(1);
+      await answer(2);
+      paper.answers[1] = 5;
+      api.offline = false;
+      await sittings.sendUnsent();
+      expect(paper.answers, {1: 5, 2: 72});
+      expect(sittings.statusOf(id), isA<AllSent>());
+    });
+
+    test('the reply is lost: they are sent again, and nothing changes', () async {
+      await sittings.start(id, takeOver: true);
+      api.offline = true;
+      await sittings.saveAnswer(
+        id,
+        questionId: 1,
+        answer: null,
+        timeTakenMs: 1000,
+        secondsLeft: 70,
+      );
+      await answer(1); // the Skip, answered
+      await answer(2);
+      api.offline = false;
+      api.on(Call.answer).fault = Fault.lost;
+      await sittings.sendUnsent();
+      expect(sittings.statusOf(id), isA<AnswersWait>());
+      api.on(Call.answer).fault = null;
+      await sittings.sendUnsent();
+      expect(paper.answers, {1: 72, 2: 72});
+      expect(sittings.statusOf(id), isA<AllSent>());
+    });
+
+    test('an exam that is over refuses them all', () async {
+      final exam = api.students.first.examPapers[7] = FakePaper('State Open', const [add, add]);
+      final exams = all.competitions.sittings;
+      final examId = exams.idOf(7);
+      await exams.start(examId, takeOver: true);
+      api.offline = true;
+      for (final question in [1, 2]) {
+        await exams.saveAnswer(
+          examId,
+          questionId: question,
+          answer: 72,
+          timeTakenMs: 1000,
+          secondsLeft: 60,
+        );
+      }
+      await pumpEventQueue();
+      exam.runOut();
+      api.offline = false;
+      await exams.sendUnsent();
+      expect(exam.answers, isEmpty);
+      expect(exams.statusOf(examId), isA<HandedInElsewhere>());
+    });
+  });
+
   test('handed in elsewhere', () async {
     await sittings.start(id, takeOver: true);
     paper.handedIn = true;

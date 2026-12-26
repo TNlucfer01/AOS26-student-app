@@ -1,12 +1,14 @@
 // AOS26: the server's calls for a Sitting. A test and an exam have their own
 // addresses, keys and answers; SittingRepository treats both the same.
 
+import '../../../domain/models/app_error.dart';
 import '../../../domain/models/handed_in.dart';
 import '../../../domain/models/running_test.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../domain/models/unsent_answer.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
+import '../../services/api/api_errors.dart';
 
 abstract interface class SittingServer {
   SittingKind get kind;
@@ -15,7 +17,12 @@ abstract interface class SittingServer {
   /// [takeOver] it must hold it already.
   Future<Result<RunningTest>> start(int id, {required String phoneKey, required bool takeOver});
 
-  Future<Result<void>> answer(UnsentAnswer step, {required String phoneKey});
+  /// The most answers in one request. The server refuses more.
+  static const maxAnswers = 100;
+
+  /// Sends the answers of one Sitting together, in order. For each one it says
+  /// why the server refused it, or null when it is saved.
+  Future<Result<List<AppError?>>> answers(List<UnsentAnswer> steps, {required String phoneKey});
 
   /// Again gives the same answer back.
   Future<Result<HandedIn>> handIn(UnsentAnswer step, {required String phoneKey});
@@ -24,8 +31,16 @@ abstract interface class SittingServer {
 /// While a student sits, the server is awake, and the outbox sends again.
 const _timeout = Duration(seconds: 15);
 
-/// Only our server says ok. A Wi-Fi login page must not count as saved.
-bool _ok(Map<String, dynamic> json) => json['ok'] as bool;
+/// Only our server says ok, once for each answer. Anything else, such as a
+/// Wi-Fi login page, must not count as saved.
+List<AppError?> _replies(Map<String, dynamic> json, int sent) {
+  final results = json['results'] as List;
+  if (results.length != sent) throw const FormatException('Not one result for each answer.');
+  return [
+    for (final result in results.cast<Map<String, dynamic>>())
+      result['ok'] as bool ? null : readError(result['error'] as Map<String, dynamic>),
+  ];
+}
 
 class TestsOnServer implements SittingServer {
   TestsOnServer(this._api);
@@ -43,17 +58,24 @@ class TestsOnServer implements SittingServer {
       }, RunningTest.fromJson);
 
   @override
-  Future<Result<void>> answer(UnsentAnswer step, {required String phoneKey}) => _api.put(
-    '/tests/${step.sitting.paperId}/answers/${step.questionId}',
-    {
-      'phoneKey': phoneKey,
-      'answer': step.answer,
-      'timeTakenMs': step.timeTakenMs,
-      'secondsLeft': step.secondsLeft,
-    },
-    _ok,
-    timeout: _timeout,
-  );
+  Future<Result<List<AppError?>>> answers(List<UnsentAnswer> steps, {required String phoneKey}) =>
+      _api.post(
+        '/tests/${steps.first.sitting.paperId}/answers',
+        {
+          'phoneKey': phoneKey,
+          'answers': [
+            for (final step in steps)
+              {
+                'questionId': step.questionId,
+                'answer': step.answer,
+                'timeTakenMs': step.timeTakenMs,
+                'secondsLeft': step.secondsLeft,
+              },
+          ],
+        },
+        (json) => _replies(json, steps.length),
+        timeout: _timeout,
+      );
 
   @override
   Future<Result<HandedIn>> handIn(UnsentAnswer step, {required String phoneKey}) => _api.post(
@@ -82,19 +104,25 @@ class ExamsOnServer implements SittingServer {
         'takeOver': takeOver,
       }, RunningTest.fromJson);
 
-  /// It counts by when it arrives (SD-6), so the time left isn't sent.
+  /// They count by when they arrive (SD-6), so the time left isn't sent.
   @override
-  Future<Result<void>> answer(UnsentAnswer step, {required String phoneKey}) => _api.post(
-    '/competitions/${step.sitting.paperId}/answer',
-    {
-      'phoneKey': phoneKey,
-      'paperId': step.questionId,
-      'answerGiven': step.answer,
-      'timeTakenMs': step.timeTakenMs,
-    },
-    _ok,
-    timeout: _timeout,
-  );
+  Future<Result<List<AppError?>>> answers(List<UnsentAnswer> steps, {required String phoneKey}) =>
+      _api.post(
+        '/competitions/${steps.first.sitting.paperId}/answers',
+        {
+          'phoneKey': phoneKey,
+          'answers': [
+            for (final step in steps)
+              {
+                'paperId': step.questionId,
+                'answerGiven': step.answer,
+                'timeTakenMs': step.timeTakenMs,
+              },
+          ],
+        },
+        (json) => _replies(json, steps.length),
+        timeout: _timeout,
+      );
 
   @override
   Future<Result<HandedIn>> handIn(UnsentAnswer step, {required String phoneKey}) => _api.post(

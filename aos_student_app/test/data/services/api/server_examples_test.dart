@@ -94,6 +94,12 @@ void main() {
       'answer': 80,
       'secondsLeft': 500,
     });
+    await call('test: answers together', 'POST', 'tests/1/answers', {
+      'answers': [
+        {'questionId': 1, 'answer': 88, 'secondsLeft': 500},
+        {'questionId': 1, 'answer': 80, 'secondsLeft': 490},
+      ],
+    });
     await call('tests: running', 'GET', 'tests');
     await call('test: woke up on the old phone', 'POST', 'tests/1/start', {
       'phoneKey': 'phone-2',
@@ -118,6 +124,12 @@ void main() {
     });
     await call('exam: start', 'POST', 'competitions/1/start');
     await call('exam: answer', 'POST', 'competitions/1/answer', {'paperId': 1, 'answerGiven': 9});
+    await call('exam: answers together', 'POST', 'competitions/1/answers', {
+      'answers': [
+        {'paperId': 1, 'answerGiven': 9},
+        {'paperId': 1, 'answerGiven': 8},
+      ],
+    });
     await call('competitions: running', 'GET', 'competitions');
     await call('exam: hand in on the old phone', 'POST', 'competitions/1/submit', {
       'phoneKey': 'phone-2',

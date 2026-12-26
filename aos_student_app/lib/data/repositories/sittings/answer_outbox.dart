@@ -1,7 +1,8 @@
 // AOS26: sends what the student does in a Sitting to the server, in order. Each
 // step is kept on the phone first and leaves only once the server has it, so a
-// dropped connection or a closed app loses nothing (SD-6). A hand-in travels
-// the same way as an answer.
+// dropped connection or a closed app loses nothing (SD-6). Answers that wait go
+// together in one request, and a hand-in goes after them: one at a time, a fast
+// student waited a minute for the marks (#58).
 
 import 'dart:async';
 
@@ -132,9 +133,12 @@ class AnswerOutbox {
           _setStuck(false);
           return;
         }
+        final answers = [
+          ...of(step.sitting).takeWhile((s) => !s.isHandIn).take(SittingServer.maxAnswers),
+        ];
         final Result<Object?> result = step.isHandIn
             ? await _server.handIn(step, phoneKey: phoneKey)
-            : await _server.answer(step, phoneKey: phoneKey);
+            : await _server.answers(answers, phoneKey: phoneKey);
         // Another child may have logged in while we waited.
         if (_closed || _session.token != token) return;
         // Dropped meanwhile, because it moved: this reply is old news.
@@ -142,6 +146,10 @@ class AnswerOutbox {
         switch (result) {
           case Ok(:final value):
             if (value is HandedIn) _handedIn[step.sitting] = value;
+            // The others it refused can't be sent again either.
+            if (value is List<AppError?> && value.any((error) => error is TestOver)) {
+              _refused.add(step.sitting);
+            }
           case Failure(:final error):
             if (_mayWorkLater(error)) {
               _tryAgain?.cancel();
@@ -157,7 +165,7 @@ class AnswerOutbox {
               _refused.add(step.sitting);
             }
         }
-        _steps.remove(step);
+        _steps.removeWhere((s) => s == step || answers.contains(s));
         await _write();
         _onChanged();
         if (step.isHandIn && result is Ok) _onHandedIn();

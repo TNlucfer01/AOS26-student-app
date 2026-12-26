@@ -76,6 +76,9 @@ class Trouble {
 
   /// Makes the call wait until this completes.
   Completer<void>? held;
+
+  /// How often the app made the call, also when it failed.
+  int times = 0;
 }
 
 class FakeApiClient extends ApiClient {
@@ -119,14 +122,17 @@ class FakeApiClient extends ApiClient {
       ('GET', ['tests']) => Call.tests,
       ('GET', ['tests', _]) => Call.review,
       ('POST', ['tests' || 'competitions', _, 'start']) => Call.start,
-      ('PUT', ['tests', _, 'answers', _]) || ('POST', ['competitions', _, 'answer']) => Call.answer,
+      ('POST', ['tests' || 'competitions', _, 'answers']) ||
+      // Older apps send one at a time.
+      ('PUT', ['tests', _, 'answers', _]) ||
+      ('POST', ['competitions', _, 'answer']) => Call.answer,
       ('POST', ['tests', _, 'hand-in'] || ['competitions', _, 'submit']) => Call.handIn,
       _ => null,
     };
     if (call == null) {
       return _jsonError(404, 'NOT_FOUND', 'No route for ${request.method} ${request.url.path}.');
     }
-    final trouble = on(call);
+    final trouble = on(call)..times += 1;
     await trouble.held?.future;
     if (offline || trouble.fault == Fault.offline) throw const SocketException('No internet');
     if (trouble.fault == Fault.broken) {
@@ -258,25 +264,46 @@ class FakeApiClient extends ApiClient {
         isExam ? 'You have not started this exam.' : 'Start the test first.',
       );
     }
-    final secondsLeft = body['secondsLeft'] as int?;
-    final inTime = !isExam && paper.lateButInTime(secondsLeft);
     if (call == Call.answer) {
       if (!holds) return moved;
-      if (paper.handedIn && !inTime) return over;
-      final question = isExam ? body['paperId'] as int : int.parse(sum!);
-      final answer = body[isExam ? 'answerGiven' : 'answer'] as num?;
-      final before = paper.answers[question];
-      if (before != null && before != answer) {
-        return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+      if (isExam && paper.handedIn) return over;
+      http.Response save(Map<String, dynamic> one, int question) {
+        final secondsLeft = one['secondsLeft'] as int?;
+        if (paper.handedIn && !paper.lateButInTime(secondsLeft)) return over;
+        final answer = one[isExam ? 'answerGiven' : 'answer'] as num?;
+        final before = paper.answers[question];
+        if (before != null && before != answer) {
+          return _jsonError(409, 'ALREADY_ANSWERED', 'You have already answered this one.');
+        }
+        if (!isExam) paper.arrived.add((question, secondsLeft!));
+        if (answer == null) {
+          paper.skipped.add(question);
+        } else {
+          paper.answers[question] = answer;
+        }
+        return _json(200, {'ok': true});
       }
-      if (!isExam) paper.arrived.add((question, secondsLeft!));
-      if (answer == null) {
-        paper.skipped.add(question);
-      } else {
-        paper.answers[question] = answer;
+
+      final several = body['answers'] as List?;
+      if (several == null) return save(body, isExam ? body['paperId'] as int : int.parse(sum!));
+      if (several.isEmpty || several.length > 100) {
+        return _jsonError(400, 'INVALID', 'Send 1 to 100 answers.', {'field': 'answers'});
       }
-      return _json(200, {'ok': true});
+      return _json(200, {
+        'results': [
+          for (final one in several.cast<Map<String, dynamic>>())
+            switch (jsonDecode(save(one, one[isExam ? 'paperId' : 'questionId'] as int).body)) {
+              {'error': {'code': final code, 'message': final message}} => {
+                'ok': false,
+                'error': {'code': code, 'message': message},
+              },
+              _ => {'ok': true},
+            },
+        ],
+      });
     }
+    final secondsLeft = body['secondsLeft'] as int?;
+    final inTime = !isExam && paper.lateButInTime(secondsLeft);
     if (!paper.handedIn && !holds) return moved;
     if (!paper.handedIn || (holds && inTime)) {
       paper

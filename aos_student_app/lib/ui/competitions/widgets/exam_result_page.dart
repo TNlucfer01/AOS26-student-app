@@ -64,7 +64,7 @@ class ExamResultPage extends StatelessWidget {
                   const Divider(height: 1),
                   FactRow(
                     Icons.schedule,
-                    formatMinutesSeconds(timeTakenSeconds),
+                    formatDuration(timeTakenSeconds),
                     'Time taken',
                     spoken: sayMinutesSeconds(timeTakenSeconds),
                   ),

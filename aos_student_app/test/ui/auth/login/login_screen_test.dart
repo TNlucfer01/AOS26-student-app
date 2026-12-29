@@ -11,8 +11,8 @@ import '../../../../testing/app.dart';
 
 const _notApprovedWords =
     'Your academy has not approved this login yet. Please contact your academy.';
-const _archivedWords = 'Your academy has archived this login. Please contact your academy.';
-const _pausedWords = "Your academy's login is paused. Please contact your academy.";
+const _archivedWords = 'Your academy has closed this login. Please contact your academy.';
+const _pausedWords = "Your academy's login is stopped for now. Please contact your academy.";
 
 void main() {
   late FakeServices services;

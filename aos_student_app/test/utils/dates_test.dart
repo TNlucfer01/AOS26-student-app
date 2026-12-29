@@ -11,6 +11,10 @@ void main() {
     expect(formatDay(DateTime.utc(2026, 12, 31, 19)), '1 Jan 2027');
     expect(formatTime(DateTime.utc(2026, 12, 18, 6, 35)), '12:05 PM');
     expect(formatMinutesSeconds(492), '8:12');
+    expect(formatDuration(492), '8 min 12 sec');
+    expect(formatDuration(600), '10 min');
+    expect(formatDuration(45), '45 sec');
+    expect(formatDuration(0), '0 sec');
   });
 
   test('exam days and Slots', () {

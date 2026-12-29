@@ -11,7 +11,7 @@ import '../../../testing/models/fake_messages.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
-const _only = "Your academy's login is paused. Today it opens only for your exam.";
+const _only = "Your academy's login is stopped for now. Today you can only take your exam.";
 
 void main() {
   late FakeServices services;
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('messages'));
     expect(find.text(_only), findsOneWidget);
-    expect(find.text("That didn't load"), findsNothing);
+    expect(find.text("This page did not open"), findsNothing);
     await pressBack(tester);
     await tester.pumpAndSettle();
 
@@ -60,7 +60,7 @@ void main() {
     await answerSum(tester, '72');
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
-    expect(find.text('Exam handed in'), findsOneWidget);
+    expect(find.text('Exam submitted'), findsOneWidget);
     expect(paper.handedIn, isTrue);
   });
 
@@ -75,14 +75,14 @@ void main() {
       ..examToday = 9;
     await tapVisible(tester, const Key('messages'));
     expect(find.text(_only), findsOneWidget);
-    expect(find.textContaining("That didn't load"), findsNothing);
+    expect(find.textContaining("This page did not open"), findsNothing);
   });
 
   testWidgets('on another day the login is shut', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(
-      find.text("Your academy's login is paused. Please contact your academy."),
+      find.text("Your academy's login is stopped for now. Please contact your academy."),
       findsOneWidget,
     );
   });
@@ -101,6 +101,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
     expect(find.text(_only), findsOneWidget);
-    expect(find.textContaining("That didn't load"), findsNothing);
+    expect(find.textContaining("This page did not open"), findsNothing);
   });
 }

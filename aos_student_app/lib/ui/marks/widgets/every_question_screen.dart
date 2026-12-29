@@ -110,7 +110,7 @@ class _Chips extends StatelessWidget {
         ])
           ChoiceChip(
             key: Key('show-${words.toLowerCase()}'),
-            label: Text('$words ${viewModel.count(only)}'),
+            label: Text('$words (${viewModel.count(only)})'),
             selected: viewModel.only == only,
             onSelected: (_) => viewModel.show(only),
           ),
@@ -187,7 +187,7 @@ class _QuestionRow extends StatelessWidget {
                   ),
                   // A right one is what the student wrote.
                   if (rightAnswer != null && result != QuestionResult.right)
-                    Pill('Answer ${formatNumber(rightAnswer)}', tone: PillTone.success),
+                    Pill('Right answer: ${formatNumber(rightAnswer)}', tone: PillTone.success),
                 ],
               ),
             ),

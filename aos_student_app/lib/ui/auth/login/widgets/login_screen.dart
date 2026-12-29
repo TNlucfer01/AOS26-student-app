@@ -78,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
         LabelledBox(
           name: 'Roll number',
-          hint: 'The username in your login message, like AB10042',
+          hint: 'Your login message calls it Username. Example: AB10042',
           error: viewModel.fieldError('rollNumber'),
           wrong: viewModel.wrongLogin,
           boxKey: const Key('login-roll-number'),

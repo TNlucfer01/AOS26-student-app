@@ -146,7 +146,7 @@ void main() {
     services.api.offline = true;
     await tapVisible(tester, const Key('message-1'));
     expect(
-      find.text("You're offline. You can open the test when the internet is back."),
+      find.text("No internet. You can open the test when the internet is back."),
       findsOneWidget,
     );
     expect(find.byKey(const Key('message-open')), findsNothing);
@@ -165,10 +165,7 @@ void main() {
     await tester.tap(find.byKey(const Key('waiting-done')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('message-open')), findsNothing);
-    expect(
-      find.textContaining('Handed in. Your answers will be sent when the internet is back.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Your answers are saved on this phone.'), findsOneWidget);
   });
 
   testWidgets('a promotion opens the Level history', (tester) async {
@@ -200,13 +197,13 @@ void main() {
     services.api.offline = true;
     await reopenStudentApp(tester, services);
     await tapVisible(tester, const Key('messages'));
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text("No internet"), findsOneWidget);
 
     services.api
       ..offline = false
       ..on(Call.messages).fault = Fault.broken;
     await tapVisible(tester, const Key('load-retry'));
-    expect(find.text("That didn't load"), findsOneWidget);
+    expect(find.text("This page did not open"), findsOneWidget);
 
     final held = services.api.on(Call.messages).held = Completer<void>();
     services.api.on(Call.messages).fault = null;
@@ -225,13 +222,13 @@ void main() {
     services.api.offline = true;
     await pullDown(tester, find.text('Weekly 15 is ready'));
     expect(find.text('Weekly 15 is ready'), findsOneWidget);
-    expect(find.textContaining("You're offline"), findsOneWidget);
+    expect(find.textContaining("No internet"), findsOneWidget);
 
     // Back in the app with internet: it loaded again, so the note goes.
     services.api.offline = false;
     sleepAndWake(tester);
     await tester.pumpAndSettle();
-    expect(find.textContaining("You're offline"), findsNothing);
+    expect(find.textContaining("No internet"), findsNothing);
   });
 
   testWidgets('opened without internet: Seen reaches the academy later', (tester) async {

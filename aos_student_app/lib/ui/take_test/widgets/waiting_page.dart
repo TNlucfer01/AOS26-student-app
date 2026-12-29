@@ -25,9 +25,7 @@ class WaitingPage extends StatelessWidget {
       background: AppColors.bgWarningMuted,
       colour: AppColors.textWarningStrong,
     ),
-    headline: viewModel.noInternet
-        ? 'Your answers will be sent when the internet is back'
-        : 'Your answers are on their way',
+    headline: viewModel.noInternet ? 'Your answers are not sent yet' : 'Sending your answers',
     words: viewModel.rules.sendInTime,
   );
 }

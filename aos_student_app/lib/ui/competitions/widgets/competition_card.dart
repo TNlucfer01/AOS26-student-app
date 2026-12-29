@@ -53,10 +53,7 @@ class CompetitionCard extends StatelessWidget {
                   const SizedBox(height: AppSizes.space2),
                   switch (now) {
                     WhatNow.notYet => Pill(_inDays(opensAt), tone: PillTone.brand),
-                    WhatNow.handInWaits => const Pill(
-                      'Waits on this phone',
-                      tone: PillTone.warning,
-                    ),
+                    WhatNow.handInWaits => const Pill('Not sent yet', tone: PillTone.warning),
                     WhatNow.handedIn => const Pill('Waiting for results', tone: PillTone.accent),
                     WhatNow.resultsOut => const Pill('Results out', tone: PillTone.success),
                     WhatNow.missed => const Pill('Absent'),
@@ -77,16 +74,16 @@ class CompetitionCard extends StatelessWidget {
   }
 
   String _line(String Function(int score, int outOf) marks) => switch (now) {
-    WhatNow.handInWaits => 'Handed in. $waitingWords',
-    WhatNow.handedIn => 'Handed in',
-    WhatNow.resultsOut => _result(marks) ?? 'Handed in',
-    WhatNow.missed => 'You missed the slot',
+    WhatNow.handInWaits => waitingWords,
+    WhatNow.handedIn => 'Submitted',
+    WhatNow.resultsOut => _result(marks) ?? 'Submitted',
+    WhatNow.missed => 'You missed the exam',
     WhatNow.unknown => updateTheApp,
     WhatNow.notYet ||
     WhatNow.start ||
     WhatNow.goOn ||
     WhatNow.startWhenOnline ||
-    WhatNow.goOnWhenOnline => 'Your slot: ${formatSlot(competition.opensAt, competition.closesAt)}',
+    WhatNow.goOnWhenOnline => 'Exam time: ${formatSlot(competition.opensAt, competition.closesAt)}',
   };
 
   String? _result(String Function(int score, int outOf) marks) => switch (competition.result) {

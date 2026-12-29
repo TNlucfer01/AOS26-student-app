@@ -38,7 +38,9 @@ class TestsView extends StatelessWidget {
       liveRegion: true,
       child: Callout(
         icon: Icons.smartphone,
-        child: Text("$name moved to another phone. Answers that this phone hadn't sent are lost."),
+        child: Text(
+          '$name was opened on another phone. Answers not sent from this phone are lost.',
+        ),
       ),
     ),
   );

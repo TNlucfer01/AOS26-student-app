@@ -28,7 +28,7 @@ void main() {
       ]
       ..finished = [fakeFinished(3, 'Weekly 14'), fakeMissed(4, 'Monthly Nov')];
     await openTests(tester);
-    expect(find.text('To take'), findsOneWidget);
+    expect(find.text('Tests to do'), findsOneWidget);
     expect(find.text('Ends today'), findsOneWidget);
     expect(find.textContaining('30 sums · 8 minutes · until '), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
@@ -46,10 +46,10 @@ void main() {
   testWidgets('offline before anything loaded: Try again', (tester) async {
     services.api.on(Call.tests).fault = Fault.broken;
     await openTests(tester);
-    expect(find.text("That didn't load"), findsOneWidget);
+    expect(find.text("This page did not open"), findsOneWidget);
     services.api.offline = true;
     await tapVisible(tester, const Key('load-retry'));
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text("No internet"), findsOneWidget);
 
     services.api
       ..offline = false

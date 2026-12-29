@@ -37,7 +37,7 @@ void main() {
     expect(find.text('Holiday practice'), findsNothing); // only the first one
     // The last one with marks, not the Missed one.
     expect(find.text('Weekly 14'), findsOneWidget);
-    expect(find.text('18 Dec · 8:12 taken'), findsOneWidget);
+    expect(find.text('18 Dec · took 8 min 12 sec'), findsOneWidget);
     expect(find.text('46/50'), findsOneWidget);
     expect(find.text('Level 2'), findsOneWidget);
     expect(tester.widget<LevelRod>(find.byType(LevelRod)).level, 2);
@@ -62,16 +62,16 @@ void main() {
     // While the server is slow to answer, it already says how old this is.
     final held = services.api.on(Call.tests).held = Completer<void>();
     await reopenStudentApp(tester, services);
-    expect(find.text('Getting the latest. This is from 10 minutes ago.'), findsOneWidget);
+    expect(find.text('Getting the latest. Last updated 10 minutes ago.'), findsOneWidget);
     services.api.offline = true;
     held.complete();
     await tester.pumpAndSettle();
-    expect(find.text("You're offline. This is from 10 minutes ago."), findsOneWidget);
+    expect(find.text("No internet. Last updated 10 minutes ago."), findsOneWidget);
     expect(find.text('Weekly 15'), findsOneWidget);
 
     services.api.offline = false;
     await pullDown(tester, find.text('Weekly 15'));
-    expect(find.textContaining("You're offline"), findsNothing);
+    expect(find.textContaining("No internet"), findsNothing);
   });
 
   testWidgets('a load that fails says so, and Try again works', (tester) async {
@@ -80,12 +80,12 @@ void main() {
     await logInAsAnu(tester);
     services.api.on(Call.tests).fault = Fault.broken;
     await pullDown(tester, find.text('Weekly 15'));
-    expect(find.text("That didn't load. This is from a moment ago."), findsOneWidget);
+    expect(find.text("This page did not update. Last updated a moment ago."), findsOneWidget);
     expect(find.text('Weekly 15'), findsOneWidget);
 
     services.api.on(Call.tests).fault = null;
     await tapVisible(tester, const Key('load-retry'));
-    expect(find.textContaining("That didn't load"), findsNothing);
+    expect(find.textContaining("This page did not open"), findsNothing);
   });
 
   testWidgets('when the first load fails, Try again loads it', (tester) async {
@@ -93,7 +93,7 @@ void main() {
     services.api.on(Call.tests).fault = Fault.broken;
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
-    expect(find.text("That didn't load"), findsOneWidget);
+    expect(find.text("This page did not open"), findsOneWidget);
     expect(find.text('Something went wrong on our side. Your marks are safe.'), findsOneWidget);
 
     services.api.on(Call.tests).fault = null;
@@ -233,6 +233,6 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.bySemanticsLabel(RegExp('46 out of 50')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('8 minutes 12 seconds taken')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('took 8 minutes 12 seconds')), findsOneWidget);
   });
 }

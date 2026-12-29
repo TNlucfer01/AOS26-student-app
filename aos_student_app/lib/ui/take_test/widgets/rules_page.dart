@@ -54,16 +54,15 @@ class RulesPage extends StatelessWidget {
           Icons.wifi_off_outlined,
           'If the internet stops, keep going. ${viewModel.rules.sendInTime}',
         ),
-        const RuleRow(Icons.check, 'You see your marks as soon as you hand in.'),
+        const RuleRow(Icons.check, 'You see your marks as soon as you submit.'),
       ],
     );
   }
 
   Widget _ends(DateTime endsAt) {
-    final (:clock, :half) = timeParts(endsAt);
     return isToday(endsAt)
-        ? _Fact(clock, '$half, ends')
-        : _Fact(formatDayMonth(endsAt), '${formatTime(endsAt)}, ends');
+        ? _Fact(formatTime(endsAt), 'ends today')
+        : _Fact(formatDayMonth(endsAt), 'ends at ${formatTime(endsAt)}');
   }
 }
 

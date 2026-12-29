@@ -101,7 +101,7 @@ class FinishedTestRow extends StatelessWidget {
       if (test.missed)
         'ended'
       else if (seconds != null)
-        '${time(seconds)}${inMarks ? '' : ' taken'}',
+        '${inMarks ? '' : 'took '}${time(seconds)}',
     ].join(' · ');
     final marks = Text(
       formatScore(test.score ?? 0, test.outOf ?? 0),
@@ -120,7 +120,7 @@ class FinishedTestRow extends StatelessWidget {
               Text(test.name, style: AppText.label),
               const SizedBox(height: AppSizes.space1),
               Text(
-                facts(formatMinutesSeconds),
+                facts(formatDuration),
                 semanticsLabel: facts(sayMinutesSeconds),
                 style: AppText.secondary,
               ),

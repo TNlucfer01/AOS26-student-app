@@ -24,7 +24,7 @@ class LastPage extends StatelessWidget {
       error: viewModel.handIn.errorMessage,
       button: CommandButton(
         buttonKey: const Key('hand-in'),
-        label: 'Hand in',
+        label: 'Submit',
         busy: viewModel.handIn.running,
         onPressed: viewModel.handIn.execute,
         settles: true,
@@ -34,7 +34,7 @@ class LastPage extends StatelessWidget {
         background: AppColors.bgSuccessMuted,
         colour: AppColors.textSuccess,
       ),
-      headline: 'That was the last one',
+      headline: 'You reached the last sum',
       more: [
         Text(
           skipped.isEmpty
@@ -66,7 +66,7 @@ class LastPage extends StatelessWidget {
           const SizedBox(height: AppSizes.space4),
         ],
         const Text(
-          "You can't change answers after you hand in.",
+          "You can't change answers after you submit.",
           style: AppText.secondary,
           textAlign: TextAlign.center,
         ),

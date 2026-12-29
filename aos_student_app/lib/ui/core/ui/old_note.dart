@@ -28,9 +28,9 @@ class OldNote extends StatelessWidget {
     final (icon, why) = switch (freshness) {
       Loading() || Fresh() => (null, ''),
       MayBeOld() => (Icons.schedule, 'Getting the latest.'),
-      Offline() => (Icons.wifi_off_outlined, "You're offline."),
+      Offline() => (Icons.wifi_off_outlined, 'No internet.'),
       Shut(:final reason) => (Icons.lock_outline, reason),
-      LoadFailed() => (Icons.warning_amber_rounded, "That didn't load."),
+      LoadFailed() => (Icons.warning_amber_rounded, 'This page did not update.'),
     };
     final at = viewModel.loadedAt;
     if (icon == null || at == null) return const SizedBox.shrink();
@@ -47,7 +47,7 @@ class OldNote extends StatelessWidget {
                 // The server's reason says enough by itself.
                 freshness is Shut
                     ? why
-                    : [why, 'This is from ${formatAgo(at, phoneNow())}.', ?mayDiffer].join(' '),
+                    : [why, 'Last updated ${formatAgo(at, phoneNow())}.', ?mayDiffer].join(' '),
               ),
               if (freshness is LoadFailed)
                 TextButton(

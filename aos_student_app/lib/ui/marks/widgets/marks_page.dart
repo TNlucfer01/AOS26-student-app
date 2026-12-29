@@ -77,9 +77,9 @@ class MarksPage extends StatelessWidget {
               const SizedBox(height: AppSizes.space2),
               Text(
                 // floor: 99.6 must not read as all right.
-                '${accuracyPercent.floor()}% right · ${formatMinutesSeconds(timeTakenSeconds)} taken',
+                '${accuracyPercent.floor()}% right · took ${formatDuration(timeTakenSeconds)}',
                 semanticsLabel:
-                    '${accuracyPercent.floor()}% right, ${sayMinutesSeconds(timeTakenSeconds)} taken',
+                    '${accuracyPercent.floor()}% right, took ${sayMinutesSeconds(timeTakenSeconds)}',
                 style: AppText.heading,
                 textAlign: TextAlign.center,
               ),

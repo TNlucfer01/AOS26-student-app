@@ -4,7 +4,7 @@
 import '../../tests/view_models/tests_viewmodel.dart';
 
 enum ProgressPart {
-  growth('Growth'),
+  growth('My graph'),
   marks('Marks'),
   levels('Levels');
 

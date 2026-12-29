@@ -71,7 +71,7 @@ class CompetitionScreen extends StatelessWidget {
         mayDiffer: times,
         EmptyState(
           icon: Icons.wifi_off_outlined,
-          title: 'Your exam waits on this phone',
+          title: 'Your answers are not sent yet',
           body: viewModel.waitingWords(competition),
         ),
       ),
@@ -81,14 +81,18 @@ class CompetitionScreen extends StatelessWidget {
           icon: Icons.calendar_today_outlined,
           title: 'You missed this exam',
           body:
-              'Your slot was ${formatDayMonth(competition.opensAt)}, '
-              "${formatSlot(competition.opensAt, competition.closesAt)}. You're marked Absent, so "
+              'Your exam was on ${formatDayMonth(competition.opensAt)}, '
+              '${formatSlot(competition.opensAt, competition.closesAt)}. You did not take it, so '
               'there are no marks or rank.',
         ),
       ),
       WhatNow.unknown => _news(
         competition.name,
-        const EmptyState(icon: Icons.system_update, title: 'Something new', body: updateTheApp),
+        const EmptyState(
+          icon: Icons.system_update,
+          title: 'You need a newer app',
+          body: updateTheApp,
+        ),
       ),
       // An exam is never "when online": it opens while its Slot is open.
       WhatNow.handedIn ||
@@ -99,7 +103,7 @@ class CompetitionScreen extends StatelessWidget {
         mayDiffer: 'The results may be out.',
         const EmptyState(
           icon: Icons.emoji_events_outlined,
-          title: 'Handed in',
+          title: 'Submitted',
           body: SittingRules.resultsLater,
         ),
       ),
@@ -177,12 +181,12 @@ class _BeforeTheExam extends StatelessWidget {
             children: [
               FactRow(Icons.calendar_today_outlined, formatLongDay(opensAt), 'Exam day'),
               const Divider(height: 1),
-              FactRow(Icons.schedule, formatSlot(opensAt, closesAt), 'Your slot'),
+              FactRow(Icons.schedule, formatSlot(opensAt, closesAt), 'Exam time'),
               const Divider(height: 1),
               FactRow(
                 Icons.assignment_outlined,
                 '${competition.questionCount} sum${competition.questionCount == 1 ? '' : 's'} · $minutes minutes',
-                'Your paper, for ${competition.levelName}',
+                'For ${competition.levelName}',
               ),
             ],
           ),
@@ -201,7 +205,7 @@ class _BeforeTheExam extends StatelessWidget {
           _stayOnline,
           const RuleRow(
             Icons.warning_amber_rounded,
-            "If you miss your slot, you're marked Absent and can't take it later.",
+            "If you miss your exam time, you can't take the exam later.",
           ),
           const RuleRow(Icons.emoji_events_outlined, SittingRules.resultsLater),
         ],
@@ -223,7 +227,7 @@ class _SlotOpen extends StatelessWidget {
   Widget build(BuildContext context) => AccentCard(
     children: [
       Text(
-        started ? 'Your exam is running' : 'Your slot is open',
+        started ? 'Your exam has started' : 'Your exam is open',
         style: AppText.title,
         textAlign: TextAlign.center,
       ),

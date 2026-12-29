@@ -74,9 +74,9 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
         WhatNow.start => const Door(MessageLink.openTest),
         WhatNow.goOn => const Door(MessageLink.continueTest),
         WhatNow.startWhenOnline || WhatNow.goOnWhenOnline => _offline,
-        WhatNow.handInWaits => ShutDoor('Handed in. ${_waiting(test.id)}'),
+        WhatNow.handInWaits => ShutDoor(_waiting(test.id)),
         WhatNow.handedIn ||
-        WhatNow.resultsOut => const ShutDoor('Handed in. Your marks show here soon.'),
+        WhatNow.resultsOut => const ShutDoor('Submitted. Your marks show here soon.'),
         WhatNow.notYet ||
         WhatNow.missed ||
         WhatNow.unknown => const ShutDoor('This test has ended.'),
@@ -91,9 +91,7 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
     };
   }
 
-  static const _offline = ShutDoor(
-    "You're offline. You can open the test when the internet is back.",
-  );
+  static const _offline = ShutDoor('No internet. You can open the test when the internet is back.');
 
   String _waiting(int testId) {
     final sittings = _tests.sittings;

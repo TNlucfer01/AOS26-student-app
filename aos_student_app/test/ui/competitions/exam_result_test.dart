@@ -46,7 +46,13 @@ void main() {
       fakeCompetition(4, 'District Speed Cup', state: 'results_out', day: '2026-12-14'),
     ];
     await openFromMessage(tester);
-    for (final words in ['Rank 3', 'in Level 2', '94/100', '18:40', 'Mon 14 December 2026']) {
+    for (final words in [
+      'Rank 3',
+      'in Level 2',
+      '94/100',
+      '18 min 40 sec',
+      'Mon 14 December 2026',
+    ]) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
   });
@@ -82,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('State Open'), findsOneWidget);
     await tapVisible(tester, const Key('competition-4'));
-    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.text('Submitted'), findsOneWidget);
   });
 
   testWidgets('an Absent student sees Absent, with no marks', (tester) async {

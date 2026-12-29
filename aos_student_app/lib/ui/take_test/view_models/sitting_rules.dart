@@ -53,12 +53,12 @@ class SittingRules {
 
   /// Answers or a hand-in are on this phone.
   String waiting({required bool noInternet}) => noInternet
-      ? 'Your answers will be sent when the internet is back. $sendInTime'
-      : 'Your answers are on their way.';
+      ? 'Your answers are saved on this phone. $sendInTime'
+      : 'Sending your answers now.';
 
   /// After an exam, on every page.
   static const resultsLater =
-      'Marks and rank show on the Competitions tab when Markitech releases the results. '
+      'Marks and rank show on the Competitions tab when the results are out. '
       "You'll get a message.";
 
   /// On Time's up: the button, and what became of the answers.
@@ -71,7 +71,8 @@ class SittingRules {
       lateAnswersCount ? waiting(noInternet: noInternet) : timeUpHandedIn;
 
   static const _testInTime =
-      'Get back online within 10 minutes after the time ends, so your answers count.';
+      'Connect to the internet within 10 minutes after the time ends. '
+      'Answers sent later get no marks.';
 
   static const test = SittingRules._(
     title: 'Test',
@@ -88,11 +89,11 @@ class SittingRules {
     noInternetShort: 'No internet. Keep going.',
     sendInTime: _testInTime,
     timeUpButton: 'See my marks',
-    timeUpHandedIn: 'Your answers were handed in for you.',
+    timeUpHandedIn: 'Your answers were submitted for you.',
     timeUpNotSent: 'Every answer you saved counts. Press See my marks to try again.',
   );
 
-  static const _examTimeUp = 'Every answer that reached us in time counts.';
+  static const _examTimeUp = 'Only answers sent before the time ended are checked.';
 
   /// Ranked, so late answers never count and the marks come for all at once.
   static const exam = SittingRules._(
@@ -102,15 +103,13 @@ class SittingRules {
     lateAnswersCount: false,
     marksAtOnce: false,
     openButton: 'Open exam',
-    openWords: 'Stay online. Only answers that reach us before the time ends count.',
+    openWords: 'Keep your internet on. Answers sent after the time ends get no marks.',
     leaveWords:
-        'The timer keeps running, and you can come back until the time ends. Answers count '
-        'only if they reach us before that.',
-    noInternet:
-        'No internet. Get back online: answers count only if they reach us before the '
-        'time ends.',
-    noInternetShort: 'No internet. Get back online.',
-    sendInTime: 'Get back online before the time ends, so your answers count.',
+        'The timer keeps running. You can come back until the time ends. Answers sent after '
+        'that get no marks.',
+    noInternet: 'No internet. Connect again before the time ends. Answers sent later get no marks.',
+    noInternetShort: 'No internet. Connect again.',
+    sendInTime: 'Connect to the internet before the time ends. Answers sent later get no marks.',
     timeUpButton: 'Continue',
     timeUpHandedIn: _examTimeUp,
     timeUpNotSent: _examTimeUp,

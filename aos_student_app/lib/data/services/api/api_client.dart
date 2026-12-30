@@ -75,7 +75,7 @@ class ApiClient {
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
 
-  /// GET /api/student/month: how this month goes, for Progress (D-94).
+  /// GET /api/student/month: how this month goes, for Progress (D-95).
   Future<Result<MonthReport>> getMonth() => _get('/month', MonthReport.fromJson);
 
   /// GET /api/student/tests/:id: a handed-in test, question by question.

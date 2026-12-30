@@ -1,5 +1,5 @@
 // AOS26: how the student's month goes, for a parent to read in a few seconds
-// (server D-94). Assessments only (SD-18), and never a rank (SD-9).
+// (server D-95). Assessments only (SD-18), and never a rank (SD-9).
 
 /// One type of sum and how much of it was right.
 typedef TypeMarks = ({String words, int percent});

@@ -67,8 +67,7 @@ class _RunningTestCardState extends State<RunningTestCard> {
           ),
           const SizedBox(height: AppSizes.space2),
           Text(switch (test.nextQuestion) {
-            _ when widget.viewModel.answersWait(test) =>
-              'Your answers are saved on this phone. ${widget.viewModel.waitingWords(test)}',
+            _ when widget.viewModel.answersWait(test) => widget.viewModel.waitingWords(test),
             _ when secondsLeft == 0 => 'The time is up. Every answer you saved counts.',
             null => 'You went through all ${test.questionCount} sums. Your answers are saved.',
             final next =>
@@ -107,12 +106,12 @@ class HandedInTestCard extends StatelessWidget {
       children: [
         TitleRow(
           title: Text(test.name, style: AppText.title),
-          end: const Pill('Handed in'),
+          end: Pill(viewModel.whatNow(test) == WhatNow.handInWaits ? 'Not sent yet' : 'Submitted'),
         ),
         const SizedBox(height: AppSizes.space2),
         Text(
           viewModel.whatNow(test) == WhatNow.handInWaits
-              ? 'Your answers are saved on this phone. ${viewModel.waitingWords(test)}'
+              ? viewModel.waitingWords(test)
               : 'Your marks show here soon.',
           style: AppText.body,
         ),

@@ -53,8 +53,8 @@ void main() {
     expect(time.values, [590, 560, 545, 520, 510, 492]);
     expect(find.text('92%'), findsOneWidget);
     expect(find.text('in Weekly 14, up from 78%'), findsOneWidget);
-    expect(find.text('8:12'), findsOneWidget);
-    expect(find.text('in Weekly 14, down from 9:50'), findsOneWidget);
+    expect(find.text('8 min 12 sec'), findsOneWidget);
+    expect(find.text('in Weekly 14, down from 9 min 50 sec'), findsOneWidget);
     expect(find.text('The last 6 tests, Weekly 9 to Weekly 14'), findsOneWidget);
   });
 
@@ -79,7 +79,7 @@ void main() {
     expect(find.text('86%'), findsOneWidget); // (92+88+82+84+80+78+100) / 7 = 86.3
     expect(find.text('best'), findsOneWidget);
     expect(find.text('50/50'), findsNWidgets(2)); // the best, and in its row
-    expect(find.text('18 Dec · Level 2 · 8:12'), findsOneWidget);
+    expect(find.text('18 Dec · Level 2 · 8 min 12 sec'), findsOneWidget);
     expect(find.text('Monthly Nov'), findsNothing); // Missed: no marks
     await tapVisible(tester, const Key('finished-test-8'));
     expect(find.byKey(const Key('every-question')), findsOneWidget);
@@ -129,8 +129,8 @@ void main() {
     giveMarks();
     await openProgress(tester);
     expect(
-      tester.getSemantics(find.widgetWithText(TextButton, 'Growth')),
-      isSemantics(label: 'Growth', isButton: true, isSelected: true),
+      tester.getSemantics(find.widgetWithText(TextButton, 'My graph')),
+      isSemantics(label: 'My graph', isButton: true, isSelected: true),
     );
     expect(
       tester.getSemantics(find.widgetWithText(TextButton, 'Marks')),
@@ -154,12 +154,12 @@ void main() {
     expect(find.bySemanticsLabel('Loading'), findsOneWidget);
     held.complete();
     await tester.pumpAndSettle();
-    expect(find.text("That didn't load"), findsOneWidget);
+    expect(find.text("This page did not open"), findsOneWidget);
     services.api
       ..on(Call.tests).fault = null
       ..offline = true;
     await tapVisible(tester, const Key('load-retry'));
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text("No internet"), findsOneWidget);
     services.api.offline = false;
     giveMarks();
     await tapVisible(tester, const Key('load-retry'));

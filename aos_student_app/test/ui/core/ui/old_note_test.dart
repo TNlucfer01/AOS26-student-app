@@ -30,9 +30,9 @@ void main() {
   for (final (freshness, words) in const [
     (Loading(), null),
     (Fresh(), null),
-    (MayBeOld(), 'Getting the latest. This is from 2 hours ago. $may'),
-    (Offline(), "You're offline. This is from 2 hours ago. $may"),
-    (LoadFailed(), "That didn't load. This is from 2 hours ago. $may"),
+    (MayBeOld(), 'Getting the latest. Last updated 2 hours ago. $may'),
+    (Offline(), "No internet. Last updated 2 hours ago. $may"),
+    (LoadFailed(), "This page did not update. Last updated 2 hours ago. $may"),
     (Shut('The login is paused.'), 'The login is paused.'),
   ]) {
     testWidgets('${freshness.runtimeType}', (tester) async {

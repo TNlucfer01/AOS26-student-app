@@ -36,7 +36,7 @@ class LevelsView extends StatelessWidget {
             LevelRod(level: levels.first.level, onBrand: false),
             const SizedBox(height: AppSizes.space3),
             const Text(
-              'Each bead is a level, from Pre-level to Level 8.',
+              'Each bead is a level, from Pre-level (before Level 1) to Level 8.',
               style: AppText.secondary,
             ),
           ],

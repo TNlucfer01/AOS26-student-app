@@ -27,6 +27,12 @@ _Avoid_: Push, notification
 **Question**:
 The screens always call a **Question** a "sum" ("One sum at a time"), the word children use. Everywhere else it stays **Question**.
 
+**Slot**:
+The screens say "exam time" ("Exam time: 10:00 to 11:00 AM"). Everywhere else it stays **Slot** (SD-23).
+
+**Hand in**:
+The screens say "Submit" and "Submitted", the word schools use. Code and documents keep "hand in" (SD-23).
+
 **Login paused**:
 A temporary hold placed by the **Owner** with a reason that stops an **Academy** and its **Students** from logging in while their **Subscription** keeps running. A **Student** with a paid **Registration** can still log in to sit that exam on its day (SD-10).
 _Avoid_: Suspended, deactivated

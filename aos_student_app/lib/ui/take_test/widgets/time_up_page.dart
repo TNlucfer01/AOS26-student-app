@@ -36,7 +36,7 @@ class TimeUpPage extends StatelessWidget {
       ),
       headline: "Time's up",
       words: switch (state) {
-        HandInState.sending => 'Handing in your answers.',
+        HandInState.sending => 'Submitting your answers.',
         HandInState.done => rules.timeUpHandedIn,
         HandInState.waits => rules.timeUpWaits(noInternet: viewModel.noInternet),
         HandInState.notYet || HandInState.refused => rules.timeUpNotSent,

@@ -48,7 +48,7 @@ String formatTime(DateTime moment) {
   return '$clock $half';
 }
 
-/// "8:00" and "PM", for a page that shows them apart.
+/// "8:00" and "PM".
 ({String clock, String half}) timeParts(DateTime moment) {
   final ist = toIst(moment);
   final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
@@ -69,6 +69,12 @@ bool isToday(DateTime moment) => daysFromToday(moment) == 0;
 /// "8:12" for 492 seconds.
 String formatMinutesSeconds(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+/// "8 min 12 sec": how long it took, which "8:12" reads as a time of day.
+String formatDuration(int seconds) => [
+  if (seconds >= 60) '${seconds ~/ 60} min',
+  if (seconds < 60 || seconds % 60 > 0) '${seconds % 60} sec',
+].join(' ');
 
 /// The same for a screen reader: "8 minutes 12 seconds".
 String sayMinutesSeconds(int seconds) {

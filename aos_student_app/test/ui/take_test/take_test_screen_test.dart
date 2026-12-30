@@ -70,7 +70,7 @@ void main() {
     await answerSum(tester, '200');
     expect(find.text('84 ÷ 7'), findsOneWidget);
     await answerSum(tester, '12');
-    expect(find.text('That was the last one'), findsOneWidget);
+    expect(find.text('You reached the last sum'), findsOneWidget);
     expect(find.text('All 3 answered'), findsOneWidget);
 
     anu.finished = [fakeFinished(9, 'Weekly 15', score: 2)];
@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You finished, Anu!'), findsOneWidget);
     expect(find.text('2/3'), findsOneWidget);
-    expect(find.text('66% right · 8:48 taken'), findsOneWidget);
+    expect(find.text('66% right · took 8 min 48 sec'), findsOneWidget);
     Finder count(String words, String n) =>
         find.descendant(of: find.byKey(Key('count-$words')), matching: find.text(n));
     expect(count('right', '2'), findsOneWidget);
@@ -100,7 +100,7 @@ void main() {
     await press(tester, 'skip');
     expect(paper.skipped, {1}); // saved on the server
     expect(find.text('2 of 3'), findsOneWidget);
-    expect(find.text('Skipped 1'), findsOneWidget);
+    expect(find.text('Skipped (1)'), findsOneWidget);
 
     // Half an answer, then back to sum 1.
     await press(tester, 'key-2');
@@ -189,7 +189,7 @@ void main() {
     await reopenStudentApp(tester, services);
     await continueTest(tester, 9);
     expect(find.text('3 of 3'), findsOneWidget);
-    expect(find.text('Skipped 1'), findsOneWidget);
+    expect(find.text('Skipped (1)'), findsOneWidget);
   });
 
   testWidgets('12 Skipped sums fit a small phone, in the panel and at the end', (tester) async {
@@ -232,7 +232,7 @@ void main() {
     await continueTest(tester, 9);
     expect(find.text('How it works'), findsNothing);
     expect(find.text('3 of 3'), findsOneWidget);
-    expect(find.text('Skipped 1'), findsOneWidget);
+    expect(find.text('Skipped (1)'), findsOneWidget);
     expect(find.text('6:40'), findsOneWidget); // the server's time
   });
 
@@ -311,13 +311,13 @@ void main() {
     await answerSum(tester, '72');
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
-    expect(find.text('Handing in your answers.'), findsOneWidget);
+    expect(find.text('Submitting your answers.'), findsOneWidget);
     expect(paper.handedIn, isFalse);
     held.complete();
     await tester.pumpAndSettle();
     expect(paper.answers, {1: 72});
     expect(paper.handedIn, isTrue);
-    expect(find.text('Your answers were handed in for you.'), findsOneWidget);
+    expect(find.text('Your answers were submitted for you.'), findsOneWidget);
   });
 
   testWidgets('no internet when time runs out: See my marks tries again', (tester) async {
@@ -326,10 +326,7 @@ void main() {
     services.api.offline = true;
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Your answers will be sent when the internet is back.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Your answers are saved on this phone.'), findsOneWidget);
     services.api.offline = false;
     paper.runOut();
     await tester.tap(find.byKey(const Key('see-marks')));
@@ -412,7 +409,7 @@ void main() {
     await answerSum(tester, '72');
     await answerSum(tester, '238');
     await press(tester, 'hand-in');
-    expect(find.text('Your answers will be sent when the internet is back'), findsOneWidget);
+    expect(find.text('Your answers are not sent yet'), findsOneWidget);
     expect(paper.handedIn, isFalse);
 
     services.api.offline = false;
@@ -431,7 +428,7 @@ void main() {
     await press(tester, 'hand-in');
     await tester.tap(find.byKey(const Key('waiting-done')));
     await tester.pumpAndSettle();
-    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.text('Not sent yet'), findsOneWidget);
     expect(find.byKey(const Key('continue-test-9')), findsNothing);
 
     services.api.offline = false;
@@ -465,7 +462,7 @@ void main() {
     sleepAndWake(tester);
   }
 
-  const movedTitle = 'Your test moved to another phone';
+  const movedTitle = 'This test was opened on another phone';
 
   testWidgets('opened on a second phone: the answers so far and the time left', (tester) async {
     final paper = givePaper([_add, _multiply, _divide])
@@ -555,7 +552,8 @@ void main() {
     openOnOtherPhone(paper);
     services.api.offline = false;
     await reopenStudentApp(tester, services);
-    const lost = "Weekly 15 moved to another phone. Answers that this phone hadn't sent are lost.";
+    const lost =
+        "Weekly 15 was opened on another phone. Answers not sent from this phone are lost.";
     expect(find.text(lost), findsOneWidget);
     expect(paper.phoneKey, 'other phone');
 
@@ -669,7 +667,9 @@ void main() {
     await tapVisible(tester, const Key('marks-done'));
     await startTest(tester, 10);
     expect(
-      find.text("Your academy's login is paused. You can only finish the test you started."),
+      find.text(
+        "Your academy's login is stopped for now. You can only finish the test you started.",
+      ),
       findsOneWidget,
     );
   });
@@ -695,7 +695,7 @@ void main() {
     await answerSum(tester, '72');
     await press(tester, 'hand-in');
     await tapVisible(tester, const Key('waiting-done'));
-    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.text('Not sent yet'), findsOneWidget);
     expect(find.byKey(const Key('open-test-9')), findsNothing);
   });
 
@@ -708,7 +708,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(
       tester.getSemantics(find.byKey(const Key('hand-in'))),
-      isSemantics(label: 'Hand in', isButton: true, isEnabled: false),
+      isSemantics(label: 'Submit', isButton: true, isEnabled: false),
     );
     held.complete();
     await tester.pumpAndSettle();

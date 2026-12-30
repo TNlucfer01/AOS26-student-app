@@ -8,6 +8,6 @@ class HandedIn {
   /// The time ran out, so it was handed in for the student.
   final bool timeUp;
 
-  /// Null for an exam: they come when Markitech releases the results.
+  /// Null for an exam: they come when the results are out.
   final TestMarks? marks;
 }

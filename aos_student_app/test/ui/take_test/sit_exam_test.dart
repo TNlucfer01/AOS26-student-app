@@ -51,9 +51,9 @@ void main() {
 
   testWidgets('the page before it says how it works; then sums, Skip and hand in', (tester) async {
     await openExamPage(tester);
-    expect(find.text('Your slot is open'), findsOneWidget);
+    expect(find.text('Your exam is open'), findsOneWidget);
     expect(
-      find.text('Stay online. Only answers that reach us before the time ends count.'),
+      find.text('Keep your internet on. Answers sent after the time ends get no marks.'),
       findsOneWidget,
     );
     expect(paper.starts, 0);
@@ -71,12 +71,12 @@ void main() {
 
     await press(tester, 'hand-in');
     await tester.pumpAndSettle();
-    expect(find.text('Exam handed in'), findsOneWidget);
-    expect(find.textContaining('when Markitech releases the results'), findsOneWidget);
+    expect(find.text('Exam submitted'), findsOneWidget);
+    expect(find.textContaining('when the results are out'), findsOneWidget);
     expect(find.textContaining('marks as soon'), findsNothing);
     await tapVisible(tester, const Key('exam-done'));
     expect(find.byKey(const Key('start-exam')), findsNothing);
-    expect(find.text('Handed in'), findsOneWidget);
+    expect(find.text('Submitted'), findsOneWidget);
   });
 
   testWidgets('leaving keeps the timer running; Continue goes on', (tester) async {
@@ -98,7 +98,7 @@ void main() {
     await answerSum(tester, '72');
     services.api.offline = true;
     await answerSum(tester, '72');
-    expect(find.textContaining('No internet. Get back online'), findsOneWidget);
+    expect(find.textContaining('No internet. Connect again'), findsOneWidget);
     expect(find.textContaining('10 minutes'), findsNothing);
 
     await tester.pump(const Duration(seconds: 301));
@@ -109,14 +109,14 @@ void main() {
     services.api.offline = false;
     await tester.pump(const Duration(seconds: 11));
     await settle(tester);
-    expect(find.text('Every answer that reached us in time counts.'), findsOneWidget);
+    expect(find.text('Only answers sent before the time ended are checked.'), findsOneWidget);
     expect(paper.answers, {1: 72});
     expect([
       for (final kind in SittingKind.values)
         services.store.texts[UnsentAnswersStorageService.nameOf(kind)],
     ], everyElement(anyOf(isNull, '[]')));
     await press(tester, 'see-marks');
-    expect(find.text('Exam handed in'), findsOneWidget);
+    expect(find.text('Exam submitted'), findsOneWidget);
   });
 
   testWidgets('handed in without internet: it is sent when the internet is back in time', (
@@ -128,11 +128,11 @@ void main() {
     }
     services.api.offline = true;
     await press(tester, 'hand-in');
-    expect(find.textContaining('Get back online before the time ends'), findsOneWidget);
+    expect(find.textContaining('Connect to the internet before the time ends'), findsOneWidget);
     services.api.offline = false;
     await tester.pump(const Duration(seconds: 11));
     await settle(tester);
-    expect(find.text('Exam handed in'), findsOneWidget);
+    expect(find.text('Exam submitted'), findsOneWidget);
     expect(paper.handedIn, isTrue);
   });
 
@@ -151,7 +151,7 @@ void main() {
       await press(tester, 'see-marks');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('start-exam')), findsNothing);
-      expect(find.textContaining('Your exam waits on this phone'), findsOneWidget);
+      expect(find.textContaining('Your answers are not sent yet'), findsOneWidget);
       await pressBack(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('go-to-exam')), findsNothing);
@@ -191,7 +191,7 @@ void main() {
     await openExam(tester);
     paper.phoneKey = 'another phone';
     await answerSum(tester, '72');
-    expect(find.text('Your exam moved to another phone'), findsOneWidget);
+    expect(find.text('This exam was opened on another phone'), findsOneWidget);
     await press(tester, 'continue-here');
     expect(find.text('1 of 3'), findsOneWidget);
   });
@@ -199,7 +199,7 @@ void main() {
   testWidgets('the slot closed meanwhile: the server says no', (tester) async {
     anu.examPapers.clear();
     await openExam(tester);
-    expect(find.text('Your slot is not open now.'), findsOneWidget);
+    expect(find.text('Your exam is not open now.'), findsOneWidget);
   });
 
   testWidgets('an exam and a test with the same number stay apart', (tester) async {
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Competitions'));
     await tester.pumpAndSettle();
-    expect(find.text('Waits on this phone'), findsOneWidget);
+    expect(find.text('Not sent yet'), findsOneWidget);
     expect(find.text('Open now'), findsNothing);
   });
 
@@ -240,10 +240,10 @@ void main() {
     final handIn = services.api.on(Call.handIn)..fault = Fault.lost;
     await press(tester, 'hand-in');
     expect(paper.handedIn, isTrue);
-    expect(find.textContaining('Get back online before the time ends'), findsOneWidget);
+    expect(find.textContaining('Connect to the internet before the time ends'), findsOneWidget);
     handIn.fault = null;
     await tester.pump(const Duration(seconds: 11));
     await settle(tester);
-    expect(find.text('Exam handed in'), findsOneWidget);
+    expect(find.text('Exam submitted'), findsOneWidget);
   });
 }

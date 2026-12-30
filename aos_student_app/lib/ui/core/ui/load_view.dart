@@ -1,5 +1,5 @@
-// AOS26: what a page shows until it has loaded: grey shapes (H-6), "You're
-// offline", or "That didn't load" (H-7) with Try again.
+// AOS26: what a page shows until it has loaded: grey shapes (H-6), "No
+// internet", or 'This page did not open' (H-7) with Try again.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -21,19 +21,19 @@ class LoadView extends StatelessWidget {
     Loading() => const _Loading(),
     Shut(:final reason) => EmptyState(
       icon: Icons.lock_outline,
-      title: 'This page is shut now',
+      title: "You can't open this page now",
       body: reason,
     ),
     Offline() => EmptyState(
       icon: Icons.wifi_off_outlined,
-      title: "You're offline",
+      title: 'No internet',
       body: 'Check your internet and try again.',
       onRetry: onRetry,
     ),
     // With something loaded, the page shows that instead of this.
     LoadFailed() || Fresh() || MayBeOld() => EmptyState(
       icon: Icons.warning_amber_rounded,
-      title: "That didn't load",
+      title: 'This page did not open',
       body: ['Something went wrong on our side.', ?safe].join(' '),
       onRetry: onRetry,
     ),

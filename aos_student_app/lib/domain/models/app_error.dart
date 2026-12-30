@@ -59,7 +59,7 @@ class WrongField extends AppError {
 
 /// Another phone holds the test or exam now (SD-11).
 class TestMoved extends AppError {
-  const TestMoved([super.message = 'This test moved to another phone.']);
+  const TestMoved([super.message = 'This test was opened on another phone.']);
 }
 
 /// The test or exam is over: no answer counts any more.

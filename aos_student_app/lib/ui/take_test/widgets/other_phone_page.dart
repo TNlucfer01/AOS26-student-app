@@ -42,9 +42,9 @@ class OtherPhonePage extends StatelessWidget {
       background: AppColors.bgAccentMuted,
       colour: AppColors.textAccentStrong,
     ),
-    headline: 'Your ${viewModel.rules.noun} moved to another phone',
+    headline: 'This ${viewModel.rules.noun} was opened on another phone',
     words: viewModel.lostAnswers
-        ? "Answers that this phone hadn't sent are lost. The others are saved."
-        : 'It was opened there last. Your answers are saved.',
+        ? 'Answers not sent from this phone are lost. The others are saved.'
+        : 'Your answers are saved.',
   );
 }

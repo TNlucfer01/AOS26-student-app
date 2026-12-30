@@ -204,7 +204,7 @@ class FakeApiClient extends ApiClient {
       case Call.review || Call.start || Call.answer || Call.handIn:
         if (paper == null) {
           return isExam
-              ? _jsonError(403, 'NOT_YOUR_SLOT', 'Your slot is not open now.')
+              ? _jsonError(403, 'NOT_YOUR_SLOT', 'Your exam is not open now.')
               : _jsonError(404, 'NOT_FOUND', 'No such test.');
         }
         if (call == Call.review) return _json(200, paper.review(id!));
@@ -240,11 +240,11 @@ class FakeApiClient extends ApiClient {
   }) {
     final over = isExam
         ? _jsonError(409, ApiErrorCodes.examSubmitted, 'Your exam is already submitted.')
-        : _jsonError(409, ApiErrorCodes.alreadyHandedIn, 'This test is already handed in.');
+        : _jsonError(409, ApiErrorCodes.alreadyHandedIn, 'This test is already submitted.');
     final moved = _jsonError(
       409,
       ApiErrorCodes.testMoved,
-      'This ${isExam ? 'exam' : 'test'} moved to another phone.',
+      'This ${isExam ? 'exam' : 'test'} was opened on another phone.',
     );
     final holds = paper.phoneKey == body['phoneKey'];
     if (call == Call.start) {
@@ -374,10 +374,10 @@ class FakeApiClient extends ApiClient {
   bool _insideTest(FakeStudent student) => student.papers.values.any((p) => p.starts > 0);
 
   String _limitedWords(FakeStudent student) {
-    const paused = "Your academy's login is paused.";
+    const paused = "Your academy's login is stopped for now.";
     if (student.examToday == null) return '$paused You can only finish the test you started.';
-    final test = _insideTest(student) ? ' and the test you started' : '';
-    return '$paused Today it opens only for your exam$test.';
+    final test = _insideTest(student) ? ' and finish the test you started' : '';
+    return '$paused Today you can only take your exam$test.';
   }
 
   http.Response _onlyRunningTest(FakeStudent student) =>
@@ -389,7 +389,7 @@ class FakeApiClient extends ApiClient {
   http.Response _paused() => _jsonError(
     403,
     ApiErrorCodes.loginPaused,
-    "Your academy's login is paused. Please contact your academy.",
+    "Your academy's login is stopped for now. Please contact your academy.",
   );
 
   http.Response _notApproved() => _jsonError(
@@ -401,7 +401,7 @@ class FakeApiClient extends ApiClient {
   http.Response _archived() => _jsonError(
     403,
     ApiErrorCodes.studentArchived,
-    'Your academy has archived this login. Please contact your academy.',
+    'Your academy has closed this login. Please contact your academy.',
   );
 
   Map<String, dynamic> _student(FakeStudent s) => {

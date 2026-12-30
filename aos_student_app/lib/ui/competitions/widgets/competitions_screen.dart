@@ -33,7 +33,7 @@ class CompetitionsScreen extends StatelessWidget {
             const EmptyState(
               icon: Icons.emoji_events_outlined,
               title: 'No competitions yet',
-              body: 'Your academy enters you. The exam day and your slot will show here.',
+              body: 'Your academy will add you to competitions. Your exam day and time will show here.',
             ),
           if (comingUp.isNotEmpty) const SectionTitle('Coming up', first: true),
           for (final competition in comingUp) _card(competition),

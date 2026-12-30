@@ -30,6 +30,7 @@ class GrowthView extends StatelessWidget {
           ],
           colour: AppColors.textBrand,
           words: (percent) => '$percent%',
+          axisWords: (percent) => '$percent%',
           // Doesn't start at 0, so small steps stay visible.
           axis: (low, _) => (min(low ~/ 20 * 20, 80), 100),
         ),
@@ -41,7 +42,8 @@ class GrowthView extends StatelessWidget {
               if (t.timeTakenSeconds case final seconds?) (t, seconds),
           ],
           colour: AppColors.textAccentStrong,
-          words: formatMinutesSeconds,
+          words: formatDuration,
+          axisWords: formatMinutesSeconds,
           axis: (low, high) => (low ~/ 60 * 60, (high ~/ 60 + 1) * 60),
         ),
         const SizedBox(height: AppSizes.space4),
@@ -63,6 +65,7 @@ class _GraphCard extends StatelessWidget {
     required this.points,
     required this.colour,
     required this.words,
+    required this.axisWords,
     required this.axis,
   });
 
@@ -72,6 +75,9 @@ class _GraphCard extends StatelessWidget {
   final List<(FinishedTest, int)> points;
   final Color colour;
   final String Function(int value) words;
+
+  /// Shorter, for the grid lines.
+  final String Function(int value) axisWords;
 
   /// The bottom and top of the graph for the lowest and highest value.
   final (int, int) Function(int low, int high) axis;
@@ -113,7 +119,7 @@ class _GraphCard extends StatelessWidget {
                 values: values,
                 bottom: bottom,
                 top: top,
-                words: words,
+                words: axisWords,
                 colour: colour,
                 from: _day(firstTest),
                 to: points.length == 1 ? '' : _day(lastTest),

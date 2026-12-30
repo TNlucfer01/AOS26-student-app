@@ -38,8 +38,8 @@ void main() {
       fakeCompetition(5, 'Diwali Mental Maths', state: 'absent', daysAhead: -40),
     ];
     await openCompetitions(tester);
-    expect(find.text('Your slot: 10:00 to 11:00 AM'), findsOneWidget);
-    expect(find.text('Your slot: 11:00 AM to 12:00 PM'), findsOneWidget);
+    expect(find.text('Exam time: 10:00 to 11:00 AM'), findsOneWidget);
+    expect(find.text('Exam time: 11:00 AM to 12:00 PM'), findsOneWidget);
     expect(find.text('In 28 days'), findsOneWidget);
     expect(find.text('Tomorrow'), findsOneWidget);
     // The soonest first.
@@ -48,7 +48,7 @@ void main() {
       lessThan(tester.getTopLeft(find.text('State Open 2099')).dy),
     );
     await tester.scrollUntilVisible(find.text('Absent'), 200);
-    for (final words in ['Finished', 'Waiting for results', 'Results out', 'You missed the slot']) {
+    for (final words in ['Finished', 'Waiting for results', 'Results out', 'You missed the exam']) {
       expect(find.text(words, skipOffstage: false), findsOneWidget);
     }
   });
@@ -62,7 +62,7 @@ void main() {
     expect(find.text('Tue 20 January 2099'), findsOneWidget);
     expect(find.text('10:00 to 11:00 AM'), findsOneWidget);
     expect(find.text('100 sums · 30 minutes'), findsOneWidget);
-    expect(find.text('Your paper, for Level 2'), findsOneWidget);
+    expect(find.text('For Level 2'), findsOneWidget);
     expect(
       find.text('Start by 10:30 AM to get the full 30 minutes. The exam stops at 11:00 AM.'),
       findsOneWidget,
@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();
     expect(find.textContaining('Opens 20 Jan'), findsNothing);
-    expect(find.text('Your slot is open'), findsOneWidget);
+    expect(find.text('Your exam is open'), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.text('Open now'), findsOneWidget);
@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Your slot is open until 11:00 AM. Start by 10:30 AM to get the full 30 minutes.'),
+      find.text('Your exam is open until 11:00 AM. Start by 10:30 AM to get the full 30 minutes.'),
       findsOneWidget,
     );
     expect(find.text('No tests right now'), findsNothing);
@@ -120,7 +120,7 @@ void main() {
     ];
     await pullDown(tester, find.text('How it works'));
     expect(find.textContaining('Start by'), findsNothing);
-    expect(find.text('Your slot is open until 11:00 AM. Then the exam stops.'), findsOneWidget);
+    expect(find.text('Your exam is open until 11:00 AM. Then it stops.'), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('go-to-exam')), findsNWidgets(2));
@@ -133,7 +133,7 @@ void main() {
     await openCompetitions(tester);
     await tapVisible(tester, const Key('competition-1'));
     expect(find.text('You missed this exam'), findsOneWidget);
-    expect(find.textContaining('Your slot was 2 Nov, 4:00 to 5:00 PM.'), findsOneWidget);
+    expect(find.textContaining('Your exam was on 2 Nov, 4:00 to 5:00 PM.'), findsOneWidget);
   });
 
   testWidgets('a message about an exam opens it, unless the entry is gone', (tester) async {
@@ -190,12 +190,12 @@ void main() {
     expect(find.bySemanticsLabel('Loading'), findsOneWidget);
     held.complete();
     await tester.pumpAndSettle();
-    expect(find.text("That didn't load"), findsOneWidget);
+    expect(find.text("This page did not open"), findsOneWidget);
     services.api
       ..on(Call.competitions).fault = null
       ..offline = true;
     await tapVisible(tester, const Key('load-retry'));
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text("No internet"), findsOneWidget);
     services.api.offline = false;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text('No competitions yet'), findsOneWidget);

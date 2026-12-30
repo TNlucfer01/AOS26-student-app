@@ -21,7 +21,7 @@ class ExamHandedInPage extends StatelessWidget {
       child: const Text('Done'),
     ),
     icon: const CircleIcon(Icons.check),
-    headline: 'Exam handed in',
+    headline: 'Exam submitted',
     words: SittingRules.resultsLater,
   );
 }

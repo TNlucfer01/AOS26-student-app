@@ -5,9 +5,9 @@ import '../../../utils/dates.dart';
 
 String openWords(StudentCompetition competition) {
   final StudentCompetition(:started, :fullTime, :closesAt, :startBy, :minutes) = competition;
-  if (started) return 'The timer keeps running. Go on before the time ends.';
-  final until = 'Your slot is open until ${formatTime(closesAt)}.';
+  if (started) return 'The timer keeps running. Continue before the time ends.';
+  final until = 'Your exam is open until ${formatTime(closesAt)}.';
   return fullTime
       ? '$until Start by ${formatTime(startBy)} to get the full $minutes minutes.'
-      : '$until Then the exam stops.';
+      : '$until Then it stops.';
 }

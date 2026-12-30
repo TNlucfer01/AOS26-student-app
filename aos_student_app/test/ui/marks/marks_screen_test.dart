@@ -47,7 +47,7 @@ void main() {
     await openMarks(tester);
     expect(find.text('Taken 18 Dec'), findsOneWidget);
     expect(find.text('1/3'), findsOneWidget);
-    expect(find.text('33% right · 8:48 taken'), findsOneWidget);
+    expect(find.text('33% right · took 8 min 48 sec'), findsOneWidget);
     for (final words in ['right', 'wrong', 'skipped']) {
       final count = find.byKey(Key('count-$words'));
       expect(find.descendant(of: count, matching: find.text('1')), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     expect(spoken(tester, 2), contains('wrong'));
     expect(inRow(3, find.text('2.5 − 4')), findsOneWidget);
     expect(inRow(3, find.text('Skipped')), findsOneWidget);
-    expect(find.textContaining('Answer '), findsNothing);
+    expect(find.textContaining('Right answer: '), findsNothing);
   });
 
   testWidgets('after the end the right answers show', (tester) async {
@@ -82,9 +82,9 @@ void main() {
     await openQuestions(tester);
     expect(find.textContaining('Right answers show here'), findsNothing);
     // The right one is what the student wrote.
-    expect(inRow(1, find.textContaining('Answer ')), findsNothing);
-    expect(inRow(2, find.text('Answer 238')), findsOneWidget);
-    expect(inRow(3, find.text('Answer −1.5')), findsOneWidget);
+    expect(inRow(1, find.textContaining('Right answer: ')), findsNothing);
+    expect(inRow(2, find.text('Right answer: 238')), findsOneWidget);
+    expect(inRow(3, find.text('Right answer: −1.5')), findsOneWidget);
   });
 
   testWidgets('the right answers come without leaving the page', (tester) async {
@@ -92,7 +92,7 @@ void main() {
     paper.answersOpen = true;
     sleepAndWake(tester);
     await tester.pumpAndSettle();
-    expect(inRow(2, find.text('Answer 238')), findsOneWidget);
+    expect(inRow(2, find.text('Right answer: 238')), findsOneWidget);
 
     // Or pulled down.
     paper.answersOpen = false;
@@ -110,7 +110,7 @@ void main() {
 
   testWidgets('Wrong and Skipped show only those', (tester) async {
     await openQuestions(tester);
-    expect(find.text('All 3'), findsOneWidget);
+    expect(find.text('All (3)'), findsOneWidget);
     await tapVisible(tester, const Key('show-wrong'));
     expect(find.byKey(const Key('question-1')), findsNothing);
     expect(find.byKey(const Key('question-2')), findsOneWidget);
@@ -131,7 +131,7 @@ void main() {
     await logInAsAnu(tester);
     services.api.offline = true;
     await tapVisible(tester, const Key('finished-test-3'));
-    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text("No internet"), findsOneWidget);
     services.api.offline = false;
     await tapVisible(tester, const Key('load-retry'));
     expect(find.text('1/3'), findsOneWidget);
@@ -151,10 +151,10 @@ void main() {
     services.api.offline = true;
     await pullDown(tester, find.text('34 × 7'));
     expect(find.text('34 × 7'), findsOneWidget);
-    expect(find.textContaining("You're offline. This is from a moment ago."), findsOneWidget);
+    expect(find.textContaining("No internet. Last updated a moment ago."), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.text('1/3'), findsOneWidget);
-    expect(find.textContaining("You're offline."), findsOneWidget);
+    expect(find.textContaining("No internet."), findsOneWidget);
   });
 }

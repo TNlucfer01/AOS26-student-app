@@ -191,7 +191,7 @@ class _SkippedButton extends StatelessWidget {
       textStyle: AppText.label,
     ),
     onPressed: onOpen,
-    child: Text('Skipped $count'),
+    child: Text('Skipped ($count)'),
   );
 }
 

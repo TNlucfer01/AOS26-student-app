@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import '../../../domain/models/freshness.dart';
+import '../../../domain/models/month_report.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_review.dart';
 import '../../../domain/models/what_now.dart';
@@ -53,6 +54,8 @@ class TestsRepository extends QuietNotifier {
         unawaited(
           _storage.write(_api.session.token!, LastLoaded(tests: value, at: list.loadedAt!)),
         );
+        // It counts the same tests. A paused login can't open it.
+        if (value.limited == null) unawaited(_month.load());
       }
     },
     secondsToChange: _secondsToChange,
@@ -73,6 +76,17 @@ class TestsRepository extends QuietNotifier {
   }
 
   StudentTests? get tests => list.value;
+
+  /// Loads after [list], so both count the same tests.
+  late final LoadedList<MonthReport> _month = LoadedList(
+    session: _api.session,
+    fetch: _api.getMonth,
+    onChanged: notifyListeners,
+  );
+
+  /// This month for a parent, or null: not loaded, an older server, or a
+  /// paused login.
+  MonthReport? get month => limited == null ? _month.value : null;
 
   WhatNow whatNow(TestToTake test) => whatNowForTest(
     test,
@@ -99,6 +113,7 @@ class TestsRepository extends QuietNotifier {
   @override
   void dispose() {
     list.close();
+    _month.close();
     for (final review in _reviews.values) {
       review.close();
     }

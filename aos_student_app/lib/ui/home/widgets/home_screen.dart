@@ -1,5 +1,5 @@
-// AOS26: Home (H-1, H-3 to H-7): who is logged in and their Level, the exam that
-// is open, the test to take first, and the last result.
+// AOS26: Home (H-1, H-3 to H-8): who is logged in and their Level, the exam that
+// is open, the test to take first, the next exam, and the last result.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +14,7 @@ import '../../tests/widgets/tests_view.dart';
 import '../view_models/home_viewmodel.dart';
 import 'exam_card.dart';
 import 'new_version_callout.dart';
+import 'next_exam_card.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.viewModel, required this.icons});
@@ -54,6 +55,10 @@ class HomeScreen extends StatelessWidget {
           title: 'No tests right now',
           body: 'When your academy sends a test, it shows here.',
         ),
+      if (viewModel.nextExam case final exam?) ...[
+        const SectionTitle('Next exam'),
+        NextExamCard(exam),
+      ],
       if (last != null) ...[
         const SectionTitle('Last result'),
         AppCard(padding: EdgeInsets.zero, child: FinishedTestRow(last)),

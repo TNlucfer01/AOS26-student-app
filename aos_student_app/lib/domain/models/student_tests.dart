@@ -127,6 +127,13 @@ class FinishedTest {
   /// Rounded down, to show: 99.6 must not read as all right.
   int? get accuracyPercent => accuracy?.floor();
 
+  /// How long each sum took, in tenths of a second: 98 is 9.8 seconds. Null
+  /// without the time.
+  int? get tenthsPerSum => switch ((timeTakenSeconds, outOf)) {
+    (final seconds?, final outOf?) when outOf > 0 => (10 * seconds / outOf).round(),
+    _ => null,
+  };
+
   factory FinishedTest.fromJson(Map<String, dynamic> json) => FinishedTest(
     id: (json['id'] as num).toInt(),
     name: json['name'] as String,

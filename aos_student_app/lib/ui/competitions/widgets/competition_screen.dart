@@ -13,6 +13,7 @@ import '../../core/themes/app_theme.dart';
 import '../../core/ui/accent_card.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/empty_state.dart';
+import '../../core/ui/fact_row.dart';
 import '../../core/ui/load_view.dart';
 import '../../core/ui/old_note.dart';
 import '../../core/ui/page_with_button.dart';
@@ -22,7 +23,6 @@ import '../../core/ui/settled_button.dart';
 import '../../take_test/view_models/sitting_rules.dart';
 import '../view_models/competitions_viewmodel.dart';
 import 'exam_result_page.dart';
-import 'fact_row.dart';
 import 'open_words.dart';
 
 class CompetitionScreen extends StatelessWidget {

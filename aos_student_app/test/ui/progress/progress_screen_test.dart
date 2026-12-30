@@ -45,17 +45,20 @@ void main() {
   List<LineGraph> graphs(WidgetTester tester) =>
       tester.widgetList<LineGraph>(find.byType(LineGraph)).toList();
 
-  testWidgets('both graphs cover the last 6 finished tests, oldest first', (tester) async {
+  testWidgets('the graphs cover the last 6 finished tests, oldest first', (tester) async {
     giveMarks();
     await openProgress(tester);
-    final [right, time] = graphs(tester);
+    final [right, time, speed] = graphs(tester);
     expect(right.values, [78, 80, 84, 82, 88, 92]);
     expect(time.values, [590, 560, 545, 520, 510, 492]);
     expect(find.text('92%'), findsOneWidget);
     expect(find.text('in Weekly 14, up from 78%'), findsOneWidget);
     expect(find.text('8 min 12 sec'), findsOneWidget);
     expect(find.text('in Weekly 14, down from 9 min 50 sec'), findsOneWidget);
+    expect(speed.values, [118, 112, 109, 104, 102, 98]); // tenths of a second
+    expect(find.text('in Weekly 14, faster than 11.8 sec'), findsOneWidget);
     expect(find.text('The last 6 tests, Weekly 9 to Weekly 14'), findsOneWidget);
+    expect(find.byKey(const Key('this-month')), findsNothing); // an older server
   });
 
   testWidgets('one test, all right and under a minute: still a graph', (tester) async {
@@ -64,9 +67,47 @@ void main() {
     expect(graphs(tester).map((g) => g.values), [
       [100],
       [45],
+      [9],
     ]);
-    expect(find.text('in First test'), findsNWidgets(2));
+    expect(find.text('in First test'), findsNWidgets(3));
     expect(find.text('The graph grows with your next tests.'), findsOneWidget);
+  });
+
+  testWidgets('This month: what a parent wants to know, in words', (tester) async {
+    giveMarks();
+    anu.month = fakeMonth();
+    await openProgress(tester);
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('4 tests taken'), findsOneWidget);
+    expect(find.text('1 missed'), findsOneWidget);
+    expect(find.text('88% average'), findsOneWidget);
+    expect(find.text('Up from 80% last month'), findsOneWidget);
+    expect(find.text('Strongest: Add/sub'), findsOneWidget);
+    expect(find.text('To practise: Divide'), findsOneWidget);
+    expect(find.text('Moved up to Level 2'), findsOneWidget);
+    expect(find.text('94% in Weekly 14'), findsOneWidget);
+
+    // It loads again with the tests.
+    anu.month = fakeMonth(taken: 5, missed: 0, lastMonthPercent: null);
+    await pullDown(tester, find.text('December 2026'));
+    expect(find.text('5 tests taken'), findsOneWidget);
+    expect(find.text('None missed'), findsOneWidget);
+    expect(find.text('No tests the month before'), findsOneWidget);
+
+    // A paused login can't open it.
+    anu
+      ..loginPaused = true
+      ..examToday = 1;
+    await pullDown(tester, find.text('December 2026'));
+    expect(find.byKey(const Key('this-month')), findsNothing);
+  });
+
+  testWidgets('a month without tests has no card', (tester) async {
+    giveMarks();
+    anu.month = fakeMonth(taken: 0, missed: 0);
+    await openProgress(tester);
+    expect(find.byKey(const Key('this-month')), findsNothing);
+    expect(find.text('92%'), findsOneWidget);
   });
 
   testWidgets('Marks: how many tests, the average, the best, and every test', (tester) async {

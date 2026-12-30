@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../testing/actions.dart';
 import '../../../testing/app.dart';
 import '../../../testing/fakes/services/fake_api_client.dart';
+import '../../../testing/models/fake_competitions.dart';
 import '../../../testing/models/fake_student.dart';
 import '../../../testing/models/fake_tests.dart';
 
@@ -42,6 +43,31 @@ void main() {
     expect(find.text('Level 2'), findsOneWidget);
     expect(tester.widget<LevelRod>(find.byType(LevelRod)).level, 2);
     expect(find.textContaining('Rank'), findsNothing);
+  });
+
+  testWidgets('the next exam: the first one to come, and pressing it opens it', (tester) async {
+    giveTests();
+    anu.competitions = [
+      fakeCompetition(1, 'State Open', daysAhead: 28),
+      fakeCompetition(2, 'Winter Cup', daysAhead: 3),
+      fakeCompetition(3, 'District Cup', state: 'results_out', daysAhead: -10),
+    ];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.text('Winter Cup in 3 days'), findsOneWidget);
+    expect(find.textContaining('10:00 to 11:00 AM'), findsOneWidget);
+    expect(find.textContaining('State Open'), findsNothing);
+    await tapVisible(tester, const Key('next-exam'));
+    expect(find.text('Next exam'), findsNothing); // its own page now
+    expect(find.text('Winter Cup'), findsWidgets);
+  });
+
+  testWidgets('no exam to come: Home says nothing about one', (tester) async {
+    giveTests();
+    anu.competitions = [fakeCompetition(1, 'State Open', state: 'handed_in', daysAhead: -1)];
+    await pumpStudentApp(tester, services);
+    await logInAsAnu(tester);
+    expect(find.text('Next exam'), findsNothing);
   });
 
   testWidgets('a new student sees that there are no tests yet', (tester) async {

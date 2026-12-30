@@ -42,6 +42,9 @@ class FakeStudent {
   List<Map<String, dynamic>> toTake = [];
   List<Map<String, dynamic>> finished = [];
 
+  /// This month as the server sends it (fake_tests.dart); null on an older server.
+  Map<String, dynamic>? month;
+
   /// The Level history as the server sends it, newest first.
   late List<Map<String, dynamic>> levels = [fakeLevel(level, '2026-06-02')];
 

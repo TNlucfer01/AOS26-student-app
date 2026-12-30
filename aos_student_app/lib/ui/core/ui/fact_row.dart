@@ -1,8 +1,9 @@
-// AOS26: one fact of a Competition with its icon, such as the exam day.
+// AOS26: one fact with its icon, such as the exam day of a Competition or the
+// average of a month.
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
+import '../themes/app_theme.dart';
 
 class FactRow extends StatelessWidget {
   const FactRow(this.icon, this.fact, this.what, {super.key, this.spoken});

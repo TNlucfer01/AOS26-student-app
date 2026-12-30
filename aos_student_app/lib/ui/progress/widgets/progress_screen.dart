@@ -40,7 +40,7 @@ class ProgressScreen extends StatelessWidget {
         title: 'Nothing to show yet',
         body: 'Your graph starts after your first test.',
       ),
-      ProgressPart.growth => GrowthView(progress),
+      ProgressPart.growth => GrowthView(progress, month: viewModel.month),
       ProgressPart.marks => MarksView(progress),
     };
   }

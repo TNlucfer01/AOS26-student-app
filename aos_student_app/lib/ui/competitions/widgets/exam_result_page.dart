@@ -8,7 +8,7 @@ import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/accent_card.dart';
 import '../../core/ui/app_card.dart';
-import 'fact_row.dart';
+import '../../core/ui/fact_row.dart';
 
 class ExamResultPage extends StatelessWidget {
   const ExamResultPage(this.competition, {super.key, required this.note, required this.onRefresh});

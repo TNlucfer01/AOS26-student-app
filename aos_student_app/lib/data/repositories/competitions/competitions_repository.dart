@@ -5,6 +5,7 @@
 import '../../../domain/models/found.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/what_now.dart';
+import '../../../utils/dates.dart';
 import '../../../utils/quiet_notifier.dart';
 import '../../services/api/api_client.dart';
 import '../loaded_list.dart';
@@ -50,6 +51,16 @@ class CompetitionsRepository extends QuietNotifier {
     for (final exam in competitions ?? const <StudentCompetition>[])
       if (whatNow(exam).canOpen) exam,
   ];
+
+  /// The first exam still to come, or null.
+  StudentCompetition? get nextExam {
+    StudentCompetition? next;
+    for (final exam in competitions ?? const <StudentCompetition>[]) {
+      if (whatNow(exam) != WhatNow.notYet || exam.closesAt.isBefore(phoneNow())) continue;
+      if (next == null || exam.opensAt.isBefore(next.opensAt)) next = exam;
+    }
+    return next;
+  }
 
   @override
   void dispose() {

@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import '../../../domain/models/app_error.dart';
 import '../../../domain/models/student_competition.dart';
 import '../../../domain/models/message.dart';
+import '../../../domain/models/month_report.dart';
 import '../../../domain/models/newest_version.dart';
 import '../../../domain/models/student.dart';
 import '../../../domain/models/student_tests.dart';
@@ -73,6 +74,9 @@ class ApiClient {
 
   /// GET /api/student/tests: Home and the Tests tab.
   Future<Result<StudentTests>> getTests() => _get('/tests', StudentTests.fromJson);
+
+  /// GET /api/student/month: how this month goes, for Progress (D-95).
+  Future<Result<MonthReport>> getMonth() => _get('/month', MonthReport.fromJson);
 
   /// GET /api/student/tests/:id: a handed-in test, question by question.
   Future<Result<TestReview>> getTestReview(int id) => _get('/tests/$id', TestReview.fromJson);

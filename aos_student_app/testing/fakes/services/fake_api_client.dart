@@ -54,6 +54,7 @@ enum Call {
   seen,
   competitions,
   tests,
+  month,
   review,
   start,
   answer,
@@ -120,6 +121,7 @@ class FakeApiClient extends ApiClient {
       ('POST', ['messages', _, 'seen']) => Call.seen,
       ('GET', ['competitions']) => Call.competitions,
       ('GET', ['tests']) => Call.tests,
+      ('GET', ['month']) => Call.month,
       ('GET', ['tests', _]) => Call.review,
       ('POST', ['tests' || 'competitions', _, 'start']) => Call.start,
       ('POST', ['tests' || 'competitions', _, 'answers']) ||
@@ -199,6 +201,10 @@ class FakeApiClient extends ApiClient {
           'levels': student.levels,
           'limited': student.loginPaused ? _limitedWords(student) : null,
         });
+      case Call.month:
+        return student.month == null
+            ? _jsonError(404, 'NOT_FOUND', 'No such page.')
+            : _json(200, {'month': student.month});
       case Call.login:
         throw StateError('Needs no student.');
       case Call.review || Call.start || Call.answer || Call.handIn:
@@ -361,7 +367,7 @@ class FakeApiClient extends ApiClient {
     if (!_insideTest(student) && examToday == null) return _paused();
     final open = switch (call) {
       Call.login || Call.me || Call.phone || Call.tests => true,
-      Call.version || Call.messages || Call.seen => false,
+      Call.version || Call.messages || Call.seen || Call.month => false,
       Call.competitions => examToday != null,
       Call.review ||
       Call.start ||

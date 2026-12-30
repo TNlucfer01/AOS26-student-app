@@ -48,6 +48,25 @@ Map<String, dynamic> fakeMissed(int id, String name) => {
   'levelName': 'Level 2',
 };
 
+/// A good month, with everything the card can say.
+Map<String, dynamic> fakeMonth({int taken = 4, int missed = 1, int? lastMonthPercent = 80}) => {
+  'name': 'December 2026',
+  'taken': taken,
+  'missed': missed,
+  'averagePercent': taken == 0 ? null : 88,
+  'lastMonthPercent': lastMonthPercent,
+  'strongest': {
+    'type': 'add_sub',
+    'typeWords': 'Add/sub',
+    'right': 92,
+    'total': 100,
+    'percent': 92,
+  },
+  'weakest': {'type': 'divide', 'typeWords': 'Divide', 'right': 61, 'total': 100, 'percent': 61},
+  'newLevelName': 'Level 2',
+  'bestYet': {'testName': 'Weekly 14', 'percent': 94},
+};
+
 /// A question the way the server keeps it: with the right answer, which never
 /// leaves the server.
 typedef FakeQuestion = ({String type, List<num> numbers, num answer});

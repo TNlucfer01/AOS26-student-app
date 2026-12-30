@@ -1,5 +1,5 @@
-// AOS26: Home (H-1, H-3 to H-7): the exam that is open, the test to take, the last
-// result, the Level and whether a new version of the app is ready.
+// AOS26: Home (H-1, H-3 to H-8): the exam that is open, the test to take, the next
+// exam, the last result, the Level and whether a new version of the app is ready.
 
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
@@ -48,6 +48,9 @@ class HomeViewModel extends TestsViewModel {
 
   /// The exams to sit now.
   List<StudentCompetition> get openExams => _competitions.openExams;
+
+  /// The first exam still to come, or null.
+  StudentCompetition? get nextExam => _competitions.nextExam;
 
   /// Not while a test runs or an exam is open: the time goes on during a
   /// download.

@@ -340,6 +340,10 @@ Future<void> _progress(_Scene s) async {
   await s.reopen();
   await s.openTab('Progress');
   await s.draw('P-1');
+  anu.month = fakeMonth();
+  await s.reopen();
+  await s.openTab('Progress');
+  await s.draw('P-5');
   await s.openTab('Marks');
   await s.draw('P-2');
   anu.levels = [fakeLevel(2, '2026-11-05'), fakeLevel(1, '2026-08-10'), fakeLevel(0, '2026-06-02')];

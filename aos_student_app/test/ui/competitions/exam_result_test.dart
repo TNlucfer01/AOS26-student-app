@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('State Open'), findsOneWidget);
     await tapVisible(tester, const Key('competition-4'));
-    expect(find.text('Submitted'), findsOneWidget);
+    expect(find.text('The results are out'), findsOneWidget);
   });
 
   testWidgets('an Absent student sees Absent, with no marks', (tester) async {

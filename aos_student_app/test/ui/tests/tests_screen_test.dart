@@ -38,6 +38,21 @@ void main() {
     expect(find.textContaining('Rank'), findsNothing);
   });
 
+  testWidgets("a test leaves the list when it ends by the server's clock", (tester) async {
+    // The phone is an hour behind: by its own clock the test ends in 61 minutes.
+    services.api.students.first.toTake = [
+      {...fakeToTake(1, 'Weekly 15', endsIn: const Duration(minutes: 61)), 'secondsToChange': 60},
+    ];
+    await openTests(tester);
+    expect(find.text('Weekly 15'), findsWidgets);
+    services.api.students.first
+      ..toTake = []
+      ..finished = [fakeMissed(1, 'Weekly 15')];
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pumpAndSettle();
+    expect(find.text('Missed'), findsOneWidget);
+  });
+
   testWidgets('a new student sees that there are no tests yet', (tester) async {
     await openTests(tester);
     expect(find.text('No tests yet'), findsOneWidget);

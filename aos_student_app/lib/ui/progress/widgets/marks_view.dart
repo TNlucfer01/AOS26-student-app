@@ -4,7 +4,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/test_progress.dart';
-import '../../../utils/percent.dart';
 import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
@@ -28,7 +27,7 @@ class MarksView extends StatelessWidget {
             spacing: AppSizes.space2,
             children: [
               _Fact('${taken.length}', taken.length == 1 ? 'test' : 'tests'),
-              if (averagePercent != null) _Fact(formatPercent(averagePercent), 'average'),
+              if (averagePercent != null) _Fact('$averagePercent%', 'average'),
               if (best != null)
                 _Fact(
                   formatScore(best.score!, best.outOf!),

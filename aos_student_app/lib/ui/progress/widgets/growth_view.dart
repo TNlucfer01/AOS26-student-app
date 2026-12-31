@@ -9,7 +9,6 @@ import '../../../domain/models/month_report.dart';
 import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/test_progress.dart';
 import '../../../utils/dates.dart';
-import '../../../utils/percent.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import 'line_graph.dart';
@@ -40,7 +39,7 @@ class GrowthView extends StatelessWidget {
               if (t.accuracyPercent case final percent?) (t, percent),
           ],
           colour: AppColors.textBrand,
-          words: formatPercent,
+          words: (percent) => '$percent%',
           axisWords: (percent) => '$percent%',
           // Doesn't start at 0, so small steps stay visible.
           axis: (low, _) => (min(low ~/ 20 * 20, 80), 100),
@@ -85,7 +84,7 @@ class GrowthView extends StatelessWidget {
   }
 }
 
-class _GraphCard<T extends num> extends StatelessWidget {
+class _GraphCard extends StatelessWidget {
   const _GraphCard({
     required this.title,
     required this.points,
@@ -100,15 +99,15 @@ class _GraphCard<T extends num> extends StatelessWidget {
   final String title;
 
   /// Oldest first.
-  final List<(FinishedTest, T)> points;
+  final List<(FinishedTest, int)> points;
   final Color colour;
-  final String Function(T value) words;
+  final String Function(int value) words;
 
   /// Shorter, for the grid lines.
   final String Function(int value) axisWords;
 
   /// The bottom and top of the graph for the lowest and highest value.
-  final (int, int) Function(T low, T high) axis;
+  final (int, int) Function(int low, int high) axis;
 
   /// Before the first value, when the last one is higher or lower.
   final String more;
@@ -120,7 +119,7 @@ class _GraphCard<T extends num> extends StatelessWidget {
     final (firstTest, first) = points.first;
     final (lastTest, last) = points.last;
     final values = [for (final (_, value) in points) value];
-    final (bottom, top) = axis(values.reduce(min<T>), values.reduce(max<T>));
+    final (bottom, top) = axis(values.reduce(min), values.reduce(max));
     final change = last > first
         ? ', $more ${words(first)}'
         : last < first

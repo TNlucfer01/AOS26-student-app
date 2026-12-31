@@ -9,22 +9,22 @@ import '../../../testing/models/fake_tests.dart';
 
 void main() {
   Map<String, dynamic> withScores(List<int> scores, {int outOf = 30}) => {
-      'student': {
-        'id': 1,
-        'name': 'Anu',
-        'rollNumber': 'AB1',
-        'level': 2,
-        'levelName': 'Level 2',
-        'academyName': 'Sri',
-        'academyPhone': '1',
-        'academyWhatsapp': '1',
-      },
-      'toTake': <Object>[],
-      'levels': <Object>[],
-      'finished': [
-        for (final score in scores) {...fakeFinished(score, 'T', score: score), 'outOf': outOf},
-      ],
-    };
+    'student': {
+      'id': 1,
+      'name': 'Anu',
+      'rollNumber': 'AB1',
+      'level': 2,
+      'levelName': 'Level 2',
+      'academyName': 'Sri',
+      'academyPhone': '1',
+      'academyWhatsapp': '1',
+    },
+    'toTake': <Object>[],
+    'levels': <Object>[],
+    'finished': [
+      for (final score in scores) {...fakeFinished(score, 'T', score: score), 'outOf': outOf},
+    ],
+  };
 
   test('30/30, 28/30 and 14/30 are 80% on average, not 79%', () {
     expect(TestProgress(StudentTests.fromJson(withScores([30, 28, 14]))).averagePercent, 80);

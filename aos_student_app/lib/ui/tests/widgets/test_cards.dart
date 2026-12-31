@@ -7,7 +7,6 @@ import '../../../domain/models/student_tests.dart';
 import '../../../domain/models/what_now.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
-import '../../../utils/percent.dart';
 import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
@@ -134,7 +133,7 @@ class FinishedTestRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     marks,
-                    Text(formatPercent(test.accuracyPercent!), style: AppText.secondary),
+                    Text('${test.accuracyPercent}%', style: AppText.secondary),
                   ],
                 )
               : marks,

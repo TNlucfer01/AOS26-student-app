@@ -26,22 +26,23 @@ class TestsView extends StatelessWidget {
     safe: 'Your marks are safe.',
     builder: (tests) => [
       if (viewModel.limited case final words?) LimitedNote(words),
-      for (final name in viewModel.lostAnswersIn) _lost(name),
+      // The test went on on another phone (SD-11).
+      for (final name in viewModel.lostAnswersIn)
+        _lost(
+          Icons.smartphone,
+          '$name was opened on another phone. Answers not sent from this phone are lost.',
+        ),
+      for (final late in viewModel.lateAnswersIn)
+        _lost(Icons.schedule, '${late.name}: ${late.words}'),
       ...builder(tests),
     ],
   );
 
-  /// The test went on on another phone (SD-11).
-  Widget _lost(String name) => Padding(
+  Widget _lost(IconData icon, String words) => Padding(
     padding: const EdgeInsets.only(bottom: AppSizes.space4),
     child: Semantics(
       liveRegion: true,
-      child: Callout(
-        icon: Icons.smartphone,
-        child: Text(
-          '$name was opened on another phone. Answers not sent from this phone are lost.',
-        ),
-      ),
+      child: Callout(icon: icon, child: Text(words)),
     ),
   );
 }

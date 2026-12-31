@@ -60,6 +60,9 @@ class AnswerOutbox {
   bool _stuck = false;
 
   final Set<SittingId> _refused = {};
+
+  /// How many answers the server refused because the Sitting was over.
+  final Map<SittingId, int> _late = {};
   final Map<SittingId, bool> _moved = {};
   final Map<SittingId, HandedIn> _handedIn = {};
 
@@ -77,6 +80,9 @@ class AnswerOutbox {
     if (_refused.contains(sitting)) return const HandedInElsewhere();
     return steps.isEmpty ? const AllSent() : AnswersWait(noInternet: _stuck);
   }
+
+  /// How many answers of [sitting] arrived too late to count.
+  int lateAnswers(SittingId sitting) => _late[sitting] ?? 0;
 
   /// It is on this phone again.
   void movedBack(SittingId sitting) => _moved.remove(sitting);
@@ -118,18 +124,24 @@ class AnswerOutbox {
   }
 
   /// Sends the steps of the student who is logged in. Ends when all are sent
-  /// or one can't be; then it tries again by itself.
+  /// or the rest can't be now; then it tries again by itself.
   Future<void> send() => _sending ??= _send();
 
   Future<void> _send() async {
     final token = _session.token;
+    // Refused for now, or for a reason this app doesn't know: kept for the next
+    // try, and the student's other Sittings go on.
+    final held = <SittingId>{};
     try {
       await _ready;
       final phoneKey = await _phoneKey.key;
       while (!_closed && _session.token == token) {
         final student = _studentId();
-        final step = _steps.where((s) => s.sitting.studentId == student).firstOrNull;
+        final step = _steps
+            .where((s) => s.sitting.studentId == student && !held.contains(s.sitting))
+            .firstOrNull;
         if (step == null) {
+          if (held.isNotEmpty) _tryLater();
           _setStuck(false);
           return;
         }
@@ -143,17 +155,22 @@ class AnswerOutbox {
         if (_closed || _session.token != token) return;
         // Dropped meanwhile, because it moved: this reply is old news.
         if (!_steps.contains(step)) continue;
+        final done = {step, ...answers};
         switch (result) {
           case Ok(:final value):
             if (value is HandedIn) _handedIn[step.sitting] = value;
-            // The others it refused can't be sent again either.
-            if (value is List<AppError?> && value.any((error) => error is TestOver)) {
-              _refused.add(step.sitting);
+            if (value is List<AppError?>) {
+              for (final (i, error) in value.indexed) {
+                if (error is TestOver) _tooLate(step.sitting, 1);
+                if (error != null && !_forGood(error)) {
+                  done.remove(answers[i]);
+                  held.add(step.sitting);
+                }
+              }
             }
           case Failure(:final error):
             if (_mayWorkLater(error)) {
-              _tryAgain?.cancel();
-              _tryAgain = Timer(_tryAgainAfter, send);
+              _tryLater();
               _setStuck(true);
               return;
             }
@@ -162,10 +179,13 @@ class AnswerOutbox {
             } else if (step.isHandIn) {
               _handInRefused[step.sitting] = error;
             } else if (error is TestOver) {
-              _refused.add(step.sitting);
+              _tooLate(step.sitting, answers.length);
+            } else if (!_forGood(error)) {
+              held.add(step.sitting);
+              continue;
             }
         }
-        _steps.removeWhere((s) => s == step || answers.contains(s));
+        _steps.removeWhere(done.contains);
         await _write();
         _onChanged();
         if (step.isHandIn && result is Ok) _onHandedIn();
@@ -178,7 +198,24 @@ class AnswerOutbox {
     }
   }
 
-  /// False when the server really said no: sending it again can't help.
+  void _tooLate(SittingId sitting, int answers) {
+    _refused.add(sitting);
+    _late[sitting] = lateAnswers(sitting) + answers;
+  }
+
+  void _tryLater() {
+    _tryAgain?.cancel();
+    _tryAgain = Timer(_tryAgainAfter, send);
+  }
+
+  /// The server says no to this answer, and will every time.
+  static bool _forGood(AppError error) => switch (error) {
+    WrongField() || TestMoved() || TestOver() => true,
+    Refused(:final forGood) => forGood,
+    _ => false,
+  };
+
+  /// Nothing can be sent now: no internet, or the server or the login fails.
   static bool _mayWorkLater(AppError error) => switch (error) {
     NoInternet() || ServerTrouble() || LoginEnded() || Unexpected() => true,
     ShutForNow() ||

@@ -77,7 +77,11 @@ class Unexpected extends AppError {
   const Unexpected() : super(defaultErrorMessage);
 }
 
-/// The server said no for another reason: asking again can't help.
+/// The server said no for another reason.
 class Refused extends AppError {
-  const Refused(super.message);
+  const Refused(super.message, {this.forGood = false});
+
+  /// The app knows this reason, and asking again can't help. Otherwise a newer
+  /// server may say it, so nothing is thrown away because of it.
+  final bool forGood;
 }

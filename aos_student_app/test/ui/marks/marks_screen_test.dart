@@ -62,7 +62,7 @@ void main() {
     await openQuestions(tester);
     expect(
       find.text(
-        'Right answers show here when everyone has finished, soon after 8:00 PM on 30 Nov.',
+        'Right answers show here when everyone has finished, soon after 8:00 pm on 30 Nov.',
       ),
       findsOneWidget,
     );

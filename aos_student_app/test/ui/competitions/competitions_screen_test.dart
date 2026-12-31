@@ -38,8 +38,8 @@ void main() {
       fakeCompetition(5, 'Diwali Mental Maths', state: 'absent', daysAhead: -40),
     ];
     await openCompetitions(tester);
-    expect(find.text('Exam time: 10:00 to 11:00 AM'), findsOneWidget);
-    expect(find.text('Exam time: 11:00 AM to 12:00 PM'), findsOneWidget);
+    expect(find.text('Exam time: 10:00 to 11:00 am'), findsOneWidget);
+    expect(find.text('Exam time: 11:00 am to 12:00 pm'), findsOneWidget);
     expect(find.text('In 28 days'), findsOneWidget);
     expect(find.text('Tomorrow'), findsOneWidget);
     // The soonest first.
@@ -60,16 +60,16 @@ void main() {
     await openCompetitions(tester);
     await tapVisible(tester, const Key('competition-1'));
     expect(find.text('Tue 20 January 2099'), findsOneWidget);
-    expect(find.text('10:00 to 11:00 AM'), findsOneWidget);
+    expect(find.text('10:00 to 11:00 am'), findsOneWidget);
     expect(find.text('100 sums · 30 minutes'), findsOneWidget);
     expect(find.text('For Level 2'), findsOneWidget);
     expect(
-      find.text('Start by 10:30 AM to get the full 30 minutes. The exam stops at 11:00 AM.'),
+      find.text('Start by 10:30 am to get the full 30 minutes. The exam stops at 11:00 am.'),
       findsOneWidget,
     );
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
-    expect(find.text('Opens 20 Jan, 10:00 AM'), findsOneWidget);
+    expect(find.text('Opens 20 Jan, 10:00 am'), findsOneWidget);
   });
 
   testWidgets('when the Slot opens, the page and Home change by themselves', (tester) async {
@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Your exam is open until 11:00 AM. Start by 10:30 AM to get the full 30 minutes.'),
+      find.text('Your exam is open until 11:00 am. Start by 10:30 am to get the full 30 minutes.'),
       findsOneWidget,
     );
     expect(find.text('No tests right now'), findsNothing);
@@ -120,10 +120,21 @@ void main() {
     ];
     await pullDown(tester, find.text('How it works'));
     expect(find.textContaining('Start by'), findsNothing);
-    expect(find.text('Your exam is open until 11:00 AM. Then it stops.'), findsOneWidget);
+    expect(find.text('Your exam is open until 11:00 am. Then it stops.'), findsOneWidget);
     await pressBack(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('go-to-exam')), findsNWidgets(2));
+  });
+
+  testWidgets('results the app cannot read: they are out, not still to come', (tester) async {
+    anu.competitions = [
+      {...fakeCompetition(1, 'Diwali Mental Maths', state: 'results_out'), 'result': <String>[]},
+    ];
+    await openCompetitions(tester);
+    expect(find.text('Submitted'), findsNothing);
+    await tapVisible(tester, const Key('competition-1'));
+    expect(find.text('The results are out'), findsOneWidget);
+    expect(find.textContaining('when the results are out'), findsNothing);
   });
 
   testWidgets('a missed Slot says Absent', (tester) async {
@@ -133,7 +144,7 @@ void main() {
     await openCompetitions(tester);
     await tapVisible(tester, const Key('competition-1'));
     expect(find.text('You missed this exam'), findsOneWidget);
-    expect(find.textContaining('Your exam was on 2 Nov, 4:00 to 5:00 PM.'), findsOneWidget);
+    expect(find.textContaining('Your exam was on 2 Nov, 4:00 to 5:00 pm.'), findsOneWidget);
   });
 
   testWidgets('a message about an exam opens it, unless the entry is gone', (tester) async {

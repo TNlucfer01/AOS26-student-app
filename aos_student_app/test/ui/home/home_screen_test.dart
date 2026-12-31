@@ -55,7 +55,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text('Winter Cup in 3 days'), findsOneWidget);
-    expect(find.textContaining('10:00 to 11:00 AM'), findsOneWidget);
+    expect(find.textContaining('10:00 to 11:00 am'), findsOneWidget);
     expect(find.textContaining('State Open'), findsNothing);
     await tapVisible(tester, const Key('next-exam'));
     expect(find.text('Next exam'), findsNothing); // its own page now

@@ -94,9 +94,17 @@ class CompetitionScreen extends StatelessWidget {
           body: updateTheApp,
         ),
       ),
+      // Out, but not in words this app can read.
+      WhatNow.resultsOut => _news(
+        competition.name,
+        const EmptyState(
+          icon: Icons.emoji_events_outlined,
+          title: 'The results are out',
+          body: updateTheApp,
+        ),
+      ),
       // An exam is never "when online": it opens while its Slot is open.
       WhatNow.handedIn ||
-      WhatNow.resultsOut ||
       WhatNow.startWhenOnline ||
       WhatNow.goOnWhenOnline => _news(
         competition.name,

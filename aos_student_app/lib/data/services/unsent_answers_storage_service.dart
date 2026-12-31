@@ -25,13 +25,21 @@ class UnsentAnswersStorageService {
 
   Future<List<UnsentAnswer>> read(SittingKind kind) async {
     try {
-      return [
-        for (final a in jsonDecode(await _store.read(nameOf(kind)) ?? '[]') as List)
-          UnsentAnswer.fromJson(a as Map<String, dynamic>),
-      ];
+      final kept = jsonDecode(await _store.read(nameOf(kind)) ?? '[]') as List;
+      return [for (final answer in kept) ?_readOne(answer)];
     } on Object catch (error) {
       debugPrint('Unsent answers could not be read: $error');
       return [];
+    }
+  }
+
+  /// Null for one it can't read, so the others are still sent.
+  static UnsentAnswer? _readOne(Object? answer) {
+    try {
+      return UnsentAnswer.fromJson(answer as Map<String, dynamic>);
+    } on Object catch (error) {
+      debugPrint('One unsent answer could not be read: $error');
+      return null;
     }
   }
 

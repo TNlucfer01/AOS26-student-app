@@ -4,7 +4,11 @@
 import '../../../domain/models/app_error.dart';
 
 AppError readError(Map<String, dynamic> error) {
-  final message = error['message'] as String? ?? defaultErrorMessage;
+  // Not our words when it isn't text, such as a proxy's list of them.
+  final message = switch (error['message']) {
+    final String words => words,
+    _ => defaultErrorMessage,
+  };
   return switch (error['code']) {
     ApiErrorCodes.sessionExpired ||
     ApiErrorCodes.notLoggedIn ||

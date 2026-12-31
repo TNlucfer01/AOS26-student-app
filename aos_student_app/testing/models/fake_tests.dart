@@ -1,6 +1,7 @@
 // AOS26: pretend tests, as the server sends them.
 
 import 'package:aos_student_app/utils/dates.dart';
+import 'package:aos_student_app/utils/percent.dart';
 
 Map<String, dynamic> fakeToTake(
   int id,
@@ -24,6 +25,7 @@ Map<String, dynamic> fakeFinished(
   int id,
   String name, {
   int score = 46,
+  int outOf = 50,
   String day = '2026-12-18',
   int seconds = 492,
   int level = 2,
@@ -33,7 +35,8 @@ Map<String, dynamic> fakeFinished(
   'missed': false,
   'endedAt': '${day}T10:00:00.000Z',
   'score': score,
-  'outOf': 50,
+  'outOf': outOf,
+  'accuracyPercent': floorPercent(score / outOf * 100),
   'timeTakenSeconds': seconds,
   'levelName': 'Level $level',
 };
@@ -45,6 +48,7 @@ Map<String, dynamic> fakeMissed(int id, String name) => {
   'endedAt': '2026-11-30T10:00:00.000Z',
   'score': null,
   'outOf': 50,
+  'accuracyPercent': null,
   'timeTakenSeconds': null,
   'levelName': 'Level 2',
 };
@@ -145,6 +149,7 @@ class FakePaper {
       'endedAt': marks['takenAt'],
       'score': marks['score'],
       'outOf': marks['outOf'],
+      'accuracyPercent': floorPercent((marks['score'] as int) / (marks['outOf'] as int) * 100),
       'timeTakenSeconds': marks['timeTakenSeconds'],
       'levelName': 'Level $level',
     };

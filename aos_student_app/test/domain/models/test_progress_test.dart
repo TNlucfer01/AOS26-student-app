@@ -22,7 +22,7 @@ void main() {
     'toTake': <Object>[],
     'levels': <Object>[],
     'finished': [
-      for (final score in scores) {...fakeFinished(score, 'T', score: score), 'outOf': outOf},
+      for (final score in scores) fakeFinished(score, 'T', score: score, outOf: outOf),
     ],
   };
 

@@ -62,6 +62,7 @@ class TestToTake {
     required this.endsAt,
     required this.secondsLeft,
     required this.nextQuestion,
+    this.secondsToChange,
   });
 
   final int id;
@@ -78,6 +79,10 @@ class TestToTake {
   /// The number Continue opens, or null when only handing in is left.
   final int? nextQuestion;
 
+  /// By the server's clock when this was loaded: how long until it leaves the
+  /// list. Null when it doesn't end, or from an older server.
+  final int? secondsToChange;
+
   bool get running => secondsLeft != null;
 
   factory TestToTake.fromJson(Map<String, dynamic> json) => TestToTake(
@@ -88,6 +93,7 @@ class TestToTake {
     endsAt: _date(json['endsAt']),
     secondsLeft: (json['secondsLeft'] as num?)?.toInt(),
     nextQuestion: (json['nextQuestion'] as num?)?.toInt(),
+    secondsToChange: (json['secondsToChange'] as num?)?.toInt(),
   );
 }
 

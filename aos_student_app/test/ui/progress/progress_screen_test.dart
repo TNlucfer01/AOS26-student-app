@@ -117,7 +117,7 @@ void main() {
     await tester.tap(find.text('Marks'));
     await tester.pumpAndSettle();
     expect(find.text('7'), findsOneWidget);
-    expect(find.text('86%'), findsOneWidget); // (92+88+82+84+80+78+100) / 7 = 86.3
+    expect(find.text('86.2%'), findsOneWidget); // (92+88+82+84+80+78+100) / 7 = 86.28
     expect(find.text('best'), findsOneWidget);
     expect(find.text('50/50'), findsNWidgets(2)); // the best, and in its row
     expect(find.text('18 Dec · Level 2 · 8 min 12 sec'), findsOneWidget);

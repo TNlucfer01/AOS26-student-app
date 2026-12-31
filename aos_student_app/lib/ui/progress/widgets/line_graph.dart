@@ -18,7 +18,7 @@ class LineGraph extends StatelessWidget {
   });
 
   /// Oldest first, each from [bottom] to [top].
-  final List<int> values;
+  final List<num> values;
   final int bottom;
   final int top;
 

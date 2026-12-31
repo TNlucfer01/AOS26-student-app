@@ -2,8 +2,6 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/themes/app_theme.dart';
-import '../../core/ui/callout.dart';
 import '../../marks/widgets/marks_page.dart';
 import '../view_models/sitting.dart';
 import '../view_models/take_test_viewmodel.dart';
@@ -84,13 +82,6 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
       testId: viewModel.id.paperId,
       marks: viewModel.sitting.handedIn!.marks!,
       headline: 'You finished, ${viewModel.studentName}!',
-      note: switch (viewModel.tooLate) {
-        final words? => Padding(
-          padding: const EdgeInsets.only(bottom: AppSizes.space4),
-          child: Callout(icon: Icons.schedule, child: Text(words)),
-        ),
-        null => null,
-      },
     ),
   };
 }

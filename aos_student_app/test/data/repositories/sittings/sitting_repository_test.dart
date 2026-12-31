@@ -102,7 +102,7 @@ void main() {
       expect(sittings.statusOf(id), isA<AllSent>());
     });
 
-    test('a refusal the app does not know never deletes them, and holds up no other test', () async {
+    test('an unknown refusal never deletes them, and holds up no other test', () async {
       final other = api.students.first.papers[10] = FakePaper('Weekly 16', const [add]);
       await sittings.start(id, takeOver: true);
       await sittings.start(sittings.idOf(10), takeOver: true);

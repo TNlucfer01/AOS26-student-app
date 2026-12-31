@@ -38,14 +38,6 @@ class TestsViewModel extends LoadedViewModel<StudentTests> {
       if (_lostAnswers(t.id)) t.name,
   ];
 
-  /// Finished tests with answers from this phone that arrived too late, such as
-  /// when it was opened again later.
-  List<({String name, String words})> get lateAnswersIn => [
-    for (final t in value?.finished ?? const <FinishedTest>[])
-      if (_repository.sittings.lateAnswers(_repository.sittings.idOf(t.id)) case final n when n > 0)
-        (name: t.name, words: SittingRules.test.tooLate(n)),
-  ];
-
   bool _lostAnswers(int testId) => switch (_status(testId)) {
     OnOtherPhone(:final lostAnswers) => lostAnswers,
     _ => false,

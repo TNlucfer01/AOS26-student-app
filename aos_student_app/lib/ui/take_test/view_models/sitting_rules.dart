@@ -66,11 +66,6 @@ class SittingRules {
   final String timeUpHandedIn;
   final String timeUpNotSent;
 
-  /// Some answers arrived after it was over: how many, and what that means.
-  String tooLate(int answers) => answers == 1
-      ? '1 answer arrived after the $noun was submitted, so it gets no marks.'
-      : '$answers answers arrived after the $noun was submitted, so they get no marks.';
-
   /// On Time's up, while the hand-in is still on this phone.
   String timeUpWaits({required bool noInternet}) =>
       lateAnswersCount ? waiting(noInternet: noInternet) : timeUpHandedIn;

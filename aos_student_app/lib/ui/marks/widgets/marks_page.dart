@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/test_marks.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/percent.dart';
 import '../../../utils/score.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
@@ -76,10 +77,9 @@ class MarksPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.space2),
               Text(
-                // floor: 99.6 must not read as all right.
-                '${accuracyPercent.floor()}% right · took ${formatDuration(timeTakenSeconds)}',
+                '${formatPercent(accuracyPercent)} right · took ${formatDuration(timeTakenSeconds)}',
                 semanticsLabel:
-                    '${accuracyPercent.floor()}% right, took ${sayMinutesSeconds(timeTakenSeconds)}',
+                    '${formatPercent(accuracyPercent)} right, took ${sayMinutesSeconds(timeTakenSeconds)}',
                 style: AppText.heading,
                 textAlign: TextAlign.center,
               ),

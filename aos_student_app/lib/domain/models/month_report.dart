@@ -2,7 +2,7 @@
 // (server D-95). Assessments only (SD-18), and never a rank (SD-9).
 
 /// One type of sum and how much of it was right.
-typedef TypeMarks = ({String words, int percent});
+typedef TypeMarks = ({String words, double percent});
 
 class MonthReport {
   const MonthReport({
@@ -23,8 +23,8 @@ class MonthReport {
   final int missed;
 
   /// Null without a test this month, and [lastMonthPercent] without one then.
-  final int? averagePercent;
-  final int? lastMonthPercent;
+  final double? averagePercent;
+  final double? lastMonthPercent;
 
   /// Both null when there is only one type, or all are the same.
   final TypeMarks? strongest;
@@ -34,26 +34,27 @@ class MonthReport {
   final String? newLevelName;
 
   /// A test of this month that beat every one before it, or null.
-  final ({String testName, int percent})? bestYet;
+  final ({String testName, double percent})? bestYet;
 
   bool get hasTests => taken > 0 || missed > 0;
 
   factory MonthReport.fromJson(Map<String, dynamic> json) {
     final month = json['month'] as Map<String, dynamic>;
-    int? number(String key) => (month[key] as num?)?.toInt();
+    int number(String key) => (month[key] as num).toInt();
+    double? percent(String key) => (month[key] as num?)?.toDouble();
     return MonthReport(
       name: month['name'] as String,
-      taken: number('taken')!,
-      missed: number('missed')!,
-      averagePercent: number('averagePercent'),
-      lastMonthPercent: number('lastMonthPercent'),
+      taken: number('taken'),
+      missed: number('missed'),
+      averagePercent: percent('averagePercent'),
+      lastMonthPercent: percent('lastMonthPercent'),
       strongest: _type(month['strongest']),
       weakest: _type(month['weakest']),
       newLevelName: month['newLevelName'] as String?,
       bestYet: switch (month['bestYet']) {
         {'testName': final String testName, 'percent': final num percent} => (
           testName: testName,
-          percent: percent.toInt(),
+          percent: percent.toDouble(),
         ),
         _ => null,
       },
@@ -63,7 +64,7 @@ class MonthReport {
   static TypeMarks? _type(Object? json) => switch (json) {
     {'typeWords': final String words, 'percent': final num percent} => (
       words: words,
-      percent: percent.toInt(),
+      percent: percent.toDouble(),
     ),
     _ => null,
   };

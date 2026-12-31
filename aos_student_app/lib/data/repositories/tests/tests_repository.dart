@@ -66,11 +66,11 @@ class TestsRepository extends QuietNotifier {
   static int? _secondsToChange(StudentTests tests) {
     final changes = [
       for (final test in tests.toTake)
-        if (test.secondsToChange case final seconds?)
+        if (test.secondsLeft case final seconds?)
+          seconds
+        else if (test.secondsToChange case final seconds?)
           // It ended, but the server hasn't moved it yet: ask now and then.
           seconds > 0 ? seconds : 30
-        else if (test.secondsLeft case final seconds?)
-          seconds
         // An older server doesn't say, so the phone's clock has to do.
         else if (test.endsAt?.difference(phoneNow()).inSeconds case final seconds?)
           // Passed by the phone's clock, but not by the server's: ask now and then.

@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Please take it before 18 Dec, 8:00 pm.'), findsOneWidget);
 
     await tapVisible(tester, const Key('message-1'));
-    expect(find.text('18 Dec, 5:30 PM'), findsOneWidget);
+    expect(find.text('18 Dec, 5:30 pm'), findsOneWidget);
     expect(find.textContaining('Hello,\n\nPlease take it before'), findsOneWidget);
     await tapVisible(tester, const Key('message-open'));
     expect(find.byKey(const Key('start-test')), findsOneWidget);

@@ -35,6 +35,23 @@ void main() {
     expect(await storage.read(SittingKind.exam), isEmpty);
   });
 
+  test('one it cannot read does not take the others with it', () async {
+    final store = FakeTextStore();
+    final storage = UnsentAnswersStorageService(store);
+    const good = UnsentAnswer(
+      sitting: (studentId: 1, paperId: 9),
+      questionId: 4,
+      answer: 12.5,
+      timeTakenMs: 800,
+      secondsLeft: 90,
+    );
+    await storage.write(SittingKind.test, [good]);
+    final name = UnsentAnswersStorageService.nameOf(SittingKind.test);
+    store.texts[name] = store.texts[name]!.replaceFirst('[', '[{"odd": 1}, ');
+    final read = await storage.read(SittingKind.test);
+    expect([for (final a in read) a.toJson()], [good.toJson()]);
+  });
+
   test('text it cannot read is no answers, not a crash', () async {
     final storage = UnsentAnswersStorageService(
       FakeTextStore()..texts[UnsentAnswersStorageService.nameOf(SittingKind.test)] = 'not json',

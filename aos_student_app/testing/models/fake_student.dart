@@ -2,7 +2,7 @@
 
 import 'fake_tests.dart';
 
-/// One Level of the Level history, from 11:30 AM on [day] in India.
+/// One Level of the Level history, from 11:30 am on [day] in India.
 Map<String, dynamic> fakeLevel(int level, String day) => {
   'level': level,
   'levelName': level == 0 ? 'Pre-level' : 'Level $level',

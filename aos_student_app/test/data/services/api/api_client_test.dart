@@ -25,6 +25,14 @@ void main() {
     }
   });
 
+  test('an error whose message is not text is a failure, not a crash', () async {
+    final answer = jsonEncode({
+      'error': {'code': 'BAD_REQUEST', 'message': 5},
+    });
+    final error = failureOf(await clientFor((_) async => http.Response(answer, 400)).getMe());
+    expect('$error', contains(defaultErrorMessage));
+  });
+
   test('a broken secure connection counts as offline', () async {
     final api = clientFor((_) async => throw const HandshakeException());
     expect(failureOf(await api.getMe()), isA<NoInternet>());

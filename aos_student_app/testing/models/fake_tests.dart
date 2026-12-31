@@ -17,6 +17,7 @@ Map<String, dynamic> fakeToTake(
   'deadline': null,
   'secondsLeft': null,
   'nextQuestion': null,
+  'secondsToChange': endsIn.isNegative ? 0 : endsIn.inSeconds,
 };
 
 Map<String, dynamic> fakeFinished(

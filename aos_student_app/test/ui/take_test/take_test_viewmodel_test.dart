@@ -59,6 +59,27 @@ void main() {
     expect(viewModel.sitting.answeredCount, 1);
   });
 
+  test('a clock set ahead: the server says there is time left, so the test goes on', () async {
+    api.offline = false;
+    paper.secondsLeft = 290;
+    now = now.add(const Duration(minutes: 15));
+    await answer();
+    await pumpEventQueue();
+    expect(viewModel.step, TakeTestStep.question);
+    expect(viewModel.secondsLeft, greaterThan(280));
+    expect(paper.answers, {1: 72});
+    expect(paper.handedIn, isFalse);
+  });
+
+  test('woken up after the time: the server agrees, and it is handed in', () async {
+    api.offline = false;
+    paper.runOut();
+    now = now.add(const Duration(minutes: 6));
+    await answer();
+    expect(viewModel.step, TakeTestStep.timeUp);
+    expect(paper.arrived, isEmpty);
+  });
+
   test('a clock set back gives no extra time', () async {
     now = now.subtract(const Duration(hours: 1));
     await answer();

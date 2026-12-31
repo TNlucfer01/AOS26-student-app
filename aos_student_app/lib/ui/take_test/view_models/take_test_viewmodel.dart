@@ -163,12 +163,7 @@ class TakeTestViewModel extends ViewModel {
     switch (result) {
       case Ok(:final value):
         // The test's time also ran while the answer was on its way.
-        _countdown?.stop();
-        _countdown = Countdown(
-          max(0, value.secondsLeft - waited.elapsed.inSeconds),
-          onTick: notifyListeners,
-          onEnd: _timeUp,
-        );
+        _countFrom(value.secondsLeft - waited.elapsed.inSeconds);
         _change(() => _sitting.open(value));
         return const Result.ok(null);
       case Failure(:final error):
@@ -195,6 +190,35 @@ class TakeTestViewModel extends ViewModel {
     _change(_sitting.leaveSkipped);
   }
 
+  void _countFrom(int secondsLeft) {
+    _countdown?.stop();
+    _countdown = Countdown(max(0, secondsLeft), onTick: notifyListeners, onEnd: _atZero);
+  }
+
+  void _atZero() {
+    if (!running || _countdown!.counted) return _timeUp();
+    _asking = _askServer().whenComplete(() => _asking = null);
+  }
+
+  /// While the server is asked whether the time is really up.
+  Future<void>? _asking;
+
+  /// Only the phone's clock says the time is up. It may have been set right
+  /// just now, and handing in is for good, so the server decides. When it can't
+  /// be reached, the phone's clock counts.
+  Future<void> _askServer() async {
+    final sitting = _sitting;
+    final waited = Stopwatch()..start();
+    final result = await _repository.start(id, takeOver: false);
+    // It was handed in or moved meanwhile.
+    if (closed || !identical(sitting, _sitting) || !running) return;
+    if (result case Ok(:final value)) {
+      final left = value.secondsLeft - waited.elapsed.inSeconds;
+      if (left > 0) return _change(() => _countFrom(left));
+    }
+    _change(_timeUp);
+  }
+
   void _timeUp() {
     final handInNow = _sitting.timeRanOut();
     // The answer on its way goes first; _save() then hands in.
@@ -207,6 +231,8 @@ class TakeTestViewModel extends ViewModel {
     final answer = sitting.typed.value;
     // The phone may have just woken up, after the time ran out.
     _countdown?.check();
+    await _asking;
+    if (closed || !identical(sitting, _sitting)) return const Result.ok(null);
     if (step == TakeTestStep.timeUp) {
       unawaited(handIn.execute());
       return const Result.ok(null);

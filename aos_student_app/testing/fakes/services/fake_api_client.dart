@@ -70,6 +70,9 @@ enum Fault {
 
   /// The server does it, but its answer never reaches the phone.
   lost,
+
+  /// A refusal with a code this app doesn't know, such as a newer server's.
+  newCode,
 }
 
 class Trouble {
@@ -137,6 +140,9 @@ class FakeApiClient extends ApiClient {
     final trouble = on(call)..times += 1;
     await trouble.held?.future;
     if (offline || trouble.fault == Fault.offline) throw const SocketException('No internet');
+    if (trouble.fault == Fault.newCode) {
+      return _jsonError(409, 'SOMETHING_NEW', 'Not now.');
+    }
     if (trouble.fault == Fault.broken) {
       return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
     }

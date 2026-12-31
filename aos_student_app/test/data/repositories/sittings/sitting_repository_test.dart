@@ -102,6 +102,29 @@ void main() {
       expect(sittings.statusOf(id), isA<AllSent>());
     });
 
+    test('a refusal the app does not know never deletes them, and holds up no other test', () async {
+      final other = api.students.first.papers[10] = FakePaper('Weekly 16', const [add]);
+      await sittings.start(id, takeOver: true);
+      await sittings.start(sittings.idOf(10), takeOver: true);
+      api.on(Call.answer).fault = Fault.newCode;
+      await answer(1);
+      await answer(2);
+      expect(sittings.statusOf(id), isA<AnswersWait>());
+
+      api.on(Call.answer).fault = null;
+      await sittings.saveAnswer(
+        sittings.idOf(10),
+        questionId: 1,
+        answer: 72,
+        timeTakenMs: 1000,
+        secondsLeft: 60,
+      );
+      await sittings.sendUnsent();
+      expect(paper.answers, {1: 72, 2: 72});
+      expect(other.answers, {1: 72});
+      expect(sittings.statusOf(id), isA<AllSent>());
+    });
+
     test('the reply is lost: they are sent again, and nothing changes', () async {
       await sittings.start(id, takeOver: true);
       api.offline = true;

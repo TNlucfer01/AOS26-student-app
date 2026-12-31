@@ -41,6 +41,10 @@ class Countdown {
     _onTick();
   }
 
+  /// It counted every second itself. When false at 0, the phone slept or its
+  /// clock was moved, and only the server knows which.
+  bool get counted => _timer.tick >= _from;
+
   void stop() {
     _stoppedAt ??= secondsLeft;
     _timer.cancel();

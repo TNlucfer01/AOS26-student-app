@@ -28,7 +28,7 @@ AppError readError(Map<String, dynamic> error) {
     null || ApiErrorCodes.serverError => ServerTrouble(message),
     _ => switch (error['field']) {
       final String field => WrongField(field, message),
-      _ => Refused(message),
+      _ => Refused(message, forGood: ApiErrorCodes.forGood.contains(error['code'])),
     },
   };
 }
@@ -48,4 +48,13 @@ abstract final class ApiErrorCodes {
   static const examSubmitted = 'SUBMITTED';
   static const timeUp = 'TIME_UP';
   static const testMoved = 'TEST_MOVED';
+
+  /// Sending the same again gets the same answer.
+  static const forGood = {
+    'NOT_FOUND',
+    'NOT_STARTED',
+    'ALREADY_ANSWERED',
+    'FORBIDDEN',
+    'TEST_ENDED',
+  };
 }

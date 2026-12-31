@@ -334,6 +334,24 @@ void main() {
     expect(find.text('0/2'), findsOneWidget);
   });
 
+  testWidgets('back online after 11 minutes: it says the answers came too late', (tester) async {
+    final paper = givePaper([_add, _multiply])..secondsLeft = 5;
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    services.api.offline = false;
+    paper.runOut(minutesLate: 11);
+    await tester.tap(find.byKey(const Key('see-marks')));
+    await tester.pumpAndSettle();
+    expect(find.text('0/2'), findsOneWidget);
+    expect(
+      find.text('1 answer arrived after the test was submitted, so it gets no marks.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the server handed it in first: Time is up, not an error', (tester) async {
     final paper = givePaper([_add, _multiply]);
     await start(tester);

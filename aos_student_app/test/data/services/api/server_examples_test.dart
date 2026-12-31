@@ -8,7 +8,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aos_student_app/data/services/api/api_errors.dart';
+import 'package:aos_student_app/data/services/api/model/login_response.dart';
 import 'package:aos_student_app/domain/models/app_error.dart';
+import 'package:aos_student_app/domain/models/message.dart';
+import 'package:aos_student_app/domain/models/month_report.dart';
+import 'package:aos_student_app/domain/models/newest_version.dart';
 import 'package:aos_student_app/domain/models/running_test.dart';
 import 'package:aos_student_app/domain/models/student_competition.dart';
 import 'package:aos_student_app/domain/models/student_tests.dart';
@@ -18,6 +22,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/models/fake_competitions.dart';
+import '../../../../testing/models/fake_messages.dart';
 import '../../../../testing/models/fake_student.dart';
 import '../../../../testing/models/fake_tests.dart';
 
@@ -45,9 +50,20 @@ void main() {
         if (json['error'] case final _Json error) {
           expect(readError(error), switch (error['code']) {
             'TEST_MOVED' => isA<TestMoved>(),
+            'WRONG_LOGIN' => isA<WrongLogin>(),
             'ALREADY_HANDED_IN' || 'SUBMITTED' => isA<TestOver>(),
             _ => isA<Refused>(),
           });
+        } else if (json['token'] != null) {
+          expect(LoginResponse.fromJson(json).student.name, 'Anu Kumar');
+        } else if (json['month'] != null) {
+          expect(MonthReport.fromJson(json).taken, 1);
+        } else if (json['newest'] != null) {
+          expect(NewestVersion.fromJson(json)!.version, '1.2.0');
+        } else if (json['messages'] case final List<Object?> list) {
+          final message = Message.fromJson(list.single! as _Json);
+          expect(message.kind, MessageKind.test);
+          expect(message.testId, isNotNull);
         } else if (json['toTake'] != null) {
           expect(StudentTests.fromJson(json).student.name, 'Anu Kumar');
         } else if (json['competitions'] case final List<Object?> list) {
@@ -144,6 +160,27 @@ void main() {
     await call('tests: finished', 'GET', 'tests');
     paper.answersOpen = true;
     await call('test: review after it ended', 'GET', 'tests/1');
+    anu
+      ..month = {
+        ...fakeMonth(taken: 1, lastMonthPercent: null),
+        for (final key in ['strongest', 'weakest', 'newLevelName', 'bestYet']) key: null,
+      }
+      ..messages = [fakeMessage(1, 'New test', testId: 1)];
+    api.newestVersion = '1.2.0';
+    await call('month', 'GET', 'month');
+    await call('login: wrong password', 'POST', 'auth/login', {
+      'rollNumber': anu.rollNumber,
+      'password': 'not-this-one',
+    });
+    await call('login', 'POST', 'auth/login', {
+      'rollNumber': anu.rollNumber,
+      'password': anu.password,
+    });
+    await call('me', 'GET', 'auth/me');
+    await call('phone: register', 'PUT', 'phone', {'token': 'a phone'});
+    await call('app version', 'GET', 'app-version');
+    await call('messages', 'GET', 'messages');
+    await call('messages: seen', 'POST', 'messages/1/seen');
 
     expect(real.keys, examples.keys);
     for (final MapEntry(key: name, value: answer) in real.entries) {

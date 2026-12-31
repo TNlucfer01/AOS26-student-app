@@ -21,9 +21,7 @@ void main() {
     },
     'toTake': <Object>[],
     'levels': <Object>[],
-    'finished': [
-      for (final score in scores) fakeFinished(score, 'T', score: score, outOf: outOf),
-    ],
+    'finished': [for (final score in scores) fakeFinished(score, 'T', score: score, outOf: outOf)],
   };
 
   test('30/30, 28/30 and 14/30 are 80% on average, not 79%', () {

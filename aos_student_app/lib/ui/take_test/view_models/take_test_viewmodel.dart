@@ -96,6 +96,12 @@ class TakeTestViewModel extends ViewModel {
   /// What is on this phone can't be sent right now; it is safe here (T-7).
   bool get noInternet => _status.noInternet;
 
+  /// What became of answers that arrived too late, or null without any.
+  String? get tooLate => switch (_repository.lateAnswers(id)) {
+    0 => null,
+    final answers => rules.tooLate(answers),
+  };
+
   /// It moved to another phone before this one had sent all its answers.
   bool get lostAnswers => switch (_status) {
     OnOtherPhone(:final lostAnswers) => lostAnswers,

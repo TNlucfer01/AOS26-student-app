@@ -25,7 +25,7 @@ String formatLongDay(DateTime moment) {
   return '${_weekdays[ist.weekday - 1]} ${ist.day} ${_months[ist.month - 1]} ${ist.year}';
 }
 
-/// "10:00 to 11:00 AM", or "11:00 AM to 12:00 PM".
+/// "10:00 to 11:00 am", or "11:00 am to 12:00 pm".
 String formatSlot(DateTime opens, DateTime closes) {
   final from = timeParts(opens);
   final sameHalf = from.half == timeParts(closes).half;
@@ -42,19 +42,19 @@ int daysUntil(DateTime moment, DateTime now) {
   return dayOf(moment).difference(dayOf(now)).inDays;
 }
 
-/// "8:00 PM".
+/// "8:00 pm".
 String formatTime(DateTime moment) {
   final (:clock, :half) = timeParts(moment);
   return '$clock $half';
 }
 
-/// "8:00" and "PM".
+/// "8:00" and "pm".
 ({String clock, String half}) timeParts(DateTime moment) {
   final ist = toIst(moment);
   final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
   return (
     clock: '$hour12:${ist.minute.toString().padLeft(2, '0')}',
-    half: ist.hour < 12 ? 'AM' : 'PM',
+    half: ist.hour < 12 ? 'am' : 'pm',
   );
 }
 

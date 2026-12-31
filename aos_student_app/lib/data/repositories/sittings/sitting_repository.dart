@@ -54,6 +54,9 @@ class SittingRepository extends QuietNotifier {
 
   SittingStatus statusOf(SittingId sitting) => _outbox.statusOf(sitting);
 
+  /// How many answers of [sitting] arrived too late to count.
+  int lateAnswers(SittingId sitting) => _outbox.lateAnswers(sitting);
+
   /// Sends what waits on the phone, as far as it can.
   Future<void> sendUnsent() => _outbox.send();
 

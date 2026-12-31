@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:aos_student_app/data/services/api/api_client.dart';
 import 'package:aos_student_app/data/services/api/api_errors.dart';
+import 'package:aos_student_app/utils/percent.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/fake_student.dart';
@@ -70,6 +71,9 @@ enum Fault {
 
   /// The server does it, but its answer never reaches the phone.
   lost,
+
+  /// A refusal with a code this app doesn't know, such as a newer server's.
+  newCode,
 }
 
 class Trouble {
@@ -137,6 +141,9 @@ class FakeApiClient extends ApiClient {
     final trouble = on(call)..times += 1;
     await trouble.held?.future;
     if (offline || trouble.fault == Fault.offline) throw const SocketException('No internet');
+    if (trouble.fault == Fault.newCode) {
+      return _jsonError(409, 'SOMETHING_NEW', 'Not now.');
+    }
     if (trouble.fault == Fault.broken) {
       return _jsonError(500, ApiErrorCodes.serverError, 'Something went wrong.');
     }
@@ -187,17 +194,25 @@ class FakeApiClient extends ApiClient {
       case Call.competitions:
         return _json(200, {'competitions': _competitions(student)});
       case Call.tests:
+        final finished = [
+          for (final test in student.toTake)
+            if (_handedIn(student, test)) student.papers[test['id']]!.finished(test['id'] as int),
+          ...student.finished,
+        ];
+        final percents = [
+          for (final test in finished)
+            if (test['accuracyPercent'] case final double percent) percent,
+        ];
         return _json(200, {
           'student': _student(student),
           'toTake': [
             for (final test in student.toTake)
               if (!_handedIn(student, test)) {...test, ...?student.papers[test['id']]?.running},
           ],
-          'finished': [
-            for (final test in student.toTake)
-              if (_handedIn(student, test)) student.papers[test['id']]!.finished(test['id'] as int),
-            ...student.finished,
-          ],
+          'finished': finished,
+          'averagePercent': percents.isEmpty
+              ? null
+              : floorPercent(percents.reduce((a, b) => a + b) / percents.length),
           'levels': student.levels,
           'limited': student.loginPaused ? _limitedWords(student) : null,
         });

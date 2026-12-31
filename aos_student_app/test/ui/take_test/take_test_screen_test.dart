@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You finished, Anu!'), findsOneWidget);
     expect(find.text('2/3'), findsOneWidget);
-    expect(find.text('66% right · took 8 min 48 sec'), findsOneWidget);
+    expect(find.text('66.6% right · took 8 min 48 sec'), findsOneWidget);
     Finder count(String words, String n) =>
         find.descendant(of: find.byKey(Key('count-$words')), matching: find.text(n));
     expect(count('right', '2'), findsOneWidget);
@@ -332,6 +332,24 @@ void main() {
     await tester.tap(find.byKey(const Key('see-marks')));
     await tester.pumpAndSettle();
     expect(find.text('0/2'), findsOneWidget);
+  });
+
+  testWidgets('back online after 11 minutes: it says the answers came too late', (tester) async {
+    final paper = givePaper([_add, _multiply])..secondsLeft = 5;
+    await start(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    services.api.offline = false;
+    paper.runOut(minutesLate: 11);
+    await tester.tap(find.byKey(const Key('see-marks')));
+    await tester.pumpAndSettle();
+    expect(find.text('0/2'), findsOneWidget);
+    expect(
+      find.text('1 answer arrived after the test was submitted, so it gets no marks.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the server handed it in first: Time is up, not an error', (tester) async {

@@ -76,7 +76,7 @@ class CompetitionCard extends StatelessWidget {
   String _line(String Function(int score, int outOf) marks) => switch (now) {
     WhatNow.handInWaits => waitingWords,
     WhatNow.handedIn => 'Submitted',
-    WhatNow.resultsOut => _result(marks) ?? 'Submitted',
+    WhatNow.resultsOut => _result(marks) ?? updateTheApp,
     WhatNow.missed => 'You missed the exam',
     WhatNow.unknown => updateTheApp,
     WhatNow.notYet ||

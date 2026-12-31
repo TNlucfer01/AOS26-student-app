@@ -109,7 +109,10 @@ void main() {
     services.api.offline = false;
     await tester.pump(const Duration(seconds: 11));
     await settle(tester);
-    expect(find.text('Only answers sent before the time ended are checked.'), findsOneWidget);
+    expect(
+      find.text('1 answer arrived after the exam was submitted, so it gets no marks.'),
+      findsOneWidget,
+    );
     expect(paper.answers, {1: 72});
     expect([
       for (final kind in SittingKind.values)

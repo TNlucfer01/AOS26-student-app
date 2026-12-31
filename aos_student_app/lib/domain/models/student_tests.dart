@@ -1,6 +1,7 @@
 // AOS26: what Home, the Tests tab and Progress show: the student, the tests to
 // take, the finished ones and the Level history, as the server sends them.
 
+import '../../utils/percent.dart';
 import 'held_level.dart';
 import 'student.dart';
 
@@ -12,6 +13,7 @@ class StudentTests {
     required this.levels,
     required this.limited,
     required this.json,
+    this.averagePercent,
   });
 
   /// Fresh from the server, so a new Level shows without logging in again.
@@ -30,6 +32,9 @@ class StudentTests {
   /// the server's words; null when it can open everything.
   final String? limited;
 
+  /// Over every finished test, or null: none, or an answer from before D-99.
+  final double? averagePercent;
+
   /// The server's own answer, kept on the phone for when it is offline.
   final Map<String, dynamic> json;
 
@@ -44,6 +49,7 @@ class StudentTests {
     levels: [for (final l in json['levels'] as List) HeldLevel.fromJson(l as Map<String, dynamic>)],
     limited: json['limited'] as String?,
     json: json,
+    averagePercent: (json['averagePercent'] as num?)?.toDouble(),
   );
 
   TestToTake? toTakeWith(int? id) => toTake.where((t) => t.id == id).firstOrNull;
@@ -62,6 +68,7 @@ class TestToTake {
     required this.endsAt,
     required this.secondsLeft,
     required this.nextQuestion,
+    this.secondsToChange,
   });
 
   final int id;
@@ -78,6 +85,10 @@ class TestToTake {
   /// The number Continue opens, or null when only handing in is left.
   final int? nextQuestion;
 
+  /// By the server's clock when this was loaded: how long until it leaves the
+  /// list. Null when it doesn't end, or from an older server.
+  final int? secondsToChange;
+
   bool get running => secondsLeft != null;
 
   factory TestToTake.fromJson(Map<String, dynamic> json) => TestToTake(
@@ -88,6 +99,7 @@ class TestToTake {
     endsAt: _date(json['endsAt']),
     secondsLeft: (json['secondsLeft'] as num?)?.toInt(),
     nextQuestion: (json['nextQuestion'] as num?)?.toInt(),
+    secondsToChange: (json['secondsToChange'] as num?)?.toInt(),
   );
 }
 
@@ -101,6 +113,7 @@ class FinishedTest {
     required this.outOf,
     required this.timeTakenSeconds,
     required this.levelName,
+    this._accuracyPercent,
   });
 
   final int id;
@@ -124,8 +137,15 @@ class FinishedTest {
     _ => null,
   };
 
-  /// Rounded down, to show: 99.6 must not read as all right.
-  int? get accuracyPercent => accuracy?.floor();
+  /// To show: one decimal, rounded down. The server's, or worked out here from
+  /// an answer that doesn't have it.
+  double? get accuracyPercent =>
+      _accuracyPercent ??
+      switch (accuracy) {
+        null => null,
+        final accuracy => floorPercent(accuracy),
+      };
+  final double? _accuracyPercent;
 
   /// How long each sum took, in tenths of a second: 98 is 9.8 seconds. Null
   /// without the time.
@@ -143,6 +163,7 @@ class FinishedTest {
     outOf: (json['outOf'] as num?)?.toInt(),
     timeTakenSeconds: (json['timeTakenSeconds'] as num?)?.toInt(),
     levelName: json['levelName'] as String?,
+    accuracyPercent: (json['accuracyPercent'] as num?)?.toDouble(),
   );
 }
 

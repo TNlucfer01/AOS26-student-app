@@ -104,9 +104,7 @@ class CompetitionScreen extends StatelessWidget {
         ),
       ),
       // An exam is never "when online": it opens while its Slot is open.
-      WhatNow.handedIn ||
-      WhatNow.startWhenOnline ||
-      WhatNow.goOnWhenOnline => _news(
+      WhatNow.handedIn || WhatNow.startWhenOnline || WhatNow.goOnWhenOnline => _news(
         competition.name,
         mayDiffer: 'The results may be out.',
         const EmptyState(

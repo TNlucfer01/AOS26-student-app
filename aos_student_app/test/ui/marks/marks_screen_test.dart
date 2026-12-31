@@ -47,7 +47,7 @@ void main() {
     await openMarks(tester);
     expect(find.text('Taken 18 Dec'), findsOneWidget);
     expect(find.text('1/3'), findsOneWidget);
-    expect(find.text('33% right · took 8 min 48 sec'), findsOneWidget);
+    expect(find.text('33.3% right · took 8 min 48 sec'), findsOneWidget);
     for (final words in ['right', 'wrong', 'skipped']) {
       final count = find.byKey(Key('count-$words'));
       expect(find.descendant(of: count, matching: find.text('1')), findsOneWidget);

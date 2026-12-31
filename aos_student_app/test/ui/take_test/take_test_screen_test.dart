@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You finished, Anu!'), findsOneWidget);
     expect(find.text('2/3'), findsOneWidget);
-    expect(find.text('66% right · took 8 min 48 sec'), findsOneWidget);
+    expect(find.text('66.6% right · took 8 min 48 sec'), findsOneWidget);
     Finder count(String words, String n) =>
         find.descendant(of: find.byKey(Key('count-$words')), matching: find.text(n));
     expect(count('right', '2'), findsOneWidget);

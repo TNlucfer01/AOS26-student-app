@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/month_report.dart';
+import '../../../utils/percent.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/fact_row.dart';
@@ -29,24 +30,36 @@ class MonthCard extends StatelessWidget {
             missed == 0 ? 'None missed' : '$missed missed',
           ),
           if (averagePercent != null)
-            FactRow(Icons.show_chart, '$averagePercent% average', _change(averagePercent)),
+            FactRow(Icons.show_chart, '${formatPercent(averagePercent)} average', _change(averagePercent)),
           if (month.strongest case final type?)
-            FactRow(Icons.thumb_up_outlined, 'Strongest: ${type.words}', '${type.percent}% right'),
+            FactRow(
+              Icons.thumb_up_outlined,
+              'Strongest: ${type.words}',
+              '${formatPercent(type.percent)} right',
+            ),
           if (month.weakest case final type?)
-            FactRow(Icons.edit_outlined, 'To practise: ${type.words}', '${type.percent}% right'),
+            FactRow(
+              Icons.edit_outlined,
+              'To practise: ${type.words}',
+              '${formatPercent(type.percent)} right',
+            ),
           if (month.newLevelName case final level?)
             FactRow(Icons.stairs_outlined, 'Moved up to $level', 'Well done!'),
           if (month.bestYet case final best?)
-            FactRow(Icons.star_outline, 'Best marks yet', '${best.percent}% in ${best.testName}'),
+            FactRow(
+              Icons.star_outline,
+              'Best marks yet',
+              '${formatPercent(best.percent)} in ${best.testName}',
+            ),
         ],
       ),
     );
   }
 
-  String _change(int average) => switch (month.lastMonthPercent) {
+  String _change(double average) => switch (month.lastMonthPercent) {
     null => 'No tests the month before',
-    final before when average > before => 'Up from $before% last month',
-    final before when average < before => 'Down from $before% last month',
+    final before when average > before => 'Up from ${formatPercent(before)} last month',
+    final before when average < before => 'Down from ${formatPercent(before)} last month',
     _ => 'The same as last month',
   };
 }

@@ -122,7 +122,10 @@ class _Count extends StatelessWidget {
           Icon(icon, color: colour),
           const SizedBox(height: AppSizes.space1),
           Text('$count', style: AppText.title),
-          Text(words, style: AppText.secondary),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(words, style: AppText.secondary),
+          ),
         ],
       ),
     ),

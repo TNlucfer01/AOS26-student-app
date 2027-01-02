@@ -34,7 +34,7 @@ void main() {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);
     expect(find.text('Weekly 15'), findsOneWidget);
-    expect(find.textContaining('50 sums · 10 minutes · until '), findsOneWidget);
+    expect(find.text('50 sums · 10 minutes'), findsOneWidget);
     expect(find.text('Holiday practice'), findsNothing); // only the first one
     // The last one with marks, not the Missed one.
     expect(find.text('Weekly 14'), findsOneWidget);

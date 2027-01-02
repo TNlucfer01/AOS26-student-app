@@ -29,8 +29,8 @@ void main() {
       ..finished = [fakeFinished(3, 'Weekly 14'), fakeMissed(4, 'Monthly Nov')];
     await openTests(tester);
     expect(find.text('Tests to do'), findsOneWidget);
-    expect(find.text('Ends today'), findsOneWidget);
-    expect(find.textContaining('30 sums · 8 minutes · until '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Ends today, \d+:\d\d [ap]m$')), findsOneWidget);
+    expect(find.text('30 sums · 8 minutes'), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
     expect(find.text('46/50'), findsOneWidget);
     expect(find.text('30 Nov · ended'), findsOneWidget);

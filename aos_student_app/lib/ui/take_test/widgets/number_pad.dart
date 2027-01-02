@@ -19,8 +19,9 @@ class NumberPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 60 as drawn; less on a small phone, so the sum keeps its room.
-    final height = (MediaQuery.sizeOf(context).height * 0.071).clamp(40.0, 60.0);
+    // 60 as drawn; less on a small phone, so the sum keeps its room, but never
+    // too small for a finger (SD-28).
+    final height = (MediaQuery.sizeOf(context).height * 0.071).clamp(44.0, 60.0);
     Widget key(String label) => _Key(
       key: Key('key-$label'),
       height: height,

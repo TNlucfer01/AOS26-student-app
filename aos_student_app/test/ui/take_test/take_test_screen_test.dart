@@ -722,6 +722,7 @@ void main() {
     services.api.offline = true;
     await answerSum(tester, '72');
     expect(find.text('No internet. Keep going.'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('key-5'))).height, 44);
     // Eight rows, still big enough to read.
     expect(tester.getSize(find.byKey(const Key('sum'))).height, greaterThan(8 * 14));
   });

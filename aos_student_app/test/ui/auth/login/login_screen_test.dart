@@ -120,7 +120,9 @@ void main() {
     await pumpStudentApp(tester, services);
     await logIn(tester, ' ', '');
     expect(find.text('Enter your roll number.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget); // both at once
     await logIn(tester, 'AB10042', '');
+    expect(find.text('Enter your roll number.'), findsNothing);
     expect(find.text('Enter your password.'), findsOneWidget);
     expect(services.api.loginCalls, 0);
   });

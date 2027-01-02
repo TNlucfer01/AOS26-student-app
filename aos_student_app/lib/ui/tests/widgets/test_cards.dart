@@ -53,21 +53,26 @@ class TestToTakeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TitleRow(
-            title: Text(test.name, style: AppText.heading),
-            end: endsAt == null
-                ? null
-                : Pill(
-                    today ? 'Ends today' : 'Ends ${formatDayMonth(endsAt)}',
-                    tone: today ? PillTone.warning : PillTone.brand,
-                  ),
+          // The label moves under the name when both don't fit on one line.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSizes.space2,
+            runSpacing: AppSizes.space2,
+            children: [
+              Text(test.name, style: AppText.heading),
+              if (endsAt != null)
+                Pill(
+                  'Ends ${today ? 'today' : formatDayMonth(endsAt)}, ${formatTime(endsAt)}',
+                  tone: today ? PillTone.warning : PillTone.brand,
+                ),
+            ],
           ),
           const SizedBox(height: AppSizes.space2),
           Text(
             [
               '${test.questionCount} sum${test.questionCount == 1 ? '' : 's'}',
               '${test.minutes} minute${test.minutes == 1 ? '' : 's'}',
-              if (endsAt != null) 'until ${formatTime(endsAt)}',
             ].join(' · '),
             style: AppText.secondary,
           ),

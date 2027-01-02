@@ -1,6 +1,6 @@
 // AOS26: the student's Level as beads on an abacus rod (H-1, P-3): one bead for
 // each Level, Pre-level to Level 8. The beads on the left are done, the amber
-// one is now, and the ones on the right wait.
+// one is now, and the empty ones on the right wait (SD-28).
 
 import 'package:material_ui/material_ui.dart';
 
@@ -50,8 +50,13 @@ class _RodPainter extends CustomPainter {
           ? (onBrand ? AppColors.bgSurface : AppColors.bgBrand)
           : i == level
           ? AppColors.bgAccent
-          : (onBrand ? AppColors.bgBrandHover : AppColors.bgWaiting);
-      paintBead(canvas, Offset(left + _beadWidth / 2, size.height / 2), colour);
+          : (onBrand ? AppColors.bgBrand : AppColors.bgSurface);
+      paintBead(
+        canvas,
+        Offset(left + _beadWidth / 2, size.height / 2),
+        colour,
+        outline: i <= level ? null : (onBrand ? AppColors.bgBrandMuted : AppColors.borderInput),
+      );
     }
 
     rod.strokeWidth = 4;

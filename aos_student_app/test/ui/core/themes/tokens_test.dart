@@ -65,6 +65,15 @@ void main() {
     });
   }
 
+  test('the outline of a Level still to come can be seen', () {
+    for (final (outline, background) in [
+      (AppColors.bgBrandMuted, AppColors.bgBrand),
+      (AppColors.borderInput, AppColors.bgSurface),
+    ]) {
+      expect(contrast(outline, background), greaterThanOrEqualTo(3));
+    }
+  });
+
   test('spacing steps grow and cards round more than buttons', () {
     const steps = [
       AppSizes.space1,

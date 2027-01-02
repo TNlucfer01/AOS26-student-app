@@ -2,8 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// Draws a bead 22 wide, with its middle at [center].
-void paintBead(Canvas canvas, Offset center, Color colour) {
+/// Draws a bead 22 wide, with its middle at [center]. With an [outline] it is
+/// an empty one.
+void paintBead(Canvas canvas, Offset center, Color colour, {Color? outline}) {
   const slope = 6.2;
   final bead = Path()
     ..addPolygon([
@@ -19,7 +20,7 @@ void paintBead(Canvas canvas, Offset center, Color colour) {
   canvas.drawPath(
     bead,
     Paint()
-      ..color = colour
+      ..color = outline ?? colour
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 2,

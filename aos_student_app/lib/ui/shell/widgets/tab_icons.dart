@@ -23,13 +23,17 @@ class TabIcons extends StatelessWidget {
             key: const Key('messages'),
             tooltip: count == 0 ? 'Messages' : 'Messages, $count new',
             color: AppColors.textOnBrand,
-            icon: Badge.count(
-              count: count,
-              isLabelVisible: count > 0,
-              backgroundColor: AppColors.bgAccent,
-              textColor: AppColors.textOnAccent,
-              textStyle: AppText.caption,
-              child: const Icon(Icons.notifications_none),
+            // The bell doesn't grow with the letters, so its count hardly does.
+            icon: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Badge.count(
+                count: count,
+                isLabelVisible: count > 0,
+                backgroundColor: AppColors.bgAccent,
+                textColor: AppColors.textOnAccent,
+                textStyle: AppText.caption,
+                child: const Icon(Icons.notifications_none),
+              ),
             ),
             onPressed: () => Navigator.pushNamed(context, Routes.messages),
           );

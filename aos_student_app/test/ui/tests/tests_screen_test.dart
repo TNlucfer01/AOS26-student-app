@@ -35,6 +35,7 @@ void main() {
     expect(find.text('46/50'), findsOneWidget);
     expect(find.text('30 Nov · ended'), findsOneWidget);
     expect(find.text('Missed'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget); // a Missed one opens nothing
     expect(find.textContaining('Rank'), findsNothing);
   });
 

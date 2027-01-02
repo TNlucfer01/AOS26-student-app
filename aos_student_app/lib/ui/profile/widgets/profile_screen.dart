@@ -163,15 +163,15 @@ class _LogOutPanel extends StatelessWidget {
       ],
       buttons: [
         OutlinedButton(
+          key: const Key('stay-logged-in'),
+          onPressed: stay,
+          child: const Text('Stay logged in'),
+        ),
+        OutlinedButton(
           key: const Key('logout-yes'),
           style: AppTheme.dangerButton,
           onPressed: logout.running ? null : logout.execute,
           child: const Text('Log out'),
-        ),
-        OutlinedButton(
-          key: const Key('stay-logged-in'),
-          onPressed: stay,
-          child: const Text('Stay logged in'),
         ),
       ],
     );

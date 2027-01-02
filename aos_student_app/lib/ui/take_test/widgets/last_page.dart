@@ -30,12 +30,16 @@ class LastPage extends StatelessWidget {
         onPressed: skipped.isEmpty ? viewModel.handIn.execute : () => viewModel.askToHandIn(true),
         settles: true,
       ),
-      icon: const CircleIcon(
-        Icons.check,
-        background: AppColors.bgSuccessMuted,
-        colour: AppColors.textSuccess,
-      ),
-      headline: 'You reached the last sum',
+      icon: skipped.isEmpty
+          ? const CircleIcon(
+              Icons.check,
+              background: AppColors.bgSuccessMuted,
+              colour: AppColors.textSuccess,
+            )
+          : null,
+      headline: skipped.isEmpty
+          ? 'You reached the last sum'
+          : 'You skipped ${sumsWords(skipped.length)}',
       more: [
         Text(
           skipped.isEmpty

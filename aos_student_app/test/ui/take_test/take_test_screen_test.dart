@@ -194,6 +194,9 @@ void main() {
     await start(tester);
     await press(tester, 'skip');
     await press(tester, 'skip');
+    expect(find.text('You skipped 2 sums'), findsOneWidget);
+    expect(find.text('You reached the last sum'), findsNothing);
+    expect(find.byIcon(Icons.check), findsNothing);
     await press(tester, 'hand-in');
     expect(find.text('Submit with 2 sums skipped?'), findsOneWidget);
     await press(tester, 'hand-in-no');

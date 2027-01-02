@@ -38,6 +38,10 @@ class ApiClient {
   Future<Result<LoginResponse>> login({required String rollNumber, required String password}) =>
       post('/auth/login', {'rollNumber': rollNumber, 'password': password}, LoginResponse.fromJson);
 
+  /// POST /api/student/auth/link, with the key of the link in the login message.
+  Future<Result<LoginResponse>> loginWithLink(String key) =>
+      post('/auth/link', {'key': key}, LoginResponse.fromJson);
+
   /// GET /api/student/auth/me: the student for the current token.
   Future<Result<Student>> getMe() =>
       _get('/auth/me', (json) => Student.fromJson(json['student'] as Map<String, dynamic>));

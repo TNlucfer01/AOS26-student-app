@@ -12,6 +12,7 @@ import '../data/repositories/alerts/alerts_repository.dart';
 import '../data/repositories/app_update/app_update_repository.dart';
 import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/competitions/competitions_repository.dart';
+import '../data/repositories/login_link/login_link_repository.dart';
 import '../data/repositories/messages/messages_repository.dart';
 import '../data/repositories/refresh/refresh.dart';
 import '../data/repositories/sittings/dont_disturb.dart';
@@ -21,6 +22,7 @@ import '../data/repositories/tests/tests_repository.dart';
 import '../data/services/api/api_client.dart';
 import '../data/services/external_link_service.dart';
 import '../data/services/last_loaded_storage_service.dart';
+import '../data/services/login_link_service.dart';
 import '../data/services/phone_alert_service.dart';
 import '../data/services/phone_key_storage_service.dart';
 import '../data/services/text_store.dart';
@@ -33,9 +35,10 @@ List<SingleChildWidget> remoteServices({required String apiBaseUrl}) => [
   Provider<TextStore>(create: (_) => SecureTextStore()),
   Provider<ExternalLinkService>(create: (_) => UrlLauncherLinkService()),
   Provider<PhoneAlertService>(create: (_) => FirebasePhoneAlertService()),
+  Provider<LoginLinkService>(create: (_) => AndroidLoginLinkService()),
 ];
 
-/// Every repository, wired together from the 4 services. The app gives them to
+/// Every repository, wired together from the 5 services. The app gives them to
 /// its pages through [repositories]; a test without widgets makes its own.
 class Repositories {
   Repositories({
@@ -43,12 +46,14 @@ class Repositories {
     required this._store,
     required this._links,
     required this._alerts,
+    required this._pressedLinks,
   });
 
   final ApiClient api;
   final TextStore _store;
   final ExternalLinkService _links;
   final PhoneAlertService _alerts;
+  final LoginLinkService _pressedLinks;
 
   late final _lastLoaded = LastLoadedStorageService(_store);
   late final _unsentAnswers = UnsentAnswersStorageService(_store);
@@ -61,6 +66,7 @@ class Repositories {
     links: _links,
   );
   late final alerts = AlertsRepository(apiClient: api, alerts: _alerts, auth: auth);
+  late final loginLink = LoginLinkRepository(links: _pressedLinks, auth: auth);
   late final appUpdate = AppUpdateRepository(apiClient: api, links: _links);
   late final messages = MessagesRepository(apiClient: api);
   late final competitions = CompetitionsRepository(
@@ -100,6 +106,7 @@ class Repositories {
     messages.dispose();
     appUpdate.dispose();
     alerts.dispose();
+    loginLink.dispose();
     auth.dispose();
   }
 }
@@ -113,11 +120,13 @@ List<SingleChildWidget> repositories() => [
       store: context.read<TextStore>(),
       links: context.read<ExternalLinkService>(),
       alerts: context.read<PhoneAlertService>(),
+      pressedLinks: context.read<LoginLinkService>(),
     )..auth.start(),
     dispose: (_, all) => all.dispose(),
   ),
   ListenableProvider<AuthRepository>(create: (c) => c.read<Repositories>().auth),
   ListenableProvider<AlertsRepository>(create: (c) => c.read<Repositories>().alerts),
+  ListenableProvider<LoginLinkRepository>(create: (c) => c.read<Repositories>().loginLink),
   ListenableProvider<AppUpdateRepository>(create: (c) => c.read<Repositories>().appUpdate),
   ListenableProvider<MessagesRepository>(create: (c) => c.read<Repositories>().messages),
   ListenableProvider<CompetitionsRepository>(create: (c) => c.read<Repositories>().competitions),

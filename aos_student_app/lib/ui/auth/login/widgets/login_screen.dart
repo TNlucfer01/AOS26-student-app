@@ -33,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _logIn() {
     // The keyboard's Done key gets here too.
-    if (widget.viewModel.locked) return;
+    if (widget.viewModel.locked || widget.viewModel.busy) return;
     widget.viewModel.login.execute((rollNumber: _rollNumber.text, password: _password.text));
   }
 
@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
         CommandButton(
           buttonKey: const Key('login-submit'),
           label: 'Log in',
-          busy: viewModel.login.running,
+          busy: viewModel.busy,
           onPressed: viewModel.locked ? null : _logIn,
         ),
         const SizedBox(height: AppSizes.space6),

@@ -11,6 +11,7 @@ import '../../../utils/quiet_notifier.dart';
 import '../../../utils/result.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/api_session.dart';
+import '../../services/api/model/login_response.dart';
 import '../../services/external_link_service.dart';
 import '../../services/last_loaded_storage_service.dart';
 import '../../services/token_storage_service.dart';
@@ -108,8 +109,14 @@ class AuthRepository extends QuietNotifier {
   }
 
   /// Fails with an AppError the login page shows.
-  Future<Result<void>> login({required String rollNumber, required String password}) async {
-    switch (await _api.login(rollNumber: rollNumber, password: password)) {
+  Future<Result<void>> login({required String rollNumber, required String password}) async =>
+      _logIn(await _api.login(rollNumber: rollNumber, password: password));
+
+  /// The same with the key of a pressed login link (SD-25).
+  Future<Result<void>> loginWithLink(String key) async => _logIn(await _api.loginWithLink(key));
+
+  Future<Result<void>> _logIn(Result<LoginResponse> answer) async {
+    switch (answer) {
       case Ok(:final value):
         await _tokens.write(value.token);
         _session.token = value.token;

@@ -63,8 +63,17 @@ Get-Content -Raw "<the downloaded file>" | ConvertFrom-Json | ConvertTo-Json -Co
 After the server with #20 is live and has its Firebase key. Use a test academy, not a real family's login.
 
 1. Install the app, log in as a test student, and allow alerts.
-2. Close the app (swipe it away). Send that student a test from the Academy app: an alert arrives. Press it: its message opens.
+2. Close the app (swipe it away). Send that student a test from the Academy app: an alert arrives. Press it: the rules of that test open.
 3. Press Home, then open the app from the recent apps: Home or the same page shows, and the message doesn't open by itself.
 4. Send two reminders. Leave the alerts, log out: they go away. Send another: nothing arrives.
 5. Log in as a brother or sister: only their alerts arrive.
 6. On a second phone, say no to alerts: the message is still in the app.
+
+## Check the login link on a real phone
+
+The link is in the login message once `STUDENT_APP_DOWNLOAD_URL` is set on the server. Use a test student.
+
+1. Without the app: press the link, then **Open the app and log in**: the same page stays, with the download.
+2. Install the app and press both again: the app opens and is logged in.
+3. Log out, close the app and open it from the recent apps: the login page shows, and nobody is logged in by itself.
+4. Send the student a new login, then press the old link: the login page says that the link no longer works.

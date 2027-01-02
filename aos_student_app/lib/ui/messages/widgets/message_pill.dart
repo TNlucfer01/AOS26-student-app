@@ -17,6 +17,7 @@ class MessagePill extends StatelessWidget {
     MessageKind.competition => const Pill('Competition', tone: PillTone.accent),
     MessageKind.result => const Pill('Result', tone: PillTone.success),
     MessageKind.level => const Pill('Level'),
+    MessageKind.answers => const Pill('Right answers', tone: PillTone.success),
     MessageKind.other => const Pill('Message'),
   };
 }

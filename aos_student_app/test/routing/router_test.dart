@@ -12,11 +12,13 @@ void main() {
       Routes.messages,
       Routes.levels,
       Routes.message(12),
+      Routes.pressedMessage(12),
       Routes.competition(7),
       Routes.sitExam(7),
       Routes.takeTest(9),
       Routes.marks(9),
       Routes.everyQuestion(9),
+      Routes.notRight(9),
     ]) {
       expect(onGenerateRoute(RouteSettings(name: name)), isNotNull, reason: name);
     }

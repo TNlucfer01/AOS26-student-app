@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import '../../../../data/repositories/auth/auth_repository.dart';
+import '../../../../data/repositories/login_link/login_link_repository.dart';
 import '../../../../domain/models/app_error.dart';
 import '../../../../utils/command.dart';
 import '../../../../utils/result.dart';
@@ -13,15 +14,36 @@ import '../../../core/view_model.dart';
 typedef Credentials = ({String rollNumber, String password});
 
 class LoginViewModel extends ViewModel {
-  LoginViewModel({required AuthRepository authRepository})
-    : _auth = authRepository,
-      _endedMessage = authRepository.endedReason?.message {
+  LoginViewModel({
+    required AuthRepository authRepository,
+    required LoginLinkRepository loginLinkRepository,
+  }) : _auth = authRepository,
+       _link = loginLinkRepository,
+       _endedMessage = authRepository.endedReason?.message {
     login = command(Command1<void, Credentials>(_login));
+    _loginWithLink = command(Command1<void, String>(_auth.loginWithLink));
+    follow(_link, _useLink);
+    _useLink();
   }
 
   final AuthRepository _auth;
+  final LoginLinkRepository _link;
 
   late final Command1<void, Credentials> login;
+  late final Command1<void, String> _loginWithLink;
+
+  /// The server is being asked, for the boxes or for a pressed link.
+  bool get busy => login.running || _loginWithLink.running;
+
+  /// Logs in by itself when the link of the login message was pressed (SD-25).
+  void _useLink() {
+    if (busy) return;
+    final key = _link.takeKey();
+    if (key == null) return;
+    _endedMessage = null;
+    login.clearResult();
+    _loginWithLink.execute(key);
+  }
 
   /// Why the server ended the last login; gone once the family tries again.
   String? _endedMessage;
@@ -29,7 +51,10 @@ class LoginViewModel extends ViewModel {
   String? fieldError(String field) => login.fieldError(field);
 
   /// The words in the red box, or null.
-  String? get problem => login.error is WrongField ? null : login.errorMessage ?? _endedMessage;
+  String? get problem {
+    if (login.error is WrongField) return null;
+    return login.errorMessage ?? _loginWithLink.errorMessage ?? _endedMessage;
+  }
 
   /// Both boxes get a red edge (L-2).
   bool get wrongLogin => login.error is WrongLogin;
@@ -47,6 +72,7 @@ class LoginViewModel extends ViewModel {
 
   Future<Result<void>> _login(Credentials c) async {
     _endedMessage = null;
+    _loginWithLink.clearResult();
     final rollNumber = c.rollNumber.trim();
     if (rollNumber.isEmpty) {
       return const Result.failure(WrongField('rollNumber', 'Enter your roll number.'));

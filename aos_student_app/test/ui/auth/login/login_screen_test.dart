@@ -71,6 +71,42 @@ void main() {
     expect(find.text('Hi, Ravi'), findsOneWidget);
   });
 
+  group('the link in the login message (SD-25)', () {
+    testWidgets('opens the closed app and logs in by itself', (tester) async {
+      services.loginLinks.openedBy = 'link-1';
+      await pumpStudentApp(tester, services);
+      expect(find.text('Hi, Anu'), findsOneWidget);
+      await reopenStudentApp(tester, services);
+      expect(find.text('Hi, Anu'), findsOneWidget, reason: 'the login is saved');
+    });
+
+    testWidgets('pressed with the login page open', (tester) async {
+      await pumpStudentApp(tester, services);
+      await logIn(tester, 'AB10042', 'not it');
+      services.loginLinks.press('link-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Hi, Anu'), findsOneWidget);
+    });
+
+    testWidgets('an old link says so, and the family can still type', (tester) async {
+      services.loginLinks.openedBy = 'an old one';
+      await pumpStudentApp(tester, services);
+      expect(find.textContaining('This link no longer works.'), findsOneWidget);
+      await logInAsAnu(tester);
+      expect(find.text('Hi, Anu'), findsOneWidget);
+    });
+
+    testWidgets('pressed while logged in: it never logs in the next child', (tester) async {
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      services.loginLinks.press('link-2');
+      await tester.pumpAndSettle();
+      expect(find.text('Hi, Anu'), findsOneWidget);
+      await logOut(tester);
+      expect(find.byKey(const Key('login-submit')), findsOneWidget);
+    });
+  });
+
   testWidgets('a new login from the academy logs this phone out', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);

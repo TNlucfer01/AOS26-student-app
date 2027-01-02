@@ -176,6 +176,10 @@ Future<void> _logIn(_Scene s) async {
     ..loginPaused = true;
   await logInAsAnu(tester);
   await s.draw('L-4-paused');
+  anu.loginPaused = false;
+  services.loginLinks.press('an old one');
+  await tester.pumpAndSettle();
+  await s.draw('L-5');
 }
 
 Future<void> _home(_Scene s) async {

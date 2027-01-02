@@ -10,6 +10,7 @@ import '../../../data/repositories/alerts/alerts_repository.dart';
 import '../../../data/repositories/app_update/app_update_repository.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/competitions/competitions_repository.dart';
+import '../../../data/repositories/login_link/login_link_repository.dart';
 import '../../../data/repositories/messages/messages_repository.dart';
 import '../../../data/repositories/refresh/refresh.dart';
 import '../../../data/repositories/sittings/dont_disturb.dart';
@@ -70,7 +71,10 @@ class _AuthGateState extends State<AuthGate> {
     return switch (status) {
       AuthStatus.checking => const CheckingScreen(),
       AuthStatus.loggedOut => OwnedViewModel<LoginViewModel>(
-        create: (c) => LoginViewModel(authRepository: c.read<AuthRepository>()),
+        create: (c) => LoginViewModel(
+          authRepository: c.read<AuthRepository>(),
+          loginLinkRepository: c.read<LoginLinkRepository>(),
+        ),
         builder: (vm) => LoginScreen(viewModel: vm),
       ),
       AuthStatus.loggedIn => MultiProvider(

@@ -62,6 +62,7 @@ abstract final class AppColors {
   static const bgPage = Palette.pageBlue;
   static const bgSurface = Palette.white;
   static const bgSubtle = Palette.slate100;
+  static const bgDisabled = Palette.slate200; // a button that is off
   static const bgBrand = Palette.blue600; // royal blue
   static const bgBrandHover = Palette.blue700;
   static const bgBrandSubtle = Palette.blue50;
@@ -84,7 +85,7 @@ abstract final class AppColors {
   static const textPrimary = Palette.slate900;
   static const textSecondary = Palette.slate600;
   static const textMuted = Palette.slate500;
-  static const textDisabled = Palette.slate400; // disabled only, not for reading
+  static const textDisabled = Palette.slate600; // such as "Opens 30 Jan" on a button
   static const textOnBrand = Palette.white;
   static const textOnAccent = Palette.slate900;
   static const textBrand = Palette.blue600;

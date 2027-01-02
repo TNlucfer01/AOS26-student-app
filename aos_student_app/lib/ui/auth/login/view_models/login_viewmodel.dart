@@ -48,7 +48,11 @@ class LoginViewModel extends ViewModel {
   /// Why the server ended the last login; gone once the family tries again.
   String? _endedMessage;
 
-  String? fieldError(String field) => login.fieldError(field);
+  /// The words under each box that was left empty.
+  Map<String, String> _empty = const {};
+
+  String? fieldError(String field) =>
+      login.error is WrongField ? _empty[field] ?? login.fieldError(field) : null;
 
   /// The words in the red box, or null.
   String? get problem {
@@ -74,11 +78,12 @@ class LoginViewModel extends ViewModel {
     _endedMessage = null;
     _loginWithLink.clearResult();
     final rollNumber = c.rollNumber.trim();
-    if (rollNumber.isEmpty) {
-      return const Result.failure(WrongField('rollNumber', 'Enter your roll number.'));
-    }
-    if (c.password.isEmpty) {
-      return const Result.failure(WrongField('password', 'Enter your password.'));
+    _empty = {
+      if (rollNumber.isEmpty) 'rollNumber': 'Enter your roll number.',
+      if (c.password.isEmpty) 'password': 'Enter your password.',
+    };
+    if (_empty.entries.firstOrNull case final first?) {
+      return Result.failure(WrongField(first.key, first.value));
     }
     final result = await _auth.login(rollNumber: rollNumber, password: c.password);
     if (result case Failure(error: LoginLocked(:final wait?))) {

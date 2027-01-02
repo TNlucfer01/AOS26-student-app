@@ -11,6 +11,7 @@ class OutcomePage extends StatelessWidget {
   const OutcomePage({
     super.key,
     this.title,
+    this.top,
     this.icon,
     required this.headline,
     this.words,
@@ -21,6 +22,9 @@ class OutcomePage extends StatelessWidget {
 
   /// The blue bar with the back arrow; none without it.
   final String? title;
+
+  /// Stays above the page, at the start of the line.
+  final Widget? top;
   final CircleIcon? icon;
   final String headline;
   final String? words;
@@ -33,6 +37,7 @@ class OutcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageWithButton(
     title: title,
+    top: top,
     centered: true,
     error: error,
     button: button,

@@ -11,6 +11,7 @@ class PageWithButton extends StatelessWidget {
   const PageWithButton({
     super.key,
     this.title,
+    this.top,
     required this.button,
     this.error,
     this.centered = false,
@@ -20,6 +21,9 @@ class PageWithButton extends StatelessWidget {
 
   /// The blue bar with the back arrow; none without it.
   final String? title;
+
+  /// Above what scrolls, at the start of the line.
+  final Widget? top;
   final Widget button;
   final String? error;
 
@@ -41,6 +45,8 @@ class PageWithButton extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (top case final top?)
+                Align(alignment: AlignmentDirectional.centerStart, child: top),
               Expanded(
                 child: centered
                     ? Center(child: SingleChildScrollView(child: page))

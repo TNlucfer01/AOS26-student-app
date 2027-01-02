@@ -114,32 +114,54 @@ class FinishedTestRow extends StatelessWidget {
       onTap: test.missed ? null : () => Navigator.pushNamed(context, Routes.marks(test.id)),
       child: Padding(
         padding: const EdgeInsets.all(AppSizes.space4),
-        child: TitleRow(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(test.name, style: AppText.label),
-              const SizedBox(height: AppSizes.space1),
-              Text(
-                facts(formatDuration),
-                semanticsLabel: facts(sayMinutesSeconds),
-                style: AppText.secondary,
-              ),
-            ],
+        child: _Opens(
+          opens: !test.missed,
+          child: TitleRow(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(test.name, style: AppText.label),
+                const SizedBox(height: AppSizes.space1),
+                Text(
+                  facts(formatDuration),
+                  semanticsLabel: facts(sayMinutesSeconds),
+                  style: AppText.secondary,
+                ),
+              ],
+            ),
+            end: test.missed
+                ? const Pill('Missed')
+                : inMarks && test.accuracyPercent != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      marks,
+                      Text(formatPercent(test.accuracyPercent!), style: AppText.secondary),
+                    ],
+                  )
+                : marks,
           ),
-          end: test.missed
-              ? const Pill('Missed')
-              : inMarks && test.accuracyPercent != null
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    marks,
-                    Text(formatPercent(test.accuracyPercent!), style: AppText.secondary),
-                  ],
-                )
-              : marks,
         ),
       ),
     );
   }
+}
+
+/// An arrow at the end of a row that opens something, as on a competition.
+class _Opens extends StatelessWidget {
+  const _Opens({required this.opens, required this.child});
+
+  final bool opens;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: child),
+      if (opens) ...[
+        const SizedBox(width: AppSizes.space2),
+        const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+      ],
+    ],
+  );
 }

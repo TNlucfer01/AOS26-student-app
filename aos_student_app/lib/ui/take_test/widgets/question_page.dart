@@ -27,9 +27,9 @@ class QuestionPage extends StatelessWidget {
     final page = Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: AppSizes.space4,
-            vertical: AppSizes.space2,
+            vertical: short ? AppSizes.space1 : AppSizes.space2,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,13 +97,13 @@ class QuestionPage extends StatelessWidget {
                 ),
               ),
               _AnswerBox(typed, height: short ? 48 : 64),
-              const SizedBox(height: AppSizes.space3),
+              SizedBox(height: short ? AppSizes.space2 : AppSizes.space3),
               NumberPad(
                 onKey: viewModel.press,
                 onBackspace: viewModel.backspace,
                 withPoint: sitting.hasPointKey,
               ),
-              const SizedBox(height: AppSizes.space3),
+              SizedBox(height: short ? AppSizes.space2 : AppSizes.space3),
               SettledButton(
                 key: ValueKey(sitting.questionNumber),
                 builder: (settled) => _MainButton(viewModel: viewModel, settled: settled),

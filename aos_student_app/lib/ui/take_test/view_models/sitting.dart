@@ -147,6 +147,13 @@ class Sitting {
 
   void askToLeave(bool ask) => _askingToLeave = ask;
 
+  /// "Submit with 3 sums skipped?" is open (SD-27). It closes when the time is up.
+  bool get askingToHandIn =>
+      _askingToHandIn && step == TakeTestStep.last && skippedNumbers.isNotEmpty;
+  bool _askingToHandIn = false;
+
+  void askToHandIn(bool ask) => _askingToHandIn = ask;
+
   /// How long the open sum has been showing, and earlier visits to a sum that
   /// the server doesn't know about yet.
   final Stopwatch _onQuestion = Stopwatch();

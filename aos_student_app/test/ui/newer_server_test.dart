@@ -52,6 +52,7 @@ void main() {
     expect(find.text(_update), findsOneWidget);
     await press(tester, 'skip');
     await press(tester, 'hand-in');
+    await press(tester, 'hand-in-yes');
     await tester.pumpAndSettle();
     await tapVisible(tester, const Key('every-question'));
     expect(find.text(_update), findsOneWidget);

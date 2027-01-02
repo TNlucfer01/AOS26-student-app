@@ -257,9 +257,13 @@ class _AnswerBox extends StatelessWidget {
         border: Border.all(color: AppColors.bgBrand, width: 2),
         borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
       ),
-      child: typed.isEmpty
-          ? Text('Your answer', style: AppText.heading.copyWith(color: AppColors.textMuted))
-          : Text(typed, style: AppText.answer),
+      // Smaller when the box is, so it never touches the edge.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: typed.isEmpty
+            ? Text('Your answer', style: AppText.heading.copyWith(color: AppColors.textMuted))
+            : Text(typed, style: AppText.answer),
+      ),
     ),
   );
 }

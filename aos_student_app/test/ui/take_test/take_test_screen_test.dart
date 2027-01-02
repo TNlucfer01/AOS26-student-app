@@ -711,6 +711,11 @@ void main() {
     expect(find.text('38.00'), findsOneWidget); // the points line up
     // Eight rows, still big enough to read.
     expect(tester.getSize(find.byKey(const Key('sum'))).height, greaterThan(8 * 16));
+    await press(tester, 'key-7');
+    final answer = find.byKey(const Key('answer'));
+    final typed = tester.getRect(find.descendant(of: answer, matching: find.text('7')));
+    expect(typed.bottom, lessThanOrEqualTo(tester.getRect(answer).bottom - 2)); // the edge
+    await press(tester, 'key-backspace');
     await answerSum(tester, '131.25');
     expect(paper.answers, {1: 131.25});
   });

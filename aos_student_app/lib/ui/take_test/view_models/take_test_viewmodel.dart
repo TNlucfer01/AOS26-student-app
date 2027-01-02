@@ -179,6 +179,9 @@ class TakeTestViewModel extends ViewModel {
 
   void askToLeave(bool ask) => _change(() => _sitting.askToLeave(ask));
 
+  /// Opens or closes the question before a hand-in with Skipped sums (SD-27).
+  void askToHandIn(bool ask) => _change(() => _sitting.askToHandIn(ask));
+
   /// Opens or closes the panel with the Skipped sums.
   void showSkipped(bool show) => _change(() => _sitting.showSkipped(show));
 

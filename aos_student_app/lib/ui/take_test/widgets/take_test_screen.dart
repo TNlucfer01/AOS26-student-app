@@ -9,6 +9,7 @@ import '../view_models/sitting.dart';
 import '../view_models/take_test_viewmodel.dart';
 import 'continue_page.dart';
 import 'exam_handed_in_page.dart';
+import 'hand_in_panel.dart';
 import 'last_page.dart';
 import 'leave_panel.dart';
 import 'other_phone_page.dart';
@@ -51,16 +52,18 @@ class _TakeTestScreenState extends State<TakeTestScreen> {
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, _) {
-        final Sitting(:askingToLeave, :showingSkipped) = viewModel.sitting;
+        final Sitting(:askingToLeave, :askingToHandIn, :showingSkipped) = viewModel.sitting;
         return PopScope(
           canPop: !viewModel.running,
           onPopInvokedWithResult: (popped, _) {
             // An open panel closes itself.
-            if (!popped && !askingToLeave && !showingSkipped) viewModel.askToLeave(true);
+            if (popped || askingToLeave || askingToHandIn || showingSkipped) return;
+            viewModel.askToLeave(true);
           },
           child: Stack(
             children: [
               _page(viewModel),
+              if (askingToHandIn) HandInPanel(viewModel: viewModel),
               if (askingToLeave) LeavePanel(viewModel: viewModel),
             ],
           ),

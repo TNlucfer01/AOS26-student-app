@@ -320,6 +320,7 @@ Future<void> _exam(_Scene s) async {
   services.api.on(Call.handIn).fault = Fault.offline;
   await startExam(tester);
   await press(tester, 'hand-in');
+  await press(tester, 'hand-in-yes');
   await tester.tap(find.byKey(const Key('waiting-done')));
   await tester.pumpAndSettle();
   await s.back();
@@ -443,6 +444,9 @@ Future<void> _skipped(_Scene s) async {
   await press(tester, 'close-skipped');
   await answerSum(tester, '79');
   await s.draw('S-8');
+  await press(tester, 'hand-in');
+  await s.draw('S-8-submit');
+  await press(tester, 'hand-in-no');
   await pressBack(tester);
   await press(tester, 'stay');
   await press(tester, 'skipped-12');

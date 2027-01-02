@@ -11,6 +11,9 @@ import '../view_models/take_test_viewmodel.dart';
 /// Where leaving a Skipped sum goes: a sum, or the last page.
 String backToWords(int? number) => number == null ? 'Go back' : 'Back to sum $number';
 
+/// "1 sum", "3 sums".
+String sumsWords(int count) => count == 1 ? '1 sum' : '$count sums';
+
 class SkippedPanel extends StatelessWidget {
   const SkippedPanel({super.key, required this.viewModel});
 

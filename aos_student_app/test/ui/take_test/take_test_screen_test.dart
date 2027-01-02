@@ -152,6 +152,9 @@ void main() {
     expect(find.text('2 answered · 1 skipped'), findsOneWidget);
     expect(find.byKey(const Key('skipped-3')), findsNothing); // answered ones stay closed
     await press(tester, 'hand-in');
+    expect(find.text('Submit with 1 sum skipped?'), findsOneWidget);
+    expect(paper.handedIn, isFalse);
+    await press(tester, 'hand-in-yes');
     await tester.pumpAndSettle();
     expect(paper.handedIn, isTrue);
     expect(find.text('2/3'), findsOneWidget);
@@ -177,8 +180,39 @@ void main() {
     await settle(tester);
     expect(paper.handedIn, isFalse);
 
+    // Nor on the panel, whose Submit lies over the page's.
     await press(tester, 'hand-in');
+    await tester.tap(find.byKey(const Key('hand-in-yes')));
+    await settle(tester);
+    expect(paper.handedIn, isFalse);
+    await press(tester, 'hand-in-yes');
     expect(paper.handedIn, isTrue);
+  });
+
+  testWidgets('Submit with Skipped sums asks, and Go back keeps the test', (tester) async {
+    final paper = givePaper([_add, _multiply]);
+    await start(tester);
+    await press(tester, 'skip');
+    await press(tester, 'skip');
+    await press(tester, 'hand-in');
+    expect(find.text('Submit with 2 sums skipped?'), findsOneWidget);
+    await press(tester, 'hand-in-no');
+    expect(find.byKey(const Key('hand-in-yes')), findsNothing);
+
+    // The phone's back button only closes the panel.
+    await press(tester, 'hand-in');
+    await pressBack(tester);
+    expect(find.byKey(const Key('hand-in-yes')), findsNothing);
+    expect(find.text('Leave the test?'), findsNothing);
+    expect(paper.handedIn, isFalse);
+
+    // The time runs out while it asks.
+    await press(tester, 'hand-in');
+    paper.runOut();
+    await tester.pump(const Duration(seconds: 600));
+    await settle(tester);
+    expect(find.text("Time's up"), findsOneWidget);
+    expect(find.byKey(const Key('hand-in-yes')), findsNothing);
   });
 
   testWidgets('after a restart the same sums are Skipped', (tester) async {
@@ -606,6 +640,7 @@ void main() {
       ..held = Completer<void>()
       ..fault = Fault.offline;
     await press(tester, 'hand-in');
+    await press(tester, 'hand-in-yes');
     openOnOtherPhone(paper);
     wakeUp(tester);
     await settle(tester);
@@ -723,6 +758,7 @@ void main() {
     final held = services.api.on(Call.handIn).held = Completer<void>();
     await press(tester, 'skip');
     await press(tester, 'hand-in');
+    await press(tester, 'hand-in-yes');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(
       tester.getSemantics(find.byKey(const Key('hand-in'))),

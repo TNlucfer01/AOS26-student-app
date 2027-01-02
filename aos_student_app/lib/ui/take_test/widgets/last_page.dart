@@ -1,4 +1,5 @@
-// AOS26: every sum is done (T-9): hand in while the timer still runs.
+// AOS26: every sum is done (T-9): hand in while the timer still runs. With
+// Skipped sums (S-8) Submit asks first (SD-27).
 
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +27,7 @@ class LastPage extends StatelessWidget {
         buttonKey: const Key('hand-in'),
         label: 'Submit',
         busy: viewModel.handIn.running,
-        onPressed: viewModel.handIn.execute,
+        onPressed: skipped.isEmpty ? viewModel.handIn.execute : () => viewModel.askToHandIn(true),
         settles: true,
       ),
       icon: const CircleIcon(

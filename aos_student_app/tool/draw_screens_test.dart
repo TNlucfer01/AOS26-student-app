@@ -1,7 +1,7 @@
 // AOS26: draws the app's screens as pictures, to compare with the design
 // (screen codes like L-1), and again on a small phone with very large letters.
-// It compares nothing itself, but fails when something doesn't fit, so
-// tool/check.ps1 runs it.
+// It compares nothing itself, but fails when something doesn't fit or a word is
+// cut in two, so tool/check.ps1 runs it.
 //
 //   flutter test --update-goldens tool/draw_screens_test.dart
 //   flutter test --update-goldens tool/draw_screens_test.dart --name Messages
@@ -12,6 +12,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,8 +79,17 @@ class _Scene {
   final services = FakeServices();
   late final FakeStudent anu = services.api.students.first;
 
-  Future<void> draw(String code) =>
-      expectLater(find.byType(MaterialApp), matchesGoldenFile('../$_folder/$code.png'));
+  Future<void> draw(String code) async {
+    final cut = [
+      for (final text in tester.renderObjectList<RenderParagraph>(find.byType(RichText)))
+        // At its narrowest a text is as wide as its longest word. One that never
+        // goes to a second line ends in dots instead.
+        if (text.softWrap && text.getMinIntrinsicWidth(double.infinity) > text.size.width + 1)
+          text.text.toPlainText(),
+    ];
+    expect(cut, isEmpty, reason: 'a word on $code is cut in two');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../$_folder/$code.png'));
+  }
 
   Future<void> logIn() async {
     await pumpStudentApp(tester, services);

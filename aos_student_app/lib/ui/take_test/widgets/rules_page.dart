@@ -38,7 +38,7 @@ class RulesPage extends StatelessWidget {
               children: [
                 Expanded(child: _Fact('${test.questionCount}', 'sums')),
                 const SizedBox(width: AppSizes.space2),
-                Expanded(child: _Fact('${test.minutes}', 'minutes')),
+                Expanded(child: _Fact('${test.minutes}', 'min', say: 'minutes')),
                 if (test.endsAt case final endsAt?) ...[
                   const SizedBox(width: AppSizes.space2),
                   Expanded(child: _ends(endsAt)),
@@ -67,10 +67,13 @@ class RulesPage extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact(this.number, this.words);
+  const _Fact(this.number, this.words, {this.say});
 
   final String number;
   final String words;
+
+  /// The same for a screen reader, when [words] is cut short.
+  final String? say;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -82,7 +85,7 @@ class _Fact extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(number, style: AppText.title.copyWith(color: AppColors.textBrand)),
           ),
-          Text(words, style: AppText.secondary, textAlign: TextAlign.center),
+          Text(words, semanticsLabel: say, style: AppText.secondary, textAlign: TextAlign.center),
         ],
       ),
     ),

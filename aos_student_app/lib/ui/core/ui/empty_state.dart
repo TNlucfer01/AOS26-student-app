@@ -27,7 +27,11 @@ class EmptyState extends StatelessWidget {
       children: [
         CircleIcon(icon),
         const SizedBox(height: AppSizes.space5),
-        Text(title, style: AppText.title, textAlign: TextAlign.center),
+        // Big already: with very large letters a long word would be cut in two.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Text(title, style: AppText.title, textAlign: TextAlign.center),
+        ),
         const SizedBox(height: AppSizes.space3),
         Text(
           body,

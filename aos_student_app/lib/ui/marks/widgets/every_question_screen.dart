@@ -102,6 +102,7 @@ class _Chips extends StatelessWidget {
     padding: const EdgeInsets.all(AppSizes.space3),
     child: Wrap(
       spacing: AppSizes.space2,
+      runSpacing: AppSizes.space2,
       children: [
         for (final (only, words) in const [
           (null, 'All'),

@@ -55,6 +55,7 @@ void main() {
     ('body text on the page', AppColors.textPrimary, AppColors.bgPage),
     ('secondary text on the page', AppColors.textSecondary, AppColors.bgPage),
     ('secondary text on grey (neutral badge)', AppColors.textSecondary, AppColors.bgSubtle),
+    ('words on a button that is off', AppColors.textDisabled, AppColors.bgDisabled),
     ('muted text on the page', AppColors.textMuted, AppColors.bgPage),
     ('muted text on white', AppColors.textMuted, AppColors.bgSurface),
   ];

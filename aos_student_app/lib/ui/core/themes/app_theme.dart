@@ -116,6 +116,8 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.bgBrand,
           foregroundColor: AppColors.textOnBrand,
+          disabledBackgroundColor: AppColors.bgDisabled,
+          disabledForegroundColor: AppColors.textDisabled,
           minimumSize: _buttonSize,
           shape: _shape,
           textStyle: AppText.button,
@@ -124,6 +126,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textBrand,
+          disabledForegroundColor: AppColors.textDisabled,
           minimumSize: _buttonSize,
           shape: _shape,
           side: const BorderSide(color: AppColors.borderDefault),
@@ -133,6 +136,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.textBrand,
+          disabledForegroundColor: AppColors.textDisabled,
           minimumSize: const Size(0, AppSizes.buttonHeight),
           shape: _shape,
           textStyle: AppText.button,

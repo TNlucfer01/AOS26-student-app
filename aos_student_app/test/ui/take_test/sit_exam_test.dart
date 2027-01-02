@@ -122,6 +122,14 @@ void main() {
     expect(find.text('Exam submitted'), findsOneWidget);
   });
 
+  testWidgets('no internet on a small phone: it still says when to connect', (tester) async {
+    await openExam(tester);
+    useSmallPhone(tester);
+    services.api.offline = true;
+    await answerSum(tester, '72');
+    expect(find.text('No internet. Connect before the time ends.'), findsOneWidget);
+  });
+
   testWidgets('handed in without internet: it is sent when the internet is back in time', (
     tester,
   ) async {

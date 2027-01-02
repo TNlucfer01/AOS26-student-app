@@ -47,7 +47,7 @@ class SittingRules {
   final String leaveWords;
   final String noInternet;
 
-  /// One line, for a small phone.
+  /// For a small phone.
   final String noInternetShort;
   final String sendInTime;
 
@@ -113,7 +113,7 @@ class SittingRules {
         'The timer keeps running. You can come back until the time ends. Answers sent after '
         'that get no marks.',
     noInternet: 'No internet. Connect again before the time ends. Answers sent later get no marks.',
-    noInternetShort: 'No internet. Connect again.',
+    noInternetShort: 'No internet. Connect before the time ends.',
     sendInTime: 'Connect to the internet before the time ends. Answers sent later get no marks.',
     timeUpButton: 'Continue',
     timeUpHandedIn: _examTimeUp,

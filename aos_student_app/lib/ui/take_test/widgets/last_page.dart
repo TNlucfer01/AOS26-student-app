@@ -1,5 +1,5 @@
 // AOS26: every sum is done (T-9): hand in while the timer still runs. With
-// Skipped sums (S-8) Submit asks first (SD-27).
+// Skipped sums (S-8) their numbers come first, and Submit asks (SD-27).
 
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +41,16 @@ class LastPage extends StatelessWidget {
           ? 'You reached the last sum'
           : 'You skipped ${sumsWords(skipped.length)}',
       more: [
+        if (skipped.isNotEmpty) ...[
+          Text(
+            skipped.length == 1 ? 'Press the number to answer it' : 'Press a number to answer it',
+            style: AppText.label,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSizes.space3),
+          SkippedNumbers(skipped, onOpen: viewModel.openSkipped),
+          const SizedBox(height: AppSizes.space6),
+        ],
         Text(
           skipped.isEmpty
               ? 'All ${viewModel.sitting.questionCount} answered'
@@ -54,27 +64,17 @@ class LastPage extends StatelessWidget {
           child: TimeLeft(viewModel.secondsLeft, words: ' left'),
         ),
         const SizedBox(height: AppSizes.space6),
-        if (skipped.isNotEmpty) ...[
-          Text(
-            skipped.length == 1
-                ? 'Press the number to answer the skipped sum'
-                : 'Press a number to answer a skipped sum',
-            style: AppText.label,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSizes.space3),
-          SkippedNumbers(skipped, onOpen: viewModel.openSkipped),
-          const SizedBox(height: AppSizes.space4),
-        ],
         if (viewModel.noInternet) ...[
           NoInternetNote(viewModel.rules.noInternet),
           const SizedBox(height: AppSizes.space4),
         ],
-        const Text(
-          "You can't change answers after you submit.",
-          style: AppText.secondary,
-          textAlign: TextAlign.center,
-        ),
+        // With Skipped sums the panel says it.
+        if (skipped.isEmpty)
+          const Text(
+            "You can't change answers after you submit.",
+            style: AppText.secondary,
+            textAlign: TextAlign.center,
+          ),
       ],
     );
   }

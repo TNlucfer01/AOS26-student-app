@@ -86,7 +86,7 @@ class _Key extends StatelessWidget {
       color: quiet ? AppColors.bgSubtle : AppColors.bgSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSizes.radius),
-        side: quiet ? BorderSide.none : const BorderSide(color: AppColors.borderDefault),
+        side: quiet ? BorderSide.none : const BorderSide(color: AppColors.borderInput),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

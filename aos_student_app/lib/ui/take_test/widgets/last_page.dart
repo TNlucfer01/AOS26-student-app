@@ -9,6 +9,7 @@ import '../../core/ui/circle_icon.dart';
 import '../../core/ui/command_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'leave_button.dart';
 import 'no_internet_note.dart';
 import 'outcome_page.dart';
 import 'skipped_sums.dart';
@@ -22,6 +23,7 @@ class LastPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final skipped = viewModel.sitting.skippedNumbers;
     return OutcomePage(
+      top: LeaveButton(viewModel: viewModel),
       error: viewModel.handIn.errorMessage,
       button: CommandButton(
         buttonKey: const Key('hand-in'),

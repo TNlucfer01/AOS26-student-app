@@ -8,6 +8,7 @@ import '../../core/ui/command_button.dart';
 import '../../core/ui/settled_button.dart';
 import '../../core/ui/time_left.dart';
 import '../view_models/take_test_viewmodel.dart';
+import 'leave_button.dart';
 import 'no_internet_note.dart';
 import 'number_pad.dart';
 import 'skipped_sums.dart';
@@ -36,8 +37,8 @@ class QuestionPage extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  LeaveButton(viewModel: viewModel),
                   Expanded(
-                    flex: 3,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -49,7 +50,7 @@ class QuestionPage extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSizes.space2),
                   Expanded(
-                    flex: 7,
+                    flex: 3,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,

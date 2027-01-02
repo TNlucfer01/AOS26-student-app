@@ -218,6 +218,17 @@ void main() {
     expect(find.byKey(const Key('hand-in-yes')), findsNothing);
   });
 
+  testWidgets('the cross asks before it leaves, on a sum and on the last page', (tester) async {
+    givePaper([_add]);
+    await start(tester);
+    for (final next in ['skip', 'hand-in']) {
+      await press(tester, 'leave-test');
+      expect(find.text('Leave the test?'), findsOneWidget);
+      await press(tester, 'stay');
+      await press(tester, next);
+    }
+  });
+
   testWidgets('after a restart the same sums are Skipped', (tester) async {
     givePaper([_add, _multiply, _divide]);
     await start(tester);

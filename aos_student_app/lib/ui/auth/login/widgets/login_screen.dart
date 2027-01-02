@@ -157,9 +157,17 @@ class _Brand extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSizes.space3),
-      Text('Abacus Online', style: AppText.display.copyWith(color: AppColors.textBrand)),
+      Text(
+        'Abacus Online',
+        style: AppText.display.copyWith(color: AppColors.textBrand),
+        textAlign: TextAlign.center,
+      ),
       const SizedBox(height: AppSizes.space1),
-      Text('Student log in', style: AppText.body.copyWith(color: AppColors.textSecondary)),
+      Text(
+        'Student log in',
+        style: AppText.body.copyWith(color: AppColors.textSecondary),
+        textAlign: TextAlign.center,
+      ),
     ],
   );
 }

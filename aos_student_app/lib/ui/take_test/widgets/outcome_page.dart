@@ -11,7 +11,7 @@ class OutcomePage extends StatelessWidget {
   const OutcomePage({
     super.key,
     this.title,
-    required this.icon,
+    this.icon,
     required this.headline,
     this.words,
     this.error,
@@ -21,7 +21,7 @@ class OutcomePage extends StatelessWidget {
 
   /// The blue bar with the back arrow; none without it.
   final String? title;
-  final CircleIcon icon;
+  final CircleIcon? icon;
   final String headline;
   final String? words;
   final String? error;
@@ -37,8 +37,7 @@ class OutcomePage extends StatelessWidget {
     error: error,
     button: button,
     children: [
-      icon,
-      const SizedBox(height: AppSizes.space5),
+      if (icon case final icon?) ...[icon, const SizedBox(height: AppSizes.space5)],
       Semantics(
         liveRegion: true,
         child: Text(headline, style: AppText.title, textAlign: TextAlign.center),

@@ -139,6 +139,60 @@ void main() {
     expect(find.byKey(const Key('bottom-tabs')), findsOneWidget);
   });
 
+  group('an alert about a test opens the test itself (SD-26)', () {
+    setUp(() {
+      anu
+        ..toTake = [fakeToTake(7, 'Weekly 15')]
+        ..papers = {
+          7: FakePaper('Weekly 15', [
+            (type: 'add_sub', numbers: [1, 2], answer: 3),
+            (type: 'add_sub', numbers: [2, 2], answer: 4),
+          ]),
+        };
+    });
+
+    testWidgets('on its rules, marked as Seen, and Back is Home', (tester) async {
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      await pressAlert(tester, 1);
+      expect(find.byKey(const Key('start-test')), findsOneWidget);
+      expect(anu.papers[7]!.starts, 0, reason: 'the time starts only with Start test');
+      expect(anu.opened, [1]);
+      await pressBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bottom-tabs')), findsOneWidget);
+      expect(message1, findsNothing);
+    });
+
+    testWidgets('from the bell a message is still read first', (tester) async {
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      await tapVisible(tester, const Key('messages'));
+      await tapVisible(tester, const Key('message-1'));
+      expect(message1, findsOneWidget);
+    });
+
+    testWidgets('right answers ready: on the sums that were not right', (tester) async {
+      final paper = anu.papers[7]!
+        ..starts = 1
+        ..handedIn = true
+        ..answersOpen = true;
+      paper.answers[1] = 9;
+      paper.answers[2] = 4;
+      anu.messages = [
+        fakeMessage(5, 'Weekly 15: the right answers are ready', kind: 'answers', testId: 7),
+      ];
+      await pumpStudentApp(tester, services);
+      await logInAsAnu(tester);
+      await pressAlert(tester, 5);
+      expect(find.byKey(const Key('question-1')), findsOneWidget);
+      expect(find.byKey(const Key('question-2')), findsNothing);
+      expect(find.text('Right answer: 3'), findsOneWidget);
+      await tapVisible(tester, const Key('show-all'));
+      expect(find.byKey(const Key('question-2')), findsOneWidget);
+    });
+  });
+
   testWidgets('pressing an alert opens the closed app on its message', (tester) async {
     await pumpStudentApp(tester, services);
     await logInAsAnu(tester);

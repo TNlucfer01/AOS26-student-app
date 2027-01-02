@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../testing/fakes/services/fake_text_store.dart';
 import '../../../../testing/fakes/services/fake_api_client.dart';
 import '../../../../testing/fakes/services/fake_external_link_service.dart';
+import '../../../../testing/fakes/services/fake_login_link_service.dart';
 import '../../../../testing/fakes/services/fake_phone_alert_service.dart';
 import '../../../../testing/models/fake_tests.dart';
 
@@ -42,6 +43,7 @@ void main() {
       store: store,
       links: FakeExternalLinkService(),
       alerts: FakePhoneAlertService(),
+      pressedLinks: FakeLoginLinkService(),
     );
     addTearDown(all.dispose);
     auth = all.auth;

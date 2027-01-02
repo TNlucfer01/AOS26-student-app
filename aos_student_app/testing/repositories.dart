@@ -10,4 +10,5 @@ Repositories fakeRepositories(FakeServices services) => Repositories(
   store: services.store,
   links: services.links,
   alerts: services.alerts,
+  pressedLinks: services.loginLinks,
 );

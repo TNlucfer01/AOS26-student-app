@@ -13,18 +13,46 @@ import '../../core/ui/page_with_button.dart';
 import '../view_models/message_viewmodel.dart';
 import 'message_pill.dart';
 
-class MessageScreen extends StatelessWidget {
+class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key, required this.viewModel});
 
   final MessageViewModel viewModel;
 
-  void _open(BuildContext context, MessageLink link, Message message) =>
-      Navigator.pushNamed(context, switch (link) {
-        MessageLink.openTest || MessageLink.continueTest => Routes.takeTest(message.testId!),
-        MessageLink.marks => Routes.marks(message.testId!),
-        MessageLink.level => Routes.levels,
-        MessageLink.competition || MessageLink.result => Routes.competition(message.competitionId!),
-      });
+  @override
+  State<MessageScreen> createState() => _MessageScreenState();
+}
+
+class _MessageScreenState extends State<MessageScreen> {
+  MessageViewModel get viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.addListener(_goOn);
+  }
+
+  @override
+  void dispose() {
+    viewModel.removeListener(_goOn);
+    super.dispose();
+  }
+
+  /// A pressed alert opens the test itself, so Back from it is Home.
+  void _goOn() {
+    final next = viewModel.takeNext();
+    if (next == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (viewModel.message case Here(value: final message)) {
+      Navigator.pushReplacementNamed(context, _pageOf(next, message));
+    }
+  }
+
+  String _pageOf(MessageLink link, Message message) => switch (link) {
+    MessageLink.openTest || MessageLink.continueTest => Routes.takeTest(message.testId!),
+    MessageLink.marks => Routes.marks(message.testId!),
+    MessageLink.answers => Routes.notRight(message.testId!),
+    MessageLink.level => Routes.levels,
+    MessageLink.competition || MessageLink.result => Routes.competition(message.competitionId!),
+  };
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -55,11 +83,12 @@ class MessageScreen extends StatelessWidget {
     button: switch (viewModel.leadsTo(message)) {
       Door(:final link) => FilledButton(
         key: const Key('message-open'),
-        onPressed: () => _open(context, link, message),
+        onPressed: () => Navigator.pushNamed(context, _pageOf(link, message)),
         child: Text(switch (link) {
           MessageLink.openTest => 'Open test',
           MessageLink.continueTest => 'Continue test',
           MessageLink.marks => 'See marks',
+          MessageLink.answers => 'See the right answers',
           MessageLink.level => 'See your Level',
           MessageLink.competition => 'See the exam',
           MessageLink.result => 'See your result',

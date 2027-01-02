@@ -14,7 +14,7 @@ import '../../core/loaded_viewmodel.dart';
 import '../../take_test/view_models/sitting_rules.dart';
 
 /// What a message's button opens.
-enum MessageLink { openTest, continueTest, marks, level, competition, result }
+enum MessageLink { openTest, continueTest, marks, answers, level, competition, result }
 
 /// Where a message leads: a door, or why it is shut. Never both, never neither.
 sealed class LeadsTo {
@@ -43,6 +43,7 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
     required MessagesRepository messagesRepository,
     required TestsRepository testsRepository,
     required this.messageId,
+    this._goesOn = false,
   }) : _messages = messagesRepository,
        _tests = testsRepository,
        super(messagesRepository, messagesRepository.list) {
@@ -53,6 +54,9 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
   final TestsRepository _tests;
   final int messageId;
 
+  /// Opened by pressing its alert: it goes on to the test once (SD-26).
+  bool _goesOn;
+
   Found<Message> get message => _messages.find(messageId);
 
   LeadsTo leadsTo(Message message) => switch (message.kind) {
@@ -62,6 +66,10 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
     MessageKind.competition => const Door(MessageLink.competition),
     MessageKind.result => const Door(MessageLink.result),
     MessageKind.test || MessageKind.reminder => _toTest(message.testId),
+    MessageKind.answers => switch (_toTest(message.testId)) {
+      Door(link: MessageLink.marks) => const Door(MessageLink.answers),
+      final other => other,
+    },
     MessageKind.other => const ShutDoor(updateTheApp),
   };
 
@@ -99,16 +107,37 @@ class MessageViewModel extends LoadedViewModel<List<Message>> {
     return SittingRules.test.waiting(noInternet: status.noInternet);
   }
 
+  MessageLink? _next;
+
+  /// Where a pressed alert goes on to, once: the test, its marks or its sums.
+  MessageLink? takeNext() {
+    final next = _next;
+    _next = null;
+    return next;
+  }
+
+  void _goOn(Message message) {
+    if (!_goesOn) return;
+    _goesOn = false;
+    if (leadsTo(message) case Door(:final link) when message.testId != null) {
+      _next = link;
+      notifyListeners();
+    }
+  }
+
   @override
   Future<Result<void>> loadPage() async {
     await null; // the page is still being built, so nothing may change yet
     // The button depends on the test as it is now.
-    unawaited(_tests.list.load());
+    final tests = _tests.list.load();
     if (message is! Here) {
       final result = await super.loadPage();
       if (result is Failure<void>) return result;
     }
-    if (message case Here(value: final message)) unawaited(_messages.open(message));
+    if (message case Here(value: final message)) {
+      unawaited(_messages.open(message));
+      unawaited(tests.then((_) => _goOn(message)));
+    }
     return const Result.ok(null);
   }
 }

@@ -9,6 +9,9 @@ enum MessageKind {
   result,
   level,
 
+  /// The right answers of a finished test can be seen now.
+  answers,
+
   /// One a newer server sends and this app doesn't know: still shown.
   other;
 

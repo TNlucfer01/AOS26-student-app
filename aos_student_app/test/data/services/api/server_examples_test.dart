@@ -176,6 +176,8 @@ void main() {
       'rollNumber': anu.rollNumber,
       'password': anu.password,
     });
+    await call('login: by the link in the message', 'POST', 'auth/link', {'key': 'link-1'});
+    await call('login: a link that no longer works', 'POST', 'auth/link', {'key': 'an old one'});
     await call('me', 'GET', 'auth/me');
     await call('phone: register', 'PUT', 'phone', {'token': 'a phone'});
     await call('app version', 'GET', 'app-version');

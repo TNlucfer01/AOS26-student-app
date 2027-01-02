@@ -28,6 +28,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The link of a login message, handed over by the website's Student app page
+                 (front/src/lib/loginLink.js in AOS26). MainActivity.kt takes the key out of it,
+                 so Flutter must not open it as a page. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="aos26student" android:host="login"/>
+            </intent-filter>
         </activity>
         <!-- Phone alerts. No token before login: the app asks for one then. -->
         <meta-data

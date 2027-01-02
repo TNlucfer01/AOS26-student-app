@@ -117,7 +117,7 @@ class FakeApiClient extends ApiClient {
   Future<http.Response> handle(http.Request request) async {
     final path = request.url.pathSegments.skip(2).toList(); // after /api/student
     final call = switch ((request.method, path)) {
-      ('POST', ['auth', 'login']) => Call.login,
+      ('POST', ['auth', 'login' || 'link']) => Call.login,
       ('GET', ['auth', 'me']) => Call.me,
       ('GET', ['app-version']) => Call.version,
       ('PUT', ['phone']) => Call.phone,
@@ -150,7 +150,11 @@ class FakeApiClient extends ApiClient {
     final body = request.body.isEmpty
         ? const <String, dynamic>{}
         : jsonDecode(request.body) as Map<String, dynamic>;
-    final answer = call == Call.login ? _login(body) : _answer(call, path, body, request);
+    final answer = switch (path) {
+      ['auth', 'login'] => _login(body),
+      ['auth', 'link'] => _link(body),
+      _ => _answer(call, path, body, request),
+    };
     if (trouble.fault == Fault.lost) throw const SocketException('No answer');
     return answer;
   }
@@ -365,6 +369,21 @@ class FakeApiClient extends ApiClient {
       );
     }
     student.wrongTries = 0;
+    return _open(student);
+  }
+
+  /// The link in the login message of student 1 holds the key 'link-1'.
+  http.Response _link(Map<String, dynamic> body) {
+    final student = students.where((s) => 'link-${s.id}' == body['key']).firstOrNull;
+    if (student != null) return _open(student);
+    return _jsonError(
+      401,
+      'LOGIN_LINK_ENDED',
+      'This link no longer works. Log in with the roll number and password in your newest login message.',
+    );
+  }
+
+  http.Response _open(FakeStudent student) {
     if (student.archived) return _archived();
     if (student.waitingApproval) return _notApproved();
     if (student.loginPaused && student.examToday == null) return _paused();

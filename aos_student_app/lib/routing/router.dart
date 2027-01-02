@@ -44,14 +44,8 @@ final _pages = <String, Widget Function(int id)>{
     create: (c) => MessagesViewModel(messagesRepository: c.read<MessagesRepository>()),
     builder: (vm) => MessagesScreen(viewModel: vm),
   ),
-  '/messages/:id': (id) => OwnedViewModel(
-    create: (c) => MessageViewModel(
-      messagesRepository: c.read<MessagesRepository>(),
-      testsRepository: c.read<TestsRepository>(),
-      messageId: id,
-    ),
-    builder: (vm) => MessageScreen(viewModel: vm),
-  ),
+  '/messages/:id': _message,
+  '/messages/:id/go': (id) => _message(id, goesOn: true),
   '/competitions/:id': (id) => OwnedViewModel(
     create: (c) => CompetitionsViewModel(
       competitionsRepository: c.read<CompetitionsRepository>(),
@@ -74,11 +68,28 @@ final _pages = <String, Widget Function(int id)>{
     create: (c) => MarksViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
     builder: (vm) => MarksScreen(viewModel: vm),
   ),
-  '/tests/:id/questions': (id) => OwnedViewModel(
-    create: (c) => EveryQuestionViewModel(testsRepository: c.read<TestsRepository>(), testId: id),
-    builder: (vm) => EveryQuestionScreen(viewModel: vm),
-  ),
+  '/tests/:id/questions': _questions,
+  '/tests/:id/not-right': (id) => _questions(id, onNotRight: true),
 };
+
+Widget _message(int id, {bool goesOn = false}) => OwnedViewModel(
+  create: (c) => MessageViewModel(
+    messagesRepository: c.read<MessagesRepository>(),
+    testsRepository: c.read<TestsRepository>(),
+    messageId: id,
+    goesOn: goesOn,
+  ),
+  builder: (vm) => MessageScreen(viewModel: vm),
+);
+
+Widget _questions(int id, {bool onNotRight = false}) => OwnedViewModel(
+  create: (c) => EveryQuestionViewModel(
+    testsRepository: c.read<TestsRepository>(),
+    testId: id,
+    onNotRight: onNotRight,
+  ),
+  builder: (vm) => EveryQuestionScreen(viewModel: vm),
+);
 
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
   for (final MapEntry(key: pattern, value: page) in _pages.entries) {

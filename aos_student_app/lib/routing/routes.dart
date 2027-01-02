@@ -11,6 +11,10 @@ abstract final class Routes {
   /// One message in full, e.g. `/messages/12`.
   static String message(int id) => '/messages/$id';
 
+  /// The same from a pressed alert, e.g. `/messages/12/go`: it goes on to the
+  /// test it is about (SD-26).
+  static String pressedMessage(int id) => '/messages/$id/go';
+
   /// One Competition: the exam times, e.g. `/competitions/7`.
   static String competition(int id) => '/competitions/$id';
 
@@ -25,6 +29,9 @@ abstract final class Routes {
 
   /// Every question of a finished test, e.g. `/tests/9/questions`.
   static String everyQuestion(int id) => '/tests/$id/questions';
+
+  /// The same, starting on the sums that were not right, e.g. `/tests/9/not-right`.
+  static String notRight(int id) => '/tests/$id/not-right';
 
   /// An id as the server makes them: 1 or more, at most 10 digits, no leading
   /// zero.

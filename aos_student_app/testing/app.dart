@@ -3,6 +3,7 @@
 import 'package:aos_student_app/config/dependencies.dart';
 import 'package:aos_student_app/data/services/api/api_client.dart';
 import 'package:aos_student_app/data/services/external_link_service.dart';
+import 'package:aos_student_app/data/services/login_link_service.dart';
 import 'package:aos_student_app/data/services/phone_alert_service.dart';
 import 'package:aos_student_app/data/services/text_store.dart';
 import 'package:aos_student_app/main.dart';
@@ -13,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'actions.dart';
 import 'fakes/services/fake_api_client.dart';
 import 'fakes/services/fake_external_link_service.dart';
+import 'fakes/services/fake_login_link_service.dart';
 import 'fakes/services/fake_phone_alert_service.dart';
 import 'fakes/services/fake_text_store.dart';
 
@@ -23,6 +25,7 @@ class FakeServices {
   final store = FakeTextStore();
   final links = FakeExternalLinkService();
   final alerts = FakePhoneAlertService();
+  final loginLinks = FakeLoginLinkService();
 }
 
 /// Opens the app on [services] and waits until it settles, on the phone of the
@@ -36,6 +39,7 @@ Future<void> pumpStudentApp(WidgetTester tester, FakeServices services) async {
         Provider<TextStore>.value(value: services.store),
         Provider<ExternalLinkService>.value(value: services.links),
         Provider<PhoneAlertService>.value(value: services.alerts),
+        Provider<LoginLinkService>.value(value: services.loginLinks),
         ...repositories(),
       ],
       child: const StudentApp(),

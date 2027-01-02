@@ -8,6 +8,7 @@ import 'config/dependencies.dart';
 import 'config/environment.dart';
 import 'data/repositories/alerts/alerts_repository.dart';
 import 'data/repositories/auth/auth_repository.dart';
+import 'data/repositories/login_link/login_link_repository.dart';
 import 'data/repositories/sittings/dont_disturb.dart';
 import 'routing/router.dart';
 import 'routing/routes.dart';
@@ -48,6 +49,8 @@ class _StudentAppState extends State<StudentApp> {
     super.initState();
     _auth.addListener(_onAuthChanged);
     _alerts.addListener(_openPressedAlert);
+    // Listens from now on: a link pressed while logged in must not wait for Log out.
+    context.read<LoginLinkRepository>();
   }
 
   @override
@@ -74,7 +77,7 @@ class _StudentAppState extends State<StudentApp> {
     if (messageId == null) return;
     // Never over a running test or exam: the message waits at the bell.
     if (context.read<DontDisturb>().answering) return;
-    navigator.pushNamed(Routes.message(messageId));
+    navigator.pushNamed(Routes.pressedMessage(messageId));
   }
 
   @override

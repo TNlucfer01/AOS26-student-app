@@ -54,8 +54,12 @@ class GrowthView extends StatelessWidget {
           ],
           colour: AppColors.textAccentStrong,
           words: formatDuration,
-          axisWords: formatMinutesSeconds,
-          axis: (low, high) => (low ~/ 60 * 60, (high ~/ 60 + 1) * 60),
+          axisWords: (seconds) => '${seconds ~/ 60} min',
+          // An even number of minutes, so the line in the middle is a whole one.
+          axis: (low, high) {
+            final (bottom, top) = (low ~/ 60, high ~/ 60 + 1);
+            return (bottom * 60, (top + (top - bottom) % 2) * 60);
+          },
         ),
         const SizedBox(height: AppSizes.space3),
         // Tests differ in length, so this says better if the student got faster.

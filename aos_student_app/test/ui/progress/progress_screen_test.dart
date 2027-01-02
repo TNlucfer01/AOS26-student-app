@@ -51,6 +51,9 @@ void main() {
     final [right, time, speed] = graphs(tester);
     expect(right.values, [78, 80, 84, 82, 88, 92]);
     expect(time.values, [590, 560, 545, 520, 510, 492]);
+    for (final minutes in ['8 min', '9 min', '10 min']) {
+      expect(find.text(minutes), findsOneWidget); // "9:00" reads as a time of day
+    }
     expect(find.text('92%'), findsOneWidget);
     expect(find.text('in Weekly 14, up from 78%'), findsOneWidget);
     expect(find.text('8 min 12 sec'), findsOneWidget);

@@ -247,6 +247,17 @@ void main() {
     expect(find.text('12 of 13'), findsOneWidget);
   });
 
+  testWidgets('a Skipped number shows above Submit on a small phone', (tester) async {
+    useSmallPhone(tester);
+    givePaper([_add, _multiply]);
+    await start(tester);
+    await answerSum(tester, '72');
+    await press(tester, 'skip');
+    // Without scrolling.
+    final number = tester.getRect(find.byKey(const Key('skipped-2')));
+    expect(number.bottom, lessThan(tester.getRect(find.byKey(const Key('hand-in'))).top));
+  });
+
   testWidgets('leaving asks first, and Continue goes on where it was', (tester) async {
     final paper = givePaper([_add, _multiply, _divide]);
     await start(tester);
